@@ -1,0 +1,32 @@
+# Core LLM framework
+langchain>=0.3.0
+langchain-core>=0.3.0
+langchain-openai>=0.3.0
+langchain-community>=0.3.0
+langchain-text-splitters>=0.3.0
+langchain-huggingface>=0.3.0
+langchain-chroma>=0.2.0
+
+# Graph workflow
+langgraph>=0.3.0
+
+# Database
+sqlalchemy>=2.0.0
+aiomysql>=0.2.0
+
+# Configuration
+pydantic-settings>=2.0.0
+python-dotenv>=1.0.0
+
+# Embedding & Reranking
+sentence-transformers>=3.0.0
+chromadb>=0.5.0
+
+# Document processing
+docx2txt>=0.8
+
+# Chinese text segmentation
+jieba>=0.42.1
+
+# Model download (ModelScope)
+modelscope>=1.20.0

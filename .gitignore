@@ -1,0 +1,41 @@
+# Environment variables
+.env
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Virtual environment
+.venv/
+venv/
+env/
+
+# Model weights and caches
+Agent/embedding_models/all-MiniLM-L6-v2/
+Agent/embedding_models/bge-base-zh-v1.5/
+Agent/embedding_models/flashrank_cache/
+Agent/embedding_models/reranker/
+
+# Vector database
+Agent/vector_db/
+
+# Knowledge base documents (copyrighted medical guidelines)
+Agent/知识库文档/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
