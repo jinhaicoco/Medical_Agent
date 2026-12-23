@@ -59,8 +59,9 @@
 
 .feature-item {
   padding: 22rpx 20rpx;
-  border-radius: 20rpx;
-  background: #F6F9FE;
+  border-radius: 22rpx;
+  background: #F7FAFE;
+  border: 1rpx solid #E6EEFA;
 }
 
 .feature-icon {

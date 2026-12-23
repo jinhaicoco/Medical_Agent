@@ -5,7 +5,7 @@ page {
 
 .container {
   min-height: 100vh;
-  padding: 0 30rpx;
+  padding: 0 28rpx;
   padding-bottom: calc(120rpx + constant(safe-area-inset-bottom));
   padding-bottom: calc(120rpx + env(safe-area-inset-bottom));
   box-sizing: border-box;
@@ -15,8 +15,9 @@ page {
 .card {
   background: #FFFFFF;
   border-radius: 32rpx;
-  box-shadow: 0 6rpx 20rpx rgba(0, 0, 0, 0.04);
-  margin-bottom: 30rpx;
+  border: 1rpx solid rgba(223, 233, 248, 0.9);
+  box-shadow: 0 6rpx 20rpx rgba(31, 61, 110, 0.05);
+  margin-bottom: 28rpx;
   overflow: hidden;
 }
 
@@ -31,8 +32,9 @@ page {
   background: #FFFFFF;
   border-radius: 32rpx;
   padding: 32rpx;
-  box-shadow: 0 6rpx 20rpx rgba(0, 0, 0, 0.04);
-  margin-bottom: 30rpx;
+  border: 1rpx solid rgba(223, 233, 248, 0.9);
+  box-shadow: 0 6rpx 20rpx rgba(31, 61, 110, 0.05);
+  margin-bottom: 28rpx;
 }
 
 .welcome-section {
@@ -163,7 +165,7 @@ page {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin: 6rpx 8rpx 16rpx;
+  margin: 6rpx 0 16rpx;
 }
 
 .science-head-title {
@@ -463,9 +465,9 @@ page {
 /* ============ 顶部 AI 主视觉（全屏铺满） ============ */
 .ai-hero {
   position: relative;
-  margin: 0 -30rpx;
-  padding-left: 30rpx;
-  padding-right: 30rpx;
+  margin: 0 -28rpx;
+  padding-left: 28rpx;
+  padding-right: 28rpx;
   padding-bottom: 64rpx;
   border-radius: 0;
   overflow: hidden;
@@ -613,7 +615,7 @@ page {
 .section-title {
   display: flex;
   align-items: center;
-  margin: 32rpx 8rpx 20rpx 8rpx;
+  margin: 32rpx 0 20rpx;
 }
 
 .section-title-text {
@@ -898,10 +900,11 @@ page {
 
 /* 今日贴士卡片 */
 .tip-card {
-  margin: 24rpx 32rpx 0;
+  margin: 24rpx 0 0;
   padding: 24rpx 28rpx;
   border-radius: 24rpx;
   background: #FFFFFF;
+  border: 1rpx solid #E8F0FB;
   box-shadow: 0 8rpx 24rpx rgba(47, 123, 196, 0.08);
 }
 

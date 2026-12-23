@@ -15,6 +15,7 @@
   height: 84rpx;
   border-radius: 24rpx;
   background: #EAF1FF;
+  border: 1rpx solid #D6E6FF;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -59,8 +60,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: #F6F9FE;
-  border-radius: 20rpx;
+  background: #F7FAFE;
+  border: 1rpx solid #E4EDFA;
+  border-radius: 22rpx;
   padding: 24rpx;
 }
 

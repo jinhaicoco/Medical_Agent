@@ -5,15 +5,15 @@
 /* ============ 容器 ============ */
 .container {
   min-height: 100vh;
-  padding: 24rpx;
-  background-color: #F5F5F5;
-  padding-bottom: 60rpx;
+  padding: 24rpx 28rpx 60rpx;
+  background-color: #F4F7FC;
+  box-sizing: border-box;
 }
 
 /* ============ 表单卡片 ============ */
 .form-card {
   background: #FFFFFF;
-  border-radius: 24rpx;
+  border-radius: 28rpx;
   padding: 32rpx;
   margin-bottom: 24rpx;
 }

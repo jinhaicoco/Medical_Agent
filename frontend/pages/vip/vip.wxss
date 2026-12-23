@@ -60,8 +60,9 @@
 
 .benefit-item {
   padding: 24rpx 22rpx;
-  border-radius: 22rpx;
-  background: #F6F9FE;
+  border-radius: 24rpx;
+  background: #F7FAFE;
+  border: 1rpx solid #E6EEFA;
 }
 
 .benefit-icon {
@@ -338,8 +339,9 @@
   min-width: 140rpx;
   text-align: center;
   padding: 18rpx 0;
-  border-radius: 16rpx;
-  background: #EAF4FF;
+  border-radius: 18rpx;
+  background: #EEF6FF;
+  border: 1rpx solid #D8E9FF;
   color: #2F7BC4;
   font-size: 26rpx;
   font-weight: 600;

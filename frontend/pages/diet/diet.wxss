@@ -5,7 +5,7 @@ page {
 
 .container {
   min-height: 100vh;
-  padding: 12rpx 32rpx 40rpx;
+  padding: 24rpx 28rpx 48rpx;
   box-sizing: border-box;
 }
 
@@ -175,6 +175,8 @@ page {
   background-color: #FFFFFF;
   border-radius: 28rpx;
   padding: 24rpx 32rpx;
+  border: 1rpx solid rgba(223, 233, 248, 0.9);
+  box-shadow: 0 4rpx 16rpx rgba(31, 61, 110, 0.04);
 }
 
 .meal-info {
@@ -219,10 +221,11 @@ page {
 
 /* 分析结果卡片 */
 .analysis-result {
-  margin: 0 30rpx 26rpx;
+  margin: 0 0 26rpx;
   padding: 28rpx;
   border-radius: 24rpx;
   background: #FFFFFF;
+  border: 1rpx solid #E8F0FB;
   box-shadow: 0 6rpx 22rpx rgba(28, 66, 128, 0.06);
 }
 
@@ -510,6 +513,7 @@ page {
   border-radius: 26rpx;
   padding: 24rpx;
   margin-bottom: 20rpx;
+  border: 1rpx solid rgba(223, 233, 248, 0.9);
   box-shadow: 0 6rpx 22rpx rgba(28, 66, 128, 0.05);
 }
 
@@ -583,6 +587,7 @@ page {
   font-size: 23rpx;
   color: #8A94A6;
   line-height: 1.7;
+  border: 1rpx solid rgba(223, 233, 248, 0.9);
   box-shadow: 0 6rpx 22rpx rgba(28, 66, 128, 0.05);
 }
 
@@ -592,10 +597,11 @@ page {
   flex-wrap: wrap;
   align-items: center;
   gap: 8rpx 16rpx;
-  margin: 0 32rpx 20rpx;
+  margin: 0 0 20rpx;
   padding: 16rpx 24rpx;
   border-radius: 18rpx;
   background: #F2F8FF;
+  border: 1rpx solid #DCEBFF;
 }
 
 .summary-strip-title {

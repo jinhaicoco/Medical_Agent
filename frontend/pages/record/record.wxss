@@ -74,10 +74,11 @@
 
 .record-links {
   background: #FFFFFF;
-  border-radius: 26rpx;
+  border: 1rpx solid rgba(223, 233, 248, 0.9);
+  border-radius: 28rpx;
   padding: 6rpx 30rpx;
   margin-top: 24rpx;
-  box-shadow: 0 6rpx 22rpx rgba(28, 66, 128, 0.05);
+  box-shadow: 0 6rpx 20rpx rgba(31, 61, 110, 0.05);
 }
 
 .record-note {
@@ -88,8 +89,8 @@
   padding: 22rpx 30rpx 0;
 }
 
-/* 页面整体留白：让蓝色头卡与白色卡片都落在内容区内部，不贴手机边缘 */
+/* 页面整体留白：与其它二级页面保持一致，不贴手机边缘 */
 .subpage {
-  padding-left: 44rpx;
-  padding-right: 44rpx;
+  padding-left: 32rpx;
+  padding-right: 32rpx;
 }

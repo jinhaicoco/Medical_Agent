@@ -5,8 +5,9 @@
   align-items: flex-start;
   gap: 18rpx;
   padding: 24rpx 20rpx;
-  border-radius: 22rpx;
+  border-radius: 24rpx;
   background: #F6F9FE;
+  border: 1rpx solid #E4EDFA;
   margin-bottom: 18rpx;
 }
 

@@ -7,7 +7,8 @@
 
 .contact-card {
   background: #F8FAFE;
-  border-radius: 22rpx;
+  border: 1rpx solid #E4EDFA;
+  border-radius: 24rpx;
   padding: 24rpx;
   margin-bottom: 20rpx;
 }
@@ -122,8 +123,9 @@
 .invite-box {
   margin-bottom: 18rpx;
   padding: 20rpx 24rpx;
-  border-radius: 16rpx;
+  border-radius: 18rpx;
   background: #F6F9FE;
+  border: 1rpx solid #E4EDFA;
 }
 
 .invite-row {
@@ -186,8 +188,9 @@
   flex: 1;
   height: 72rpx;
   padding: 0 22rpx;
-  border-radius: 16rpx;
-  background: #F6F9FE;
+  border-radius: 18rpx;
+  background: #FAFBFE;
+  border: 2rpx solid #E6EDF8;
   font-size: 26rpx;
   color: #2F3A4A;
 }
@@ -219,8 +222,9 @@
 .bind-card {
   padding: 20rpx 22rpx;
   margin-bottom: 14rpx;
-  border-radius: 16rpx;
+  border-radius: 18rpx;
   background: #F6F9FE;
+  border: 1rpx solid #E4EDFA;
 }
 
 .bind-head {
@@ -380,7 +384,8 @@
   margin-top: 20rpx;
   padding: 20rpx;
   background: #F7F9FC;
-  border-radius: 16rpx;
+  border: 1rpx solid #E4EDFA;
+  border-radius: 18rpx;
 }
 
 .phone-bind-title {

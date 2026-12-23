@@ -8,7 +8,8 @@
   padding: 0 24rpx;
   border-radius: 42rpx;
   background: #FFFFFF;
-  box-shadow: 0 6rpx 20rpx rgba(28, 66, 128, 0.05);
+  border: 1rpx solid #E4EDFA;
+  box-shadow: 0 6rpx 20rpx rgba(31, 61, 110, 0.05);
   margin-bottom: 22rpx;
 }
 
@@ -52,10 +53,11 @@
 
 .faq-card {
   background: #FFFFFF;
-  border-radius: 24rpx;
+  border-radius: 26rpx;
   padding: 0 24rpx;
   margin-bottom: 16rpx;
-  box-shadow: 0 6rpx 20rpx rgba(28, 66, 128, 0.05);
+  border: 1rpx solid rgba(223, 233, 248, 0.9);
+  box-shadow: 0 6rpx 20rpx rgba(31, 61, 110, 0.05);
 }
 
 .faq-question {

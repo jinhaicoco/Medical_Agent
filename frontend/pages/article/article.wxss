@@ -6,7 +6,7 @@
 
 .article-hero {
   position: relative;
-  margin: 0 -36rpx 24rpx;
+  margin: 0 -32rpx 24rpx;
   height: 420rpx;
   overflow: hidden;
 }
@@ -63,8 +63,9 @@
 
 .article-summary-card {
   background: #F2F7FF;
+  border: 1rpx solid #DCE9FF;
   border-left: 6rpx solid #3A7BFF;
-  border-radius: 16rpx;
+  border-radius: 18rpx;
   padding: 24rpx;
   margin-bottom: 24rpx;
 }
@@ -129,7 +130,8 @@
 
 .tips-card {
   background: #FFF9EE;
-  border-radius: 18rpx;
+  border: 1rpx solid #F6E4C4;
+  border-radius: 20rpx;
   padding: 24rpx;
   margin-top: 10rpx;
 }

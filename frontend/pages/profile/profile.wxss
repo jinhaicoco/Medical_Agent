@@ -85,6 +85,7 @@
   gap: 18rpx;
   align-items: flex-start;
   background: #F7FAFF;
+  border: 1rpx solid #DCE9FF;
 }
 
 .profile-tip-icon {

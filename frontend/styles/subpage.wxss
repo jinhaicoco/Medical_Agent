@@ -9,9 +9,10 @@ page {
 
 .subpage {
   min-height: 100vh;
-  padding: 24rpx 36rpx calc(60rpx + constant(safe-area-inset-bottom));
+  padding: 24rpx 32rpx calc(60rpx + constant(safe-area-inset-bottom));
   padding-bottom: calc(60rpx + env(safe-area-inset-bottom));
   box-sizing: border-box;
+  color: #2B3648;
 }
 
 /* 顶部主视觉 */
@@ -19,11 +20,11 @@ page {
   position: relative;
   overflow: hidden;
   background: linear-gradient(135deg, #3A7BFF 0%, #5FA8FF 60%, #8FD3FF 100%);
-  border-radius: 30rpx;
-  padding: 40rpx 34rpx;
+  border-radius: 32rpx;
+  padding: 38rpx 32rpx;
   color: #FFFFFF;
   margin-bottom: 24rpx;
-  box-shadow: 0 14rpx 32rpx rgba(58, 123, 255, 0.24);
+  box-shadow: 0 12rpx 28rpx rgba(58, 123, 255, 0.22);
 }
 
 .hero::after {
@@ -76,20 +77,21 @@ page {
 /* 卡片与标题 */
 .section {
   background: #FFFFFF;
-  border-radius: 26rpx;
+  border-radius: 28rpx;
   padding: 30rpx;
   margin-bottom: 24rpx;
-  box-shadow: 0 6rpx 22rpx rgba(28, 66, 128, 0.05);
+  border: 1rpx solid rgba(223, 233, 248, 0.9);
+  box-shadow: 0 6rpx 20rpx rgba(31, 61, 110, 0.05);
 }
 
 .section-title {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 30rpx;
+  font-size: 31rpx;
   font-weight: 700;
-  color: #24324A;
-  margin-bottom: 20rpx;
+  color: #1F2A3D;
+  margin-bottom: 18rpx;
 }
 
 .section-title-text {
@@ -117,8 +119,8 @@ page {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 26rpx 0;
-  border-bottom: 1rpx solid #F1F4F9;
+  padding: 24rpx 0;
+  border-bottom: 1rpx solid #EEF2F8;
 }
 
 .row:last-child {
@@ -156,14 +158,15 @@ page {
 }
 
 .row-title {
-  font-size: 28rpx;
+  font-size: 29rpx;
   color: #2B3648;
-  font-weight: 500;
+  font-weight: 600;
+  line-height: 1.4;
 }
 
 .row-desc {
-  font-size: 22rpx;
-  color: #98A2B3;
+  font-size: 23rpx;
+  color: #8A94A6;
   margin-top: 6rpx;
   line-height: 1.6;
 }
@@ -194,10 +197,10 @@ page {
 .chip {
   padding: 12rpx 26rpx;
   border-radius: 999rpx;
-  background: #F3F6FB;
+  background: #F7F9FD;
   color: #5B6B85;
   font-size: 24rpx;
-  border: 2rpx solid transparent;
+  border: 2rpx solid #E4ECF8;
   line-height: 1.4;
 }
 
@@ -246,9 +249,10 @@ page {
 
 .form-label {
   display: block;
-  font-size: 24rpx;
-  color: #7C879B;
+  font-size: 25rpx;
+  color: #5B6B84;
   margin-bottom: 12rpx;
+  font-weight: 500;
 }
 
 .form-label .required {
@@ -258,11 +262,12 @@ page {
 
 .form-input {
   width: 100%;
-  height: 76rpx;
+  height: 78rpx;
   box-sizing: border-box;
   padding: 0 22rpx;
-  background: #F6F8FC;
-  border-radius: 16rpx;
+  background: #FAFBFE;
+  border: 2rpx solid #E6EDF8;
+  border-radius: 18rpx;
   font-size: 28rpx;
   color: #2B3648;
 }
@@ -271,10 +276,11 @@ page {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 76rpx;
+  height: 78rpx;
   padding: 0 22rpx;
-  background: #F6F8FC;
-  border-radius: 16rpx;
+  background: #FAFBFE;
+  border: 2rpx solid #E6EDF8;
+  border-radius: 18rpx;
   font-size: 28rpx;
   color: #2B3648;
 }
@@ -284,8 +290,9 @@ page {
   min-height: 200rpx;
   box-sizing: border-box;
   padding: 20rpx 22rpx;
-  background: #F6F8FC;
-  border-radius: 16rpx;
+  background: #FAFBFE;
+  border: 2rpx solid #E6EDF8;
+  border-radius: 18rpx;
   font-size: 27rpx;
   color: #2B3648;
   line-height: 1.7;
@@ -314,6 +321,7 @@ page {
   color: #FFFFFF;
   font-size: 30rpx;
   font-weight: 600;
+  letter-spacing: 1rpx;
   box-shadow: 0 12rpx 26rpx rgba(58, 123, 255, 0.25);
   line-height: 1;
 }
@@ -403,7 +411,8 @@ page {
 .stat-card {
   padding: 24rpx 12rpx;
   border-radius: 20rpx;
-  background: #F6F9FE;
+  background: #F7FAFE;
+  border: 1rpx solid #E8F0FC;
   text-align: center;
 }
 

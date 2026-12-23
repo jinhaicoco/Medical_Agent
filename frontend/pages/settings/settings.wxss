@@ -28,7 +28,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 22rpx 30rpx;
-  border-top: 1rpx solid #F0F2F5;
+  border-top: 1rpx solid #EEF2F8;
 }
 
 .session-main {

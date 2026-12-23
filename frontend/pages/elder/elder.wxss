@@ -10,7 +10,7 @@
 
 .container {
   min-height: 100vh;
-  padding: 24rpx 30rpx;
+  padding: 24rpx 28rpx;
   padding-bottom: calc(60rpx + constant(safe-area-inset-bottom));
   padding-bottom: calc(60rpx + env(safe-area-inset-bottom));
   background-color: #F4F7FC;

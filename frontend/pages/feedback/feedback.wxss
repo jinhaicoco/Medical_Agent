@@ -71,7 +71,7 @@
 
 .history-item {
   padding: 20rpx 0;
-  border-bottom: 1rpx solid #F1F4F9;
+  border-bottom: 1rpx solid #EEF2F8;
 }
 
 .history-item:last-child {
