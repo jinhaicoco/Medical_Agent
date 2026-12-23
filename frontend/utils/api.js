@@ -256,7 +256,7 @@ const wechatPhoneLogin = (code, wechatCode) =>
     { auth: false, silent: true }
   );
 
-/** 微信 openid 静默登录（需先在服务端绑定过 openid） */
+/** 微信一键登录：code 为 wx.login 返回的 code，首次登录自动创建并绑定账号 */
 const wechatLogin = (code) =>
   post('/login/wechat', { code }, { auth: false, silent: true });
 

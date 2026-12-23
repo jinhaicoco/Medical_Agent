@@ -115,11 +115,11 @@ DATABASE_URL='mysql+aiomysql://tk_app:<strong-password>@127.0.0.1:3306/tangkang?
   - 积分与每日签到（`sp_daily_checkin`）、优惠券列表/领取（`sp_receive_coupon`）、钱包与订单只读查询
   - 血糖仪/手环等设备绑定、修改和解绑
   - 用户偏好设置、健康目标增删改查
-  - 微信手机号授权登录 `POST /login/wechat-phone`；首次授权时同时绑定 openid，之后 `POST /login/wechat` 可静默登录
+  - 微信一键登录 `POST /login/wechat`：用 `wx.login` 的 code 换取 openid，首次登录自动创建并绑定账号（无需手机号授权）；微信手机号授权登录 `POST /login/wechat-phone`：用 `getPhoneNumber` 的 code 换取手机号，可登录已有手机号账号并同时绑定 openid
   - 管理端（`X-Internal-Token`）：文章、Banner、贴士、FAQ、字典、优惠券模板维护，反馈回复和操作日志查询
 - 订单支付接口**未开放**：必须接入并校验真实支付渠道回调后才能扣款，不能仅凭请求参数把订单标记为已支付。
 - 管理端位于 `/admin/*`，只接受 `X-Internal-Token`。该令牌绝不能下发到小程序或公开前端；管理操作会写入 `tk_operation_log`。
-- 当前未接入：复诊、手表明细。微信身份保存在独立的 `tk_user_wechat` 表（`openid` 唯一，`unionid` 可选），不修改 `tk_user`；首次需用 `getPhoneNumber` 手机号授权绑定，之后可用 `wx.login` 静默登录。手机号授权要求已认证的小程序主体，且真实授权只能在微信环境/真机联调。登录会同时签发 30 分钟 access token 和 refresh token；refresh token 只以哈希存储于 `tk_auth_session`，支持轮换、重放拒绝、退出撤销和改密全端下线。
+- 当前未接入：复诊、手表明细。微信身份保存在独立的 `tk_user_wechat` 表（`openid` 唯一，`unionid` 可选），不修改 `tk_user`；登录页默认「微信一键登录」走 `wx.login` + `POST /login/wechat`，未绑定 openid 时自动创建账号（`wx_` 前缀占位手机号，资料接口不展示），无需手机号授权，开发者工具与真机均可用；「使用微信手机号快捷登录」走 `getPhoneNumber` + `POST /login/wechat-phone`，可登录已有手机号账号并绑定 openid，但要求已认证的小程序主体，真实授权只能在微信环境/真机联调。登录会同时签发 30 分钟 access token 和 refresh token；refresh token 只以哈希存储于 `tk_auth_session`，支持轮换、重放拒绝、退出撤销和改密全端下线。
 - 交接 SQL 含 `DROP TABLE`，只能用于可清空的开发/演示库；生产环境不要重复导入。
 
 ## 数据库初始化与迁移

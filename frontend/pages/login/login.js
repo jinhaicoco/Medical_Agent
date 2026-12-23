@@ -1,6 +1,7 @@
 /**
  * 糖康智护 - 登录/注册页
- * 账号密码登录与注册走后端 /login、/register；微信一键登录走 /login/wechat-phone
+ * 账号密码登录与注册走后端 /login、/register；微信一键登录走 /login/wechat，
+ * 微信手机号快捷登录走 /login/wechat-phone
  */
 const api = require('../../utils/api');
 const authClient = require('../../utils/request');
@@ -21,6 +22,7 @@ Page({
   data: {
     isLogin: true,      // true 为登录态，false 为注册态
     isAgreed: false,     // 是否同意隐私协议
+    wechatLoading: false, // 微信一键登录请求中
     phone: '',
     password: '',
     confirmPassword: ''
@@ -138,20 +140,75 @@ Page({
     }
   },
 
-  // 2. 微信一键授权登录
-  onWeChatLogin(e) {
+  // 2. 微信一键登录：wx.login 换取 openid，未注册的微信自动创建账号
+  onWeChatLogin() {
+    if (!this.data.isAgreed) {
+      wx.showToast({ title: '请先勾选并同意服务协议', icon: 'none' });
+      return;
+    }
+    if (this.data.wechatLoading) return;
+
+    this.setData({ wechatLoading: true });
+    wx.showLoading({ title: '登录中...', mask: true });
+
+    const failLogin = (message) => {
+      this.setData({ wechatLoading: false });
+      wx.hideLoading();
+      wx.showToast({
+        title: message || '微信登录失败，请改用账号密码登录',
+        icon: 'none',
+      });
+    };
+
+    wx.login({
+      success: async (res) => {
+        if (!res.code) {
+          failLogin('获取微信登录凭证失败，请重试');
+          return;
+        }
+        try {
+          const tokens = await api.wechatLogin(res.code);
+          await api.completeLogin(tokens);
+          wx.showLoading({ title: '同步本机记录...' });
+          const uploaded = await syncLocalData();
+          this.setData({ wechatLoading: false });
+          this.finishLogin(
+            uploaded > 0
+              ? `已同步${uploaded}条本机记录`
+              : tokens.is_new
+                ? '欢迎加入糖康智护'
+                : '登录成功'
+          );
+        } catch (error) {
+          failLogin((error && error.message) || '微信登录失败，请改用账号密码登录');
+        }
+      },
+      fail: () => failLogin('微信登录失败，请稍后重试'),
+    });
+  },
+
+  // 3. 微信手机号快捷登录：用 getPhoneNumber 的 code 换取手机号，
+  //    可登录已注册的手机号账号并顺便绑定 openid（需小程序具备手机号能力）
+  onWeChatPhoneLogin(e) {
     if (!this.data.isAgreed) {
       wx.showToast({ title: '请先勾选并同意服务协议', icon: 'none' });
       return;
     }
 
     const detail = e.detail || {};
-    if (detail.errMsg !== 'getPhoneNumber:ok' || !detail.code) {
-      wx.showToast({ title: '已取消授权', icon: 'none' });
+    const errMsg = detail.errMsg || '';
+    if (errMsg !== 'getPhoneNumber:ok' || !detail.code) {
+      const cancelled = /deny|cancel/i.test(errMsg);
+      wx.showToast({
+        title: cancelled
+          ? '已取消授权'
+          : '当前环境不支持手机号授权，请使用微信一键登录',
+        icon: 'none',
+      });
       return;
     }
 
-    wx.showLoading({ title: '登录中...' });
+    wx.showLoading({ title: '登录中...', mask: true });
 
     const loginWithPhoneCode = async (wechatCode) => {
       try {

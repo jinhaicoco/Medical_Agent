@@ -73,10 +73,20 @@
     </view>
 
     <view class="wechat-login-box" wx:if="{{isLogin}}">
-      <button class="wechat-btn" open-type="getPhoneNumber" bindgetphonenumber="onWeChatLogin">
-        <image class="input-icon" src="/images/login/wechat.png" />
-        <text>微信一键快捷登录</text>
+      <button
+        class="wechat-btn"
+        bindtap="onWeChatLogin"
+        loading="{{wechatLoading}}"
+        disabled="{{wechatLoading}}"
+      >
+        <image class="input-icon" src="/images/login/wechat.png" wx:if="{{!wechatLoading}}" />
+        <text>{{wechatLoading ? '登录中...' : '微信一键登录'}}</text>
       </button>
+      <button
+        class="wechat-phone-btn"
+        open-type="getPhoneNumber"
+        bindgetphonenumber="onWeChatPhoneLogin"
+      >使用微信手机号快捷登录</button>
     </view>
   </view>
 

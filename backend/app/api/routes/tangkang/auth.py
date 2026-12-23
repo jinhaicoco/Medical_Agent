@@ -2,6 +2,7 @@ import asyncio
 import hashlib
 import secrets
 from datetime import date, datetime, timedelta
+from typing import Optional
 
 import aiomysql
 from fastapi import APIRouter, Depends, HTTPException, Request, status
@@ -50,10 +51,14 @@ def _profile_payload(user: TkUserContext) -> dict:
         age = today.year - user.birthday.year - (
             (today.month, today.day) < (user.birthday.month, user.birthday.day)
         )
+    phone = user.phone or ""
+    if phone.startswith("wx_"):
+        # 微信一键登录自动创建的账号没有真实手机号，占位值不对外展示
+        phone = ""
     return {
         "id": user.id,
         "username": user.username,
-        "phone": user.phone,
+        "phone": phone,
         "nickname": user.nickname,
         "avatar_url": user.avatar_url,
         "gender": {0: None, 1: 1, 2: 0}.get(user.gender),
@@ -179,9 +184,52 @@ async def login_tangkang_user(
     return {**tokens, "username": user["username"]}
 
 
+async def _create_wechat_user(openid: str, unionid: Optional[str] = None) -> dict:
+    """Create a TangKang account bound to a WeChat openid on first one-tap login."""
+    suffix = hashlib.sha256(openid.encode("utf-8")).hexdigest()[:12]
+    username = f"wx_{suffix}"
+    # tk_user.phone 为 NOT NULL + UNIQUE，用 wx_ 前缀占位，资料接口不会展示
+    placeholder_phone = username
+    nickname = "糖友_" + str(int(suffix[:8], 16) % 10000).zfill(4)
+    password_hash = await asyncio.to_thread(
+        get_password_hash, secrets.token_urlsafe(24)
+    )
+    try:
+        user_id = await tangkang.insert_user(
+            username=username,
+            phone=placeholder_phone,
+            password_hash=password_hash,
+            nickname=nickname,
+            gender=0,
+            birthday=None,
+            register_source=2,
+        )
+    except aiomysql.IntegrityError:
+        # 并发请求可能已创建同一 openid 的账号
+        existing = await tangkang.get_user_by_openid(openid)
+        if existing is not None:
+            return existing
+        raise HTTPException(status_code=500, detail="微信账号创建失败，请重试")
+    try:
+        await tangkang.bind_wechat(user_id, openid, unionid)
+    except ValueError as exc:
+        existing = await tangkang.get_user_by_openid(openid)
+        if existing is not None:
+            return existing
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    user = await tangkang.get_user_by_username(username)
+    if user is None:
+        raise HTTPException(status_code=500, detail="微信账号创建失败，请重试")
+    return user
+
+
 @router.post("/login/wechat")
 async def wechat_openid_login(item: WechatLogin, request: Request):
-    """Silent WeChat login after the openid has been bound once."""
+    """WeChat one-tap login using the wx.login code (no phone authorization).
+
+    The first login with an unbound openid creates an account automatically;
+    later logins reuse the bound account.
+    """
     ip_key = f"ip:{_client_ip(request)}"
     try:
         await login_rate_limiter.check(ip_key)
@@ -196,15 +244,13 @@ async def wechat_openid_login(item: WechatLogin, request: Request):
     except WechatServiceError as exc:
         await login_rate_limiter.record_failure(ip_key)
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    user = await tangkang.get_user_by_openid(session_data["openid"])
+    openid = session_data["openid"]
+    unionid = session_data.get("unionid")
+    user = await tangkang.get_user_by_openid(openid)
+    is_new = False
     if user is None:
-        raise HTTPException(
-            status_code=409,
-            detail={
-                "bind_required": True,
-                "message": "该微信尚未绑定账号，请先使用微信手机号授权登录一次",
-            },
-        )
+        is_new = True
+        user = await _create_wechat_user(openid, unionid)
     if int(user.get("status") or 0) != 1:
         raise HTTPException(status_code=403, detail="该账号不可用，请联系管理员")
     await login_rate_limiter.clear(ip_key)
@@ -213,7 +259,12 @@ async def wechat_openid_login(item: WechatLogin, request: Request):
         (_client_ip(request), user["id"]),
     )
     tokens = await _issue_token_pair(user, request)
-    return {**tokens, "username": user["username"], "login_mode": "openid"}
+    return {
+        **tokens,
+        "username": user["username"],
+        "login_mode": "openid",
+        "is_new": is_new,
+    }
 
 
 @router.post("/login/wechat-phone")
