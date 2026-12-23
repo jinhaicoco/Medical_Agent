@@ -1,0 +1,666 @@
+@import "../../styles/subpage.wxss";
+
+.level-stamp {
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: 50%;
+  border: 3rpx solid rgba(255, 255, 255, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26rpx;
+  font-weight: 700;
+  letter-spacing: 2rpx;
+  flex-shrink: 0;
+}
+
+.growth-row {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  margin-top: 28rpx;
+}
+
+.growth-label {
+  font-size: 22rpx;
+  opacity: 0.9;
+}
+
+.growth-bar {
+  position: relative;
+  z-index: 1;
+  height: 14rpx;
+  border-radius: 7rpx;
+  background: rgba(255, 255, 255, 0.28);
+  margin-top: 14rpx;
+  overflow: hidden;
+}
+
+.growth-fill {
+  height: 100%;
+  border-radius: 7rpx;
+  background: #FFFFFF;
+  transition: width 0.4s ease;
+}
+
+.growth-tip {
+  position: relative;
+  z-index: 1;
+  font-size: 21rpx;
+  opacity: 0.78;
+  margin-top: 16rpx;
+}
+
+.benefit-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 18rpx;
+}
+
+.benefit-item {
+  padding: 24rpx 22rpx;
+  border-radius: 22rpx;
+  background: #F6F9FE;
+}
+
+.benefit-icon {
+  font-size: 40rpx;
+  line-height: 1;
+  margin-bottom: 14rpx;
+}
+
+.benefit-title {
+  display: block;
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #2B3648;
+}
+
+.benefit-desc {
+  display: block;
+  font-size: 21rpx;
+  color: #8A94A6;
+  margin-top: 8rpx;
+  line-height: 1.5;
+}
+
+.level-item {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+  padding: 22rpx 18rpx;
+  border-radius: 20rpx;
+  border: 2rpx solid transparent;
+}
+
+.level-current {
+  background: #F2F7FF;
+  border-color: #CFE0FF;
+}
+
+.level-dot {
+  width: 52rpx;
+  height: 52rpx;
+  border-radius: 50%;
+  background: #EAF1FF;
+  color: #3A7BFF;
+  font-size: 24rpx;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.level-body {
+  flex: 1;
+}
+
+.level-name-row {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.level-name {
+  font-size: 27rpx;
+  color: #2B3648;
+  font-weight: 600;
+}
+
+.level-desc {
+  display: block;
+  font-size: 21rpx;
+  color: #8A94A6;
+  margin-top: 6rpx;
+}
+
+.level-check {
+  font-size: 30rpx;
+  color: #18A058;
+  font-weight: 700;
+}
+
+.vip-footer {
+  text-align: center;
+  font-size: 21rpx;
+  color: #A3ACBB;
+  line-height: 1.7;
+  padding: 20rpx 30rpx 10rpx;
+}
+
+/* 每日签到 */
+.checkin-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20rpx;
+  background: linear-gradient(135deg, #FFF8EC 0%, #FFFDF8 100%);
+  border: 2rpx solid #FFE7BF;
+}
+
+.checkin-left {
+  flex: 1;
+  min-width: 0;
+}
+
+.checkin-title {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: #7A4B00;
+}
+
+.checkin-desc {
+  font-size: 22rpx;
+  color: #A47A3D;
+  margin-top: 8rpx;
+  line-height: 1.5;
+}
+
+.checkin-btn {
+  flex-shrink: 0;
+  margin: 0;
+  padding: 0 30rpx;
+  height: 72rpx;
+  line-height: 72rpx;
+  border-radius: 36rpx;
+  background: linear-gradient(135deg, #FFB020, #FF8A00);
+  color: #FFFFFF;
+  font-size: 25rpx;
+  font-weight: 600;
+  box-shadow: 0 8rpx 18rpx rgba(255, 138, 0, 0.25);
+}
+
+.checkin-btn::after {
+  border: none;
+}
+
+.checkin-btn-done {
+  background: #F1F3F7;
+  color: #9AA4B5;
+  box-shadow: none;
+}
+
+.benefit-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14rpx;
+}
+
+.benefit-top .benefit-icon {
+  margin-bottom: 0;
+}
+
+.benefit-status {
+  font-size: 19rpx;
+  padding: 4rpx 12rpx;
+  border-radius: 999rpx;
+  line-height: 1.5;
+}
+
+.status-on {
+  background: #E9F8F1;
+  color: #18A058;
+}
+
+.status-off {
+  background: #EEF1F5;
+  color: #9AA4B5;
+}
+
+.benefit-locked {
+  opacity: 0.72;
+}
+
+.benefit-need {
+  display: block;
+  font-size: 20rpx;
+  color: #E8862E;
+  margin-top: 10rpx;
+}
+
+.task-points {
+  color: #3A7BFF;
+  font-weight: 600;
+  font-size: 22rpx;
+}
+
+.history-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18rpx 0;
+  border-bottom: 1rpx solid #F1F4F9;
+}
+
+.history-item:last-child {
+  border-bottom: none;
+  padding-bottom: 4rpx;
+}
+
+.history-left {
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+  flex: 1;
+  min-width: 0;
+}
+
+.history-title {
+  font-size: 25rpx;
+  color: #2B3648;
+}
+
+.history-time {
+  font-size: 21rpx;
+  color: #A0A9B8;
+}
+
+.history-points {
+  font-size: 27rpx;
+  font-weight: 700;
+  color: #18A058;
+  margin-left: 16rpx;
+}
+
+.bottom-actions {
+  margin-top: 8rpx;
+}
+
+/* ============ 积分排行 / 钱包 / 优惠券 / 商城 / 订单 ============ */
+.rank-item {
+  display: flex;
+  align-items: center;
+  padding: 16rpx 0;
+  border-bottom: 1rpx solid #EEF2F8;
+}
+
+.rank-item:last-child {
+  border-bottom: none;
+}
+
+.rank-me {
+  background: #F2F8FF;
+  border-radius: 12rpx;
+  padding-left: 12rpx;
+  padding-right: 12rpx;
+}
+
+.rank-no {
+  width: 120rpx;
+  font-size: 24rpx;
+  font-weight: 700;
+  color: #3A7BFF;
+}
+
+.rank-name {
+  flex: 1;
+  font-size: 26rpx;
+  color: #2F3A4A;
+}
+
+.rank-points {
+  font-size: 24rpx;
+  color: #7A8BA8;
+}
+
+.wallet-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx;
+  margin-bottom: 18rpx;
+}
+
+.wallet-option {
+  flex: 1;
+  min-width: 140rpx;
+  text-align: center;
+  padding: 18rpx 0;
+  border-radius: 16rpx;
+  background: #EAF4FF;
+  color: #2F7BC4;
+  font-size: 26rpx;
+  font-weight: 600;
+}
+
+.wallet-record {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14rpx 0;
+  border-top: 1rpx solid #EEF2F8;
+}
+
+.wallet-record-left {
+  display: flex;
+  flex-direction: column;
+  gap: 4rpx;
+}
+
+.wallet-record-title {
+  font-size: 26rpx;
+  color: #2F3A4A;
+}
+
+.wallet-record-time {
+  font-size: 22rpx;
+  color: #9AA9BF;
+}
+
+.wallet-record-delta {
+  font-size: 28rpx;
+  font-weight: 700;
+}
+
+.delta-in {
+  color: #22A06B;
+}
+
+.delta-out {
+  color: #E5484D;
+}
+
+.wallet-empty,
+.coupon-empty,
+.product-empty,
+.order-empty {
+  font-size: 24rpx;
+  color: #9AA9BF;
+  text-align: center;
+  padding: 16rpx 0;
+}
+
+.coupon-item {
+  display: flex;
+  align-items: center;
+  padding: 20rpx;
+  margin-bottom: 14rpx;
+  border-radius: 16rpx;
+  background: #F6F9FE;
+}
+
+.coupon-disabled {
+  opacity: 0.55;
+}
+
+.coupon-left {
+  width: 150rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-right: 1rpx dashed #C9D8EE;
+}
+
+.coupon-amount {
+  font-size: 40rpx;
+  font-weight: 700;
+  color: #E8862E;
+}
+
+.coupon-threshold {
+  font-size: 20rpx;
+  color: #7A8BA8;
+}
+
+.coupon-right {
+  flex: 1;
+  padding-left: 20rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+}
+
+.coupon-title {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #2F3A4A;
+}
+
+.coupon-expire {
+  font-size: 22rpx;
+  color: #9AA9BF;
+}
+
+.exchange-list {
+  margin-top: 16rpx;
+  border-top: 1rpx solid #EEF2F8;
+  padding-top: 8rpx;
+}
+
+.exchange-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14rpx 0;
+}
+
+.exchange-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4rpx;
+}
+
+.exchange-title {
+  font-size: 26rpx;
+  color: #2F3A4A;
+}
+
+.exchange-cost {
+  font-size: 22rpx;
+  color: #7A8BA8;
+}
+
+.exchange-btn {
+  margin: 0;
+  padding: 0 28rpx;
+  height: 56rpx;
+  line-height: 56rpx;
+  font-size: 24rpx;
+  color: #FFFFFF;
+  background: #3A7BFF;
+  border-radius: 999rpx;
+}
+
+.exchange-btn::after {
+  border: none;
+}
+
+.product-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18rpx 0;
+  border-bottom: 1rpx solid #EEF2F8;
+}
+
+.product-item:last-child {
+  border-bottom: none;
+}
+
+.product-info {
+  flex: 1;
+  padding-right: 16rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+}
+
+.product-name-row {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+}
+
+.product-name {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #2F3A4A;
+}
+
+.product-tag {
+  font-size: 20rpx;
+  color: #3A7BFF;
+  background: #EAF4FF;
+  padding: 2rpx 12rpx;
+  border-radius: 999rpx;
+}
+
+.product-desc {
+  font-size: 22rpx;
+  color: #7A8BA8;
+}
+
+.product-price {
+  font-size: 28rpx;
+  font-weight: 700;
+  color: #E8862E;
+}
+
+.product-origin {
+  font-size: 20rpx;
+  font-weight: 400;
+  color: #9AA9BF;
+  text-decoration: line-through;
+}
+
+.product-buy {
+  margin: 0;
+  padding: 0 26rpx;
+  height: 56rpx;
+  line-height: 56rpx;
+  font-size: 24rpx;
+  color: #FFFFFF;
+  background: #3A7BFF;
+  border-radius: 999rpx;
+}
+
+.product-buy::after {
+  border: none;
+}
+
+.order-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 16rpx 0;
+  border-bottom: 1rpx solid #EEF2F8;
+}
+
+.order-item:last-child {
+  border-bottom: none;
+}
+
+.order-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+}
+
+.order-name {
+  font-size: 26rpx;
+  color: #2F3A4A;
+}
+
+.order-meta {
+  font-size: 22rpx;
+  color: #9AA9BF;
+}
+
+.order-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4rpx;
+}
+
+.order-total {
+  font-size: 26rpx;
+  font-weight: 700;
+  color: #2F3A4A;
+}
+
+.order-status {
+  font-size: 22rpx;
+  color: #22A06B;
+}
+
+.order-cancel {
+  font-size: 22rpx;
+  color: #E5484D;
+  padding-top: 4rpx;
+}
+
+/* ============ 云端福利账户 ============ */
+.cloud-checkin-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16rpx 0;
+}
+
+.cloud-checkin-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.cloud-checkin-title {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #1F2A3D;
+}
+
+.cloud-checkin-desc {
+  margin-top: 4rpx;
+  font-size: 22rpx;
+  color: #8A94A6;
+}
+
+.cloud-sub-title {
+  margin-top: 22rpx;
+  margin-bottom: 8rpx;
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #1F2A3D;
+}
+
+.cloud-coupon-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16rpx 0;
+  border-top: 1rpx solid #F1F4F9;
+}
+
+.cloud-coupon-name {
+  font-size: 26rpx;
+  color: #1F2A3D;
+}
+
+.cloud-coupon-expire {
+  font-size: 22rpx;
+  color: #8A94A6;
+}

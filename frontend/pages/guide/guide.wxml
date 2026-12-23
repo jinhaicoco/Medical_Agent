@@ -1,0 +1,71 @@
+<view class="subpage">
+
+  <view class="hero">
+    <view class="hero-title">第一次使用？</view>
+    <view class="hero-desc">跟着下面 6 个步骤，5 分钟熟悉糖康智护的核心功能。所有健康数据都保存在您的账号下。</view>
+    <view class="hero-badge">控糖管理 · 一步一步来</view>
+  </view>
+
+  <!-- 上手步骤 -->
+  <view class="step-list">
+    <view class="step-card" wx:for="{{steps}}" wx:key="title">
+      <view class="step-index">{{index + 1}}</view>
+      <view class="step-body">
+        <view class="step-head">
+          <text class="step-icon">{{item.icon}}</text>
+          <text class="step-title">{{item.title}}</text>
+        </view>
+        <text class="step-desc">{{item.desc}}</text>
+        <view class="step-action" bindtap="goStep" data-route="{{item.route}}">
+          {{item.action}}<text class="step-arrow">›</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 快捷入口 -->
+  <view class="section">
+    <view class="section-title">
+      <view class="section-title-text">常用入口</view>
+    </view>
+    <view class="shortcut-grid">
+      <view
+        class="shortcut-item"
+        wx:for="{{shortcuts}}"
+        wx:key="title"
+        bindtap="goStep"
+        data-route="{{item.route}}"
+      >
+        <view class="shortcut-icon">{{item.icon}}</view>
+        <text class="shortcut-text">{{item.title}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 更多帮助 -->
+  <view class="section">
+    <view class="row" bindtap="goHelp">
+      <view class="row-left">
+        <view class="row-icon">❓</view>
+        <view class="row-body">
+          <view class="row-title">常见问题</view>
+          <view class="row-desc">账号、数据、提醒等常见疑问解答</view>
+        </view>
+      </view>
+      <text class="chevron">›</text>
+    </view>
+    <view class="row" bindtap="goArticle">
+      <view class="row-left">
+        <view class="row-icon">📚</view>
+        <view class="row-body">
+          <view class="row-title">控糖科普</view>
+          <view class="row-desc">饮食、监测、运动、用药知识合集</view>
+        </view>
+      </view>
+      <text class="chevron">›</text>
+    </view>
+  </view>
+
+  <view class="guide-note">温馨提醒：本应用提供的建议仅供参考，具体治疗方案请遵循医生指导。</view>
+
+</view>

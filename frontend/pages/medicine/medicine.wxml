@@ -1,0 +1,213 @@
+<!--
+  糖康智护 - 用药提醒页面
+  功能：药品管理（添加/编辑/删除）、服用状态标记、按时间分组展示
+  数据存储于云数据库 medication 集合
+-->
+<view class="container {{elderMode ? 'elder-mode' : ''}}">
+
+  <!-- ============ 今日用药概览 ============ -->
+  <view class="overview-card card">
+    <view class="overview-header">
+      <text class="overview-title">💊 今日用药</text>
+      <text class="overview-date">{{currentDate}}</text>
+    </view>
+    <view class="overview-stats">
+      <view class="overview-stat">
+        <text class="stat-num">{{takenCount}}</text>
+        <text class="stat-label">已服用</text>
+      </view>
+      <view class="overview-divider"></view>
+      <view class="overview-stat">
+        <text class="stat-num pending-num">{{pendingCount}}</text>
+        <text class="stat-label">待服用</text>
+      </view>
+      <view class="overview-divider"></view>
+      <view class="overview-stat">
+        <text class="stat-num">{{totalMeds}}</text>
+        <text class="stat-label">总药品</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- ============ 药品列表（按时间分组） ============ -->
+  <view class="med-group" wx:for="{{groupedMeds}}" wx:key="time">
+    <view class="group-header">
+      <text class="group-time">{{item.time}}</text>
+      <text class="group-count">{{item.meds.length}}种药品</text>
+    </view>
+
+    <!-- 每个药品项 -->
+    <view
+      class="med-item card"
+      wx:for="{{item.meds}}"
+      wx:for-item="med"
+      wx:key="_id"
+    >
+      <view class="med-info">
+        <view class="med-name-row">
+          <text class="med-icon">💊</text>
+          <text class="med-name">{{med.name}}</text>
+        </view>
+        <view class="med-detail">
+          <text class="med-dosage">剂量：{{med.dosage}}</text>
+          <text class="med-frequency">频率：{{med.frequencyLabel}}</text>
+        </view>
+        <text
+          class="med-log-link"
+          wx:if="{{med._remote}}"
+          bindtap="openMedLogs"
+          data-id="{{med._id}}"
+        >查看服药记录 ›</text>
+      </view>
+
+      <!-- 服用状态切换按钮 -->
+      <view
+        class="med-status-btn {{med.taken ? 'status-taken' : 'status-pending'}}"
+        bindtap="toggleMedStatus"
+        data-id="{{med._id}}"
+        data-taken="{{med.taken}}"
+      >
+        <text class="status-icon">{{med.taken ? '✅' : '⏳'}}</text>
+        <text class="status-text">{{med.taken ? '已服用' : '待服用'}}</text>
+      </view>
+
+      <!-- 删除按钮 -->
+      <view class="med-delete" bindtap="deleteMedicine" data-id="{{med._id}}" catchtap="deleteMedicine">
+        <text>🗑️</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- ============ 添加药品按钮 ============ -->
+  <view class="add-section">
+    <button class="btn-primary add-btn" bindtap="showAddDialog">
+      ＋ 添加药品
+    </button>
+  </view>
+
+  <!-- ============ 用药历史与依从率（后端） ============ -->
+  <view class="med-history card" wx:if="{{remoteHistory}}">
+    <view class="med-history-head">
+      <text class="med-history-title">📈 近 30 天用药依从</text>
+      <text class="med-history-rate">{{adherenceText}}</text>
+    </view>
+    <view class="med-history-stats" wx:if="{{adherence}}">
+      <text>应服 {{adherence.total_count || 0}} 次</text>
+      <text>已服 {{adherence.taken_count || 0}}</text>
+      <text>漏服 {{adherence.missed_count || 0}}</text>
+      <text>跳过 {{adherence.skipped_count || 0}}</text>
+    </view>
+    <view class="med-history-list" wx:if="{{history.length > 0}}">
+      <view class="med-history-item" wx:for="{{history}}" wx:key="id">
+        <view class="med-history-info">
+          <text class="med-history-name">{{item.name}} <text class="med-history-dosage">{{item.dosage}}</text></text>
+          <text class="med-history-time">{{item.takeTime || '--'}}</text>
+        </view>
+        <text class="med-history-status status-{{item.status}}">{{item.statusName}}</text>
+      </view>
+    </view>
+    <view class="med-history-empty" wx:else>暂无历史服药记录</view>
+  </view>
+
+  <!-- ============ 单方案服药记录弹窗 ============ -->
+  <view class="dialog-mask" wx:if="{{showLogs}}" bindtap="closeMedLogs">
+    <view class="log-card" catchtap="preventBubble">
+      <view class="dialog-header">
+        <text class="dialog-title">{{logsTitle}}</text>
+        <view class="dialog-close" bindtap="closeMedLogs">✕</view>
+      </view>
+      <scroll-view class="log-scroll" scroll-y>
+        <view class="log-loading" wx:if="{{logsLoading}}">加载中...</view>
+        <view class="log-empty" wx:elif="{{medLogs.length === 0}}">近 30 天暂无服药记录</view>
+        <view class="log-item" wx:for="{{medLogs}}" wx:key="id">
+          <view class="log-main">
+            <text class="log-date">{{item.date}} {{item.time}}</text>
+            <text class="log-remark" wx:if="{{item.takenAt}}">服药时间 {{item.takenAt}}</text>
+            <text class="log-remark" wx:if="{{item.remark}}">备注：{{item.remark}}</text>
+          </view>
+          <text class="log-status log-status-{{item.status}}">{{item.statusName}}</text>
+        </view>
+      </scroll-view>
+    </view>
+  </view>
+
+  <!-- ============ 添加/编辑药品弹窗 ============ -->
+  <view class="dialog-mask" wx:if="{{showDialog}}" bindtap="hideDialog">
+    <view class="dialog-card" catchtap="preventBubble">
+      <view class="dialog-header">
+        <text class="dialog-title">{{editingId ? '编辑药品' : '添加药品'}}</text>
+        <view class="dialog-close" bindtap="hideDialog">✕</view>
+      </view>
+
+      <view class="dialog-body">
+        <!-- 药品名称 -->
+        <view class="dialog-item">
+          <text class="dialog-label">药品名称</text>
+          <input
+            class="dialog-input"
+            value="{{formData.name}}"
+            placeholder="请输入药品名称"
+            bindinput="onFormInput"
+            data-field="name"
+          />
+        </view>
+
+        <!-- 剂量 -->
+        <view class="dialog-item">
+          <text class="dialog-label">剂量</text>
+          <input
+            class="dialog-input"
+            value="{{formData.dosage}}"
+            placeholder="如：1片 / 5ml / 10mg"
+            bindinput="onFormInput"
+            data-field="dosage"
+          />
+        </view>
+
+        <!-- 服用时间（多时段选择） -->
+        <view class="dialog-item">
+          <text class="dialog-label">服用时间</text>
+          <view class="time-selector">
+            <view
+              class="time-chip {{formData.times.indexOf(chip) > -1 ? 'time-chip-active' : ''}}"
+              wx:for="{{timeChips}}"
+              wx:key="*this"
+              bindtap="toggleTimeChip"
+              data-time="{{chip}}"
+            >
+              {{chip}}
+            </view>
+          </view>
+          <!-- 自定义时间 -->
+          <view class="custom-time">
+            <picker mode="time" value="{{customTime}}" bindchange="addCustomTime">
+              <view class="picker-value">＋ 添加自定义时间</view>
+            </picker>
+          </view>
+        </view>
+
+        <!-- 频率 -->
+        <view class="dialog-item">
+          <text class="dialog-label">服用频率</text>
+          <picker
+            range="{{frequencies}}"
+            range-key="label"
+            value="{{formData.frequencyIndex}}"
+            bindchange="onFrequencyChange"
+          >
+            <view class="picker-value">
+              <text>{{frequencies[formData.frequencyIndex].label}}</text>
+              <text class="picker-arrow">▼</text>
+            </view>
+          </picker>
+        </view>
+      </view>
+
+      <view class="dialog-footer">
+        <button class="btn-secondary dialog-btn-cancel" bindtap="hideDialog">取消</button>
+        <button class="btn-primary dialog-btn-save" bindtap="saveMedicine">保存</button>
+      </view>
+    </view>
+  </view>
+
+</view>

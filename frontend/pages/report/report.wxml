@@ -1,0 +1,171 @@
+<view class="container {{elderMode ? 'elder-mode' : ''}}">
+
+<!-- 周期切换 TAB -->
+<view class="period-tabs">
+  <view 
+    class="tab-item {{reportType === 'day' ? 'tab-active' : ''}}" 
+    bindtap="switchReport" 
+    data-type="day">
+    日报
+  </view>
+  <view 
+    class="tab-item {{reportType === 'week' ? 'tab-active' : ''}}" 
+    bindtap="switchReport" 
+    data-type="week">
+    周报
+  </view>
+  <view 
+    class="tab-item {{reportType === 'month' ? 'tab-active' : ''}}" 
+    bindtap="switchReport" 
+    data-type="month">
+    月报
+  </view>
+</view>
+
+<!-- ============ 报告主卡片 ============ -->
+<view class="report-card card">
+  <view class="report-header">
+    <text class="report-title">{{periodText}}健康报告</text>
+    <text class="report-date">{{reportDate}}</text>
+  </view>
+  <view class="cloud-badge" wx:if="{{cloudReport}}">云端已同步 · 报告 #{{cloudReport.id}}</view>
+
+  <!-- 综合评分 -->
+  <view class="score-section">
+    <view class="score-circle">
+      <text class="score-number">{{healthScore !== null ? healthScore : '--'}}</text>
+      <text class="score-label">综合评分</text>
+    </view>
+    <text class="score-comment">{{scoreComment || '暂无足够的健康数据'}}</text>
+  </view>
+
+  <view class="report-divider"></view>
+
+  <!-- 血糖管理模块 -->
+  <view class="report-module">
+    <view class="module-header">
+      <image class="module-icon" src="/images/report/glucose_record.png" mode="aspectFit" />
+      <text class="module-title">血糖管理</text>
+    </view>
+    <view class="module-stats">
+      <view class="module-stat">
+        <text class="ms-value">{{avgBloodSugar || '--'}}</text>
+        <text class="ms-label">平均血糖 mmol/L</text>
+      </view>
+      <view class="module-stat">
+        <text class="ms-value ms-good">{{complianceRate}}%</text>
+        <text class="ms-label">达标率</text>
+      </view>
+      <view class="module-stat">
+        <text class="ms-value">{{measureCount}}</text>
+        <text class="ms-label">测量次数</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 运动情况模块 -->
+  <view class="report-module">
+    <view class="module-header">
+      <image class="module-icon" src="/images/report/exercise.png" mode="aspectFit" />
+      <text class="module-title">运动情况</text>
+    </view>
+    <view class="module-stats">
+      <view class="module-stat">
+        <text class="ms-value">{{exerciseCount}}</text>
+        <text class="ms-label">运动次数</text>
+      </view>
+      <view class="module-stat">
+        <text class="ms-value">{{totalDuration}}</text>
+        <text class="ms-label">总时长 分钟</text>
+      </view>
+      <view class="module-stat">
+        <text class="ms-value">{{totalCalories}}</text>
+        <text class="ms-label">消耗热量 千卡</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 用药依从模块 -->
+  <view class="report-module">
+    <view class="module-header">
+      <image class="module-icon" src="/images/report/medication.png" mode="aspectFit" />
+      <text class="module-title">用药依从</text>
+    </view>
+    <view class="module-stats">
+      <view class="module-stat">
+        <text class="ms-value ms-good">{{medComplianceRate}}%</text>
+        <text class="ms-label">依从率</text>
+      </view>
+      <view class="module-stat">
+        <text class="ms-value">{{totalMedsCount}}</text>
+        <text class="ms-label">药品总数</text>
+      </view>
+      <view class="module-stat">
+        <text class="ms-value">{{takenMedsCount}}/{{totalMedsCount}}</text>
+        <text class="ms-label">今日用药</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 饮食建议模块 -->
+  <view class="report-module">
+    <view class="module-header">
+      <image class="module-icon" src="/images/report/diet.png" mode="aspectFit" />
+      <text class="module-title">饮食建议</text>
+    </view>
+    <view class="diet-advice">
+      <text>{{dietAdvice || '暂无血糖数据。建议开始记录血糖，以便我们为您提供个性化的饮食建议。'}}</text>
+    </view>
+  </view>
+
+  <view class="report-footer">
+    <text>报告生成时间：{{generateTime}}</text>
+  </view>
+</view>
+
+<!-- ============ 云端报告记录 ============ -->
+<view class="cloud-card card" wx:if="{{cloudReports.length > 0}}">
+  <view class="cloud-card-header">
+    <text class="cloud-card-title">云端历史报告</text>
+    <text class="cloud-card-tip">点击查看详情</text>
+  </view>
+  <view
+    class="cloud-item"
+    wx:for="{{cloudReports}}"
+    wx:key="id"
+    data-id="{{item.id}}"
+    bindtap="onViewCloudReport"
+  >
+    <view class="cloud-item-main">
+      <view class="cloud-item-title">
+        <text class="cloud-type-tag">{{item.typeName}}</text>
+        <text class="cloud-period">{{item.period}}</text>
+      </view>
+      <view class="cloud-item-meta">达标率 {{item.normalRate}}% · 依从率 {{item.adherence}}% · 运动 {{item.exerciseMin}} 分钟</view>
+      <view class="cloud-item-meta">生成于 {{item.generatedAt}}</view>
+    </view>
+    <view class="cloud-item-score">
+      <text class="cloud-score-num">{{item.score}}</text>
+      <text class="cloud-score-label">评分</text>
+    </view>
+  </view>
+</view>
+
+<!-- ============ 操作按钮 ============ -->
+<view class="report-actions">
+  <button class="btn-primary" bindtap="shareReport">
+    <image class="btn-icon" src="/images/report/share.png" mode="aspectFit" />
+    <text>分享报告</text>
+  </button>
+  <button class="btn-secondary" bindtap="saveAsImage">
+    <image class="btn-icon" src="/images/report/save_image.png" mode="aspectFit" />
+    <text>保存为图片</text>
+  </button>
+</view>
+
+<!-- 免责声明 -->
+<view class="disclaimer">
+  <text>⚠️ 本报告仅供参考，不构成医疗建议。如有健康问题请及时就医。</text>
+</view>
+
+</view>

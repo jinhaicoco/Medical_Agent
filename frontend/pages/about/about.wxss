@@ -1,0 +1,154 @@
+@import "../../styles/subpage.wxss";
+
+.about-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 40rpx 20rpx 34rpx;
+}
+
+.about-logo {
+  width: 136rpx;
+  height: 136rpx;
+  border-radius: 34rpx;
+  background: #FFFFFF;
+  box-shadow: 0 16rpx 36rpx rgba(58, 123, 255, 0.18);
+}
+
+.about-name {
+  font-size: 40rpx;
+  font-weight: 700;
+  color: #24324A;
+  margin-top: 22rpx;
+  letter-spacing: 2rpx;
+}
+
+.about-slogan {
+  font-size: 23rpx;
+  color: #7C879B;
+  margin-top: 8rpx;
+}
+
+.about-version {
+  margin-top: 16rpx;
+  padding: 6rpx 22rpx;
+  border-radius: 999rpx;
+  background: #EAF1FF;
+  color: #3A7BFF;
+  font-size: 21rpx;
+}
+
+.about-text {
+  display: block;
+  font-size: 25rpx;
+  color: #536078;
+  line-height: 1.9;
+  margin-bottom: 16rpx;
+  text-align: justify;
+}
+
+.about-text:last-child {
+  margin-bottom: 0;
+}
+
+.feature-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16rpx;
+}
+
+.feature-item {
+  padding: 22rpx 20rpx;
+  border-radius: 20rpx;
+  background: #F6F9FE;
+}
+
+.feature-icon {
+  font-size: 34rpx;
+  line-height: 1;
+}
+
+.feature-title {
+  display: block;
+  font-size: 25rpx;
+  font-weight: 600;
+  color: #2B3648;
+  margin-top: 10rpx;
+}
+
+.feature-desc {
+  display: block;
+  font-size: 20rpx;
+  color: #8A94A6;
+  line-height: 1.5;
+  margin-top: 4rpx;
+}
+
+.about-links {
+  padding-top: 10rpx;
+  padding-bottom: 10rpx;
+}
+
+.milestone {
+  display: flex;
+  gap: 16rpx;
+  padding: 14rpx 0;
+}
+
+.milestone-dot {
+  width: 14rpx;
+  height: 14rpx;
+  border-radius: 50%;
+  background: #B9CFF5;
+  margin-top: 12rpx;
+  flex-shrink: 0;
+}
+
+.milestone:first-child .milestone-dot {
+  background: #3A7BFF;
+  box-shadow: 0 0 0 6rpx rgba(58, 123, 255, 0.12);
+}
+
+.milestone-body {
+  flex: 1;
+}
+
+.milestone-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.milestone-version {
+  font-size: 25rpx;
+  font-weight: 600;
+  color: #2B3648;
+}
+
+.milestone-date {
+  font-size: 20rpx;
+  color: #A0A9B8;
+}
+
+.milestone-desc {
+  display: block;
+  font-size: 21rpx;
+  color: #8A94A6;
+  line-height: 1.6;
+  margin-top: 4rpx;
+}
+
+.update-btn {
+  margin-top: 18rpx;
+}
+
+.copyright {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6rpx;
+  font-size: 20rpx;
+  color: #A3ACBB;
+  line-height: 1.7;
+  padding: 18rpx 0 10rpx;
+}

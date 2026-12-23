@@ -1,0 +1,174 @@
+<view class="container {{elderMode ? 'elder-mode' : ''}}">
+
+<!-- ============ 顶部 AI 主视觉（全屏铺满，无抬头条） ============ -->
+<view class="ai-hero" style="padding-top: {{statusBarHeight + 12}}px;" bindtap="goToAI" hover-class="ai-hero-hover">
+  <image class="ai-hero-bg" src="/images/index/ai-hero-bg.jpg" mode="aspectFill" />
+  <view class="ai-hero-mask"></view>
+
+  <view class="ai-hero-body">
+    <view class="ai-hero-row">
+      <view class="ai-avatar">
+        <image class="ai-avatar-img" src="/images/index/ai-avatar.png" mode="aspectFit" />
+      </view>
+      <view class="ai-hero-text">
+        <text class="ai-hero-title">糖宝 AI 智能助手</text>
+      </view>
+    </view>
+
+    <view class="ai-search" catchtap="goToAI">
+      <text class="ai-search-ph">搜索控糖问题…</text>
+      <view class="ai-search-icon"></view>
+    </view>
+
+    <view class="ai-hero-tags">
+      <view class="ai-tag-ghost" catchtap="quickAsk" data-question="血糖偏高怎么办？">血糖偏高怎么办？</view>
+      <view class="ai-tag-ghost" catchtap="quickAsk" data-question="糖尿病适合吃什么？">糖尿病适合吃什么？</view>
+    </view>
+  </view>
+</view>
+
+<!-- 浮动内容面板 -->
+<view class="content-sheet">
+  <!-- 知识中心：AI 智能问答 + 血糖记录 -->
+  <view class="knowledge-section">
+
+  <view class="glucose-panel" bindtap="goToBlood" hover-class="card-hover">
+    <view class="glucose-info">
+      <view class="glucose-status-row">
+        <view class="glucose-dot glucose-dot-{{glucoseStatusLevel}}"></view>
+        <text class="glucose-status-text">{{glucoseStatusText}}</text>
+      </view>
+
+      <view class="glucose-value-row">
+        <text class="glucose-value">{{latestBloodSugar ? latestBloodSugar.value : '--'}}</text>
+        <text class="glucose-unit">mmol/L</text>
+      </view>
+      <text class="glucose-summary" wx:if="{{todaySummaryText}}">{{todaySummaryText}}</text>
+    </view>
+
+    <view class="glucose-chart-area">
+      <image class="glucose-chart" src="/images/index/glucose-wave.png" mode="aspectFill" />
+      <view class="glucose-chart-footer">
+        <text class="glucose-range">近 7 天</text>
+        <text class="glucose-trend">↗</text>
+      </view>
+    </view>
+  </view>
+</view>
+
+  <!-- 4. 应用中心（图一风格：三列圆形图标宫格） -->
+  <view class="app-section">
+    <view class="section-title">
+      <text class="section-title-text">应用中心</text>
+    </view>
+
+    <view class="app-grid">
+
+      <!-- 1. 用药提醒 -->
+      <view class="app-item" bindtap="goToMedicine" hover-class="app-item-hover">
+        <view class="app-icon-wrap app-icon-blue">
+          <image class="app-icon app-icon-medicine-lg" src="/images/index/app-icon-medicine.png" mode="aspectFit" />
+          <text class="app-name">用药提醒</text>
+        </view>
+      </view>
+
+      <!-- 2. 饮食分析 -->
+      <view class="app-item" bindtap="goToDiet" hover-class="app-item-hover">
+        <view class="app-icon-wrap app-icon-mint">
+          <image class="app-icon app-icon-diet-lg" src="/images/index/app-icon-diet.png" mode="aspectFit" />
+          <text class="app-name">饮食分析</text>
+        </view>
+      </view>
+
+      <!-- 3. 运动记录 -->
+      <view class="app-item" bindtap="goToSport" hover-class="app-item-hover">
+        <view class="app-icon-wrap app-icon-cyan">
+          <image class="app-icon app-icon-sport-lg" src="/images/index/app-icon-sport.png" mode="aspectFit" />
+          <text class="app-name">运动记录</text>
+        </view>
+      </view>
+
+      <!-- 4. 健康报告（绿色底座，与饮食分析一致） -->
+      <view class="app-item" bindtap="goToReport" hover-class="app-item-hover">
+        <view class="app-icon-wrap app-icon-mint">
+          <image class="app-icon app-icon-report-lg" src="/images/index/app-icon-report.png" mode="aspectFit" />
+          <text class="app-name">健康报告</text>
+        </view>
+      </view>
+
+      <!-- 5. 糖康科普专区（蓝色底座，与用药提醒一致） -->
+      <view class="app-item" bindtap="goToScience" hover-class="app-item-hover">
+        <view class="app-icon-wrap app-icon-blue">
+          <image class="app-icon app-icon-science-lg" src="/images/index/app-icon-science.png" mode="aspectFit" />
+          <text class="app-name">糖康科普</text>
+        </view>
+      </view>
+
+      <!-- 6. 老年关怀（绿色底座，与饮食分析一致） -->
+      <view class="app-item" bindtap="goToElder" hover-class="app-item-hover">
+        <view class="app-icon-wrap app-icon-mint">
+          <image class="app-icon app-icon-elder-lg" src="/images/index/app-icon-elder.png" mode="aspectFit" />
+          <text class="app-name">老年关怀</text>
+        </view>
+      </view>
+
+    </view>
+  </view>
+
+  <!-- ============ 今日贴士（后端 /tips/today） ============ -->
+  <view class="tip-card" wx:if="{{todayTip}}" bindtap="goToScience" hover-class="card-hover">
+    <view class="tip-head">
+      <text class="tip-label">今日贴士</text>
+      <text class="tip-cat" wx:if="{{todayTip.category}}">{{todayTip.category}}</text>
+    </view>
+    <text class="tip-content">{{todayTip.tip_content}}</text>
+  </view>
+
+  <!-- ============ 健康科普：卡片式轮播（图一风格） ============ -->
+  <view class="science-section">
+    <view class="science-head">
+      <text class="science-head-title">健康科普</text>
+      <view class="science-more" bindtap="goToScience">
+        <text class="science-more-text">查看全部</text>
+        <text class="science-more-arrow">›</text>
+      </view>
+    </view>
+
+    <swiper
+      class="science-swiper"
+      style="height: {{heroHeight}}px;"
+      circular="{{true}}"
+      indicator-dots="{{false}}"
+      duration="350"
+      bindchange="onBannerChange"
+    >
+      <swiper-item wx:for="{{scienceBanners}}" wx:key="id">
+        <view
+          class="science-card science-banner-{{index}}"
+          bindtap="onBannerTap"
+          data-index="{{index}}"
+          data-link-value="{{item.linkValue}}"
+          hover-class="science-card-hover"
+        >
+          <image class="science-banner-image" src="{{item.image}}" mode="aspectFill" binderror="onBannerImageError" data-index="{{index}}" />
+          <view class="science-card-scrim"></view>
+          <view class="science-card-foot">
+            <text class="science-card-tag">{{item.tag}}</text>
+            <text class="science-card-title">{{item.title}}</text>
+          </view>
+          <view class="science-card-arrow">›</view>
+        </view>
+      </swiper-item>
+    </swiper>
+
+    <view class="science-dots">
+      <view
+        wx:for="{{scienceBanners}}"
+        wx:key="id"
+        class="science-dot {{currentBanner === index ? 'active' : ''}}"
+      ></view>
+    </view>
+  </view>
+
+</view>
+</view>

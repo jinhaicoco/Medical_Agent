@@ -1,0 +1,125 @@
+<view class="subpage">
+
+  <view class="hero">
+    <view class="hero-row">
+      <view>
+        <view class="hero-title">糖康科普</view>
+        <view class="hero-desc">把复杂的控糖知识，讲成听得懂、做得到的小事。</view>
+      </view>
+      <view class="hero-book" bindtap="goFav">⭐</view>
+    </view>
+    <view class="hero-badge">共 {{total}} 篇科普 · 持续更新</view>
+  </view>
+
+  <!-- 搜索 -->
+  <view class="search-box">
+    <text class="search-icon">🔍</text>
+    <input
+      class="search-input"
+      value="{{keyword}}"
+      placeholder="搜索饮食、监测、用药…"
+      placeholder-class="placeholder"
+      confirm-type="search"
+      bindinput="onSearchInput"
+    />
+    <text class="search-clear" wx:if="{{keyword}}" bindtap="clearSearch">✕</text>
+  </view>
+
+  <!-- 精选 -->
+  <view class="featured-section" wx:if="{{activeTab === '全部' && !keyword}}">
+    <view class="section-title-row">
+      <text class="featured-title">本周精选</text>
+      <text class="featured-sub">编辑推荐</text>
+    </view>
+    <swiper
+      class="featured-swiper"
+      circular="{{true}}"
+      indicator-dots="{{false}}"
+      duration="350"
+      bindchange="onFeaturedChange"
+    >
+      <swiper-item wx:for="{{featured}}" wx:key="id">
+        <view
+          class="featured-card"
+          data-id="{{item.id}}"
+          bindtap="goArticle"
+          hover-class="featured-hover"
+        >
+          <image class="featured-img" src="{{item.image}}" mode="aspectFill" />
+          <view class="featured-mask"></view>
+          <view class="featured-body">
+            <text class="featured-tag">{{item.tag}}</text>
+            <text class="featured-name">{{item.title}}</text>
+          </view>
+          <view class="featured-arrow">›</view>
+        </view>
+      </swiper-item>
+    </swiper>
+
+    <view class="featured-dots">
+      <view
+        wx:for="{{featured}}"
+        wx:key="id"
+        class="featured-dot {{featuredIndex === index ? 'active' : ''}}"
+      ></view>
+    </view>
+  </view>
+
+  <!-- 分类 -->
+  <scroll-view class="tab-scroll" scroll-x enable-flex>
+    <view class="tab-row">
+      <view
+        class="chip {{activeTab === item ? 'active' : ''}}"
+        wx:for="{{tabs}}"
+        wx:key="*this"
+        data-tab="{{item}}"
+        bindtap="switchTab"
+      >{{item}}</view>
+    </view>
+  </scroll-view>
+
+  <!-- 文章列表 -->
+  <view class="article-list" wx:if="{{list.length > 0}}">
+    <view
+      class="article-card"
+      wx:for="{{list}}"
+      wx:key="id"
+      data-id="{{item.id}}"
+      bindtap="goArticle"
+    >
+      <view class="article-main">
+        <view class="article-top">
+          <text class="tag">{{item.tag}}</text>
+          <text class="article-time">{{item.readTime}}</text>
+        </view>
+        <text class="article-title">{{item.title}}</text>
+        <text class="article-summary">{{item.summary}}</text>
+        <view class="article-meta">
+          <text>{{item.readCount}} 次阅读</text>
+          <text>{{item.updatedAt}}</text>
+        </view>
+      </view>
+      <image class="article-cover" src="{{item.image}}" mode="aspectFill" />
+    </view>
+  </view>
+
+  <view class="section" wx:else>
+    <view class="empty">
+      <view class="empty-icon">📚</view>
+      <view class="empty-title">没有找到相关内容</view>
+      <view class="empty-desc">换个关键词试试，或者直接问问糖宝 AI。</view>
+      <button class="btn-main empty-btn" bindtap="goAI">问糖宝 AI</button>
+    </view>
+  </view>
+
+  <!-- AI 入口 -->
+  <view class="ai-card" bindtap="goAI">
+    <view class="ai-avatar">🤖</view>
+    <view class="ai-text">
+      <text class="ai-title">还有疑问？问问糖宝 AI</text>
+      <text class="ai-desc">7×24 小时在线，控糖问题随时解答</text>
+    </view>
+    <text class="ai-arrow">›</text>
+  </view>
+
+</view>

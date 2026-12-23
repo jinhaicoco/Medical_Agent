@@ -1,0 +1,89 @@
+<view class="login-container">
+  <view class="header-section">
+    <image class="app-logo" src="/images/login/logo.jpg" mode="aspectFill" />
+    
+    <view class="title-group">
+      <text class="app-name">糖康智护</text>
+      <text class="app-slogan">您的专属健康饮食管理助手</text>
+    </view>
+  </view>
+
+  <view class="auth-card">
+    <view class="tab-header">
+      <view 
+        class="tab-item {{isLogin ? 'active' : ''}}" 
+        bindtap="switchTab" 
+        data-is-login="{{true}}"
+      >登录</view>
+      <view 
+        class="tab-item {{!isLogin ? 'active' : ''}}" 
+        bindtap="switchTab" 
+        data-is-login="{{false}}"
+      >注册</view>
+    </view>
+
+    <view class="form-container">
+      <view class="input-item">
+        <image class="input-icon" src="/images/login/phone.png" />
+        <input 
+          class="input-field" 
+          type="number" 
+          maxlength="11" 
+          placeholder="请输入手机号码" 
+          bindinput="onInput" 
+          data-field="phone"
+        />
+      </view>
+
+      <view class="input-item">
+        <image class="input-icon" src="/images/login/password.png" />
+        <input 
+          class="input-field" 
+          password 
+          placeholder="{{isLogin ? '请输入密码' : '设置 6-16 位密码'}}" 
+          bindinput="onInput" 
+          data-field="password"
+        />
+      </view>
+
+      <view class="input-item" wx:if="{{!isLogin}}">
+        <image class="input-icon" src="/images/login/password.png" />
+        <input 
+          class="input-field" 
+          password 
+          placeholder="请再次输入密码" 
+          bindinput="onInput" 
+          data-field="confirmPassword"
+        />
+      </view>
+
+      <view class="forgot-pwd" wx:if="{{isLogin}}" bindtap="onForgotPwd">
+        <text>忘记密码？</text>
+      </view>
+
+      <button class="submit-btn" bindtap="onSubmit">
+        {{isLogin ? '登 录' : '注 册'}}
+      </button>
+    </view>
+
+    <view class="divider" wx:if="{{isLogin}}">
+      <view class="line"></view>
+      <text class="divider-text">其他登录方式</text>
+      <view class="line"></view>
+    </view>
+
+    <view class="wechat-login-box" wx:if="{{isLogin}}">
+      <button class="wechat-btn" open-type="getPhoneNumber" bindgetphonenumber="onWeChatLogin">
+        <image class="input-icon" src="/images/login/wechat.png" />
+        <text>微信一键快捷登录</text>
+      </button>
+    </view>
+  </view>
+
+  <view class="agreement-section" bindtap="toggleAgreement">
+    <checkbox value="agreed" checked="{{isAgreed}}" color="#3A7BFF" />
+    <text class="agreement-text">
+      登录即代表同意 <text catchtap="openProtocol" class="link">《用户服务协议》</text> 和 <text catchtap="openPrivacy" class="link">《隐私政策》</text>
+    </text>
+  </view>
+</view>

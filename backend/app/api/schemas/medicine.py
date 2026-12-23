@@ -1,0 +1,153 @@
+from __future__ import annotations
+
+import re
+from datetime import date, datetime, time, timedelta
+from datetime import timezone as dt_timezone
+from typing import Literal, Optional
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+from app.api.schemas.common import *  # noqa: F401,F403
+from app.api.schemas.common import _clock_values  # noqa: F401
+
+
+class MedicinePlanAdd(BaseModel):
+    medicine_name: str = Field(min_length=1, max_length=50)
+    dosage: Optional[str] = Field(default=None, max_length=30)
+    frequency: Literal["daily", "every_other_day", "weekly", "custom"] = "daily"
+    times: list[str] = Field(min_length=1, max_length=8)
+    weekdays: list[int] = Field(default_factory=list, max_length=7)
+    start_date: date = Field(default_factory=date.today)
+    end_date: Optional[date] = None
+    is_active: bool = True
+    stock_quantity: Optional[float] = Field(default=None, ge=0, le=100000, allow_inf_nan=False)
+    stock_unit: Optional[StockUnit] = None
+    low_stock_threshold: Optional[float] = Field(default=None, ge=0, le=100000, allow_inf_nan=False)
+
+    @field_validator("times")
+    @classmethod
+    def validate_times(cls, values):
+        normalized = []
+        for value in values:
+            try:
+                parsed = time.fromisoformat(value)
+            except ValueError as exc:
+                raise ValueError("服药时间格式必须为 HH:MM") from exc
+            if parsed.second or parsed.microsecond:
+                raise ValueError("服药时间只能精确到分钟")
+            normalized.append(parsed.strftime("%H:%M"))
+        return sorted(set(normalized))
+
+    @field_validator("weekdays")
+    @classmethod
+    def validate_weekdays(cls, values):
+        if any(value < 1 or value > 7 for value in values):
+            raise ValueError("weekdays 仅支持1-7（周一至周日）")
+        return sorted(set(values))
+
+    @field_validator("start_date", "end_date")
+    @classmethod
+    def validate_plan_dates(cls, value):
+        if value is None:
+            return value
+        if value < date.today() - timedelta(days=366):
+            raise ValueError("用药计划开始日期不能早于一年前")
+        if value > date.today() + timedelta(days=366):
+            raise ValueError("用药计划日期不能超过未来一年")
+        return value
+
+    @model_validator(mode="after")
+    def validate_date_span(self):
+        if self.end_date and (self.end_date - self.start_date).days > 366:
+            raise ValueError("单次用药计划跨度不能超过一年")
+        return self
+
+    @model_validator(mode="after")
+    def validate_schedule(self):
+        if self.frequency in {"weekly", "custom"} and not self.weekdays:
+            raise ValueError("按周计划必须提供 weekdays")
+        if self.end_date and self.end_date < self.start_date:
+            raise ValueError("结束日期不能早于开始日期")
+        if self.stock_quantity is None and (self.stock_unit is not None or self.low_stock_threshold is not None):
+            raise ValueError("填写库存单位或低库存阈值时，也必须填写 stock_quantity")
+        if self.stock_quantity is not None and self.stock_unit is None:
+            raise ValueError("记录库存时必须指定 stock_unit")
+        return self
+
+    def plan_values(self) -> dict:
+        return {
+            "medicine_name": self.medicine_name,
+            "dosage": self.dosage,
+            "frequency": self.frequency,
+            "times_json": self.times,
+            "weekdays_json": self.weekdays,
+            "start_date": self.start_date,
+            "end_date": self.end_date,
+            "is_active": self.is_active,
+            "stock_quantity": self.stock_quantity,
+            "stock_unit": self.stock_unit,
+            "low_stock_threshold": self.low_stock_threshold,
+        }
+
+
+class MedicinePlanUpdate(BaseModel):
+    medicine_name: Optional[str] = Field(default=None, min_length=1, max_length=50)
+    dosage: Optional[str] = Field(default=None, max_length=30)
+    frequency: Optional[Literal["daily", "every_other_day", "weekly", "custom"]] = None
+    times: Optional[list[str]] = Field(default=None, min_length=1, max_length=8)
+    weekdays: Optional[list[int]] = Field(default=None, max_length=7)
+    start_date: Optional[date] = None
+    end_date: Optional[date] = None
+    is_active: Optional[bool] = None
+    stock_quantity: Optional[float] = Field(default=None, ge=0, le=100000, allow_inf_nan=False)
+    stock_unit: Optional[StockUnit] = None
+    low_stock_threshold: Optional[float] = Field(default=None, ge=0, le=100000, allow_inf_nan=False)
+
+    @field_validator("times")
+    @classmethod
+    def validate_times(cls, values):
+        if values is None:
+            return values
+        return MedicinePlanAdd.validate_times(values)
+
+    @field_validator("weekdays")
+    @classmethod
+    def validate_weekdays(cls, values):
+        if values is None:
+            return values
+        return MedicinePlanAdd.validate_weekdays(values)
+
+    def plan_values(self) -> dict:
+        values = self.model_dump(exclude_unset=True)
+        if "times" in values:
+            values["times_json"] = values.pop("times")
+        if "weekdays" in values:
+            values["weekdays_json"] = values.pop("weekdays")
+        return values
+
+
+class MedicineIntakeAdd(BaseModel):
+    plan_id: int = Field(gt=0)
+    scheduled_time: datetime
+    taken_time: Optional[datetime] = None
+    status: Literal["taken", "missed", "skipped"]
+    quantity_used: Optional[float] = Field(default=None, gt=0, le=1000, allow_inf_nan=False)
+
+    _scheduled_past = field_validator("scheduled_time")(validate_past_datetime)
+    _taken_past = field_validator("taken_time")(validate_past_datetime)
+
+    @model_validator(mode="after")
+    def validate_taken(self):
+        if self.status == "taken" and self.taken_time and self.taken_time < self.scheduled_time:
+            raise ValueError("实际服药时间不能早于计划时间")
+        return self
+
+
+class ReminderSubscribe(BaseModel):
+    template_id: str = Field(min_length=1, max_length=100)
+    status: Literal["active", "disabled"] = "active"
+    # 微信订阅授权按次消费；客户端不得自行申请多次发送额度。
+    remaining_count: int = Field(default=1, ge=0, le=1)
+
+__all__ = ['MedicinePlanAdd', 'MedicinePlanUpdate', 'MedicineIntakeAdd', 'ReminderSubscribe']

@@ -1,0 +1,75 @@
+from datetime import date, datetime, timedelta, timezone
+
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+
+from app.db.models import AsyncSessionLocal, DailySteps
+
+
+async def upsert_daily_steps(username: str, step_date: date, steps: int, source: str = "wechat") -> None:
+    async with AsyncSessionLocal() as session:
+        record = await session.scalar(
+            select(DailySteps).where(DailySteps.username == username, DailySteps.date == step_date)
+        )
+        if record is None:
+            session.add(DailySteps(username=username, date=step_date, steps=steps, source=source))
+        else:
+            record.steps = steps
+            record.source = source
+            record.updated_at = datetime.now()
+        try:
+            await session.commit()
+        except IntegrityError:
+            # 多请求同时首次同步同一天时，重试为更新。
+            await session.rollback()
+            record = await session.scalar(
+                select(DailySteps).where(DailySteps.username == username, DailySteps.date == step_date)
+            )
+            if record is None:
+                raise
+            record.steps = steps
+            record.source = source
+            record.updated_at = datetime.now()
+            await session.commit()
+
+
+async def sync_wechat_steps(username: str, step_list: list[dict]) -> list[dict]:
+    synced: dict[date, int] = {}
+    today = datetime.now().astimezone().date()
+    for item in step_list:
+        try:
+            timestamp = int(item.get("timestamp", 0))
+            steps = max(0, int(item.get("step", 0)))
+        except (TypeError, ValueError):
+            continue
+        if timestamp <= 0:
+            continue
+        step_date = datetime.fromtimestamp(timestamp, tz=timezone.utc).astimezone().date()
+        if step_date > today:
+            continue
+        synced[step_date] = max(synced.get(step_date, 0), steps)
+    for step_date, steps in sorted(synced.items()):
+        await upsert_daily_steps(username, step_date, steps)
+    return [
+        {"date": step_date.isoformat(), "steps": steps}
+        for step_date, steps in sorted(synced.items())
+    ]
+
+
+async def query_daily_steps(username: str, days: int = 7) -> list[dict]:
+    days = min(max(days, 1), 90)
+    today = datetime.now().astimezone().date()
+    start = today - timedelta(days=days - 1)
+    async with AsyncSessionLocal() as session:
+        result = await session.execute(
+            select(DailySteps).where(
+                DailySteps.username == username,
+                DailySteps.date >= start,
+                DailySteps.date <= today,
+            )
+        )
+        values = {record.date: record.steps for record in result.scalars().all()}
+    return [
+        {"date": (start + timedelta(days=offset)).isoformat(), "steps": int(values.get(start + timedelta(days=offset), 0))}
+        for offset in range(days)
+    ]

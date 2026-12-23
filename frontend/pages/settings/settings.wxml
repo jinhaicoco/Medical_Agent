@@ -1,0 +1,175 @@
+<view class="subpage">
+
+  <!-- 账号 -->
+  <view class="section settings-section">
+    <view class="section-title">
+      <view class="section-title-text">账号</view>
+    </view>
+    <view class="row" bindtap="goProfile">
+      <view class="row-left">
+        <view class="row-body">
+          <view class="row-title">个人资料</view>
+          <view class="row-desc">头像、昵称与基础信息</view>
+        </view>
+      </view>
+      <text class="chevron">›</text>
+    </view>
+    <view class="row" wx:if="{{isLoggedIn}}" bindtap="logout">
+      <view class="row-left">
+        <view class="row-body">
+          <view class="row-title">退出登录</view>
+          <view class="row-desc">清除本机登录状态</view>
+        </view>
+      </view>
+      <text class="chevron">›</text>
+    </view>
+  </view>
+
+  <!-- 通用设置 -->
+  <view class="section settings-section">
+    <view class="section-title">
+      <view class="section-title-text">通用设置</view>
+    </view>
+
+    <view class="row">
+      <view class="row-left">
+        <view class="row-body">
+          <view class="row-title">老年关怀模式</view>
+          <view class="row-desc">放大字体和按钮，操作更省心</view>
+        </view>
+      </view>
+      <switch checked="{{elderMode}}" color="#3A7BFF" bindchange="toggleElderMode" />
+    </view>
+
+    <view class="row">
+      <view class="row-left">
+        <view class="row-body">
+          <view class="row-title">消息通知</view>
+          <view class="row-desc">接收用药、血糖和系统提醒</view>
+        </view>
+      </view>
+      <switch checked="{{notifyEnabled}}" color="#3A7BFF" bindchange="toggleNotify" />
+    </view>
+
+    <view class="row">
+      <view class="row-left">
+        <view class="row-body">
+          <view class="row-title">移动网络自动同步</view>
+          <view class="row-desc">关闭后仅在 Wi-Fi 下同步数据</view>
+        </view>
+      </view>
+      <switch checked="{{autoSync}}" color="#3A7BFF" bindchange="toggleAutoSync" />
+    </view>
+  </view>
+
+  <!-- 隐私与安全 -->
+  <view class="section settings-section">
+    <view class="section-title">
+      <view class="section-title-text">隐私与安全</view>
+    </view>
+    <view class="row" bindtap="goAgreement" data-type="user">
+      <view class="row-left">
+        <view class="row-body">
+          <view class="row-title">用户服务协议</view>
+        </view>
+      </view>
+      <text class="chevron">›</text>
+    </view>
+    <view class="row" bindtap="goAgreement" data-type="privacy">
+      <view class="row-left">
+        <view class="row-body">
+          <view class="row-title">隐私政策</view>
+        </view>
+      </view>
+      <text class="chevron">›</text>
+    </view>
+    <view class="row" wx:if="{{isLoggedIn}}" bindtap="changePassword">
+      <view class="row-left">
+        <view class="row-body">
+          <view class="row-title">修改密码</view>
+          <view class="row-desc">修改后所有设备需重新登录</view>
+        </view>
+      </view>
+      <text class="chevron">›</text>
+    </view>
+  </view>
+
+  <!-- 登录设备 -->
+  <view class="section settings-section" wx:if="{{isLoggedIn}}">
+    <view class="section-title">
+      <view class="section-title-text">登录设备</view>
+      <view class="section-title-extra" bindtap="loadSessions">{{sessionsLoading ? '刷新中...' : '刷新'}}</view>
+    </view>
+    <view class="session-empty" wx:if="{{!sessionsLoading && sessions.length === 0}}">
+      暂无其他登录设备
+    </view>
+    <view class="session-item" wx:for="{{sessions}}" wx:key="id">
+      <view class="session-main">
+        <view class="session-device">
+          <text>{{item.device}}</text>
+          <text class="session-tag" wx:if="{{item.isCurrent}}">当前设备</text>
+        </view>
+        <view class="session-meta">IP {{item.ip}} · 登录于 {{item.createdAt}}</view>
+        <view class="session-meta">有效期至 {{item.expiresAt}}</view>
+      </view>
+      <view class="session-action" wx:if="{{!item.isCurrent}}" bindtap="revokeSession" data-id="{{item.id}}">
+        下线
+      </view>
+    </view>
+  </view>
+
+  <!-- 帮助与支持 -->
+  <view class="section settings-section">
+    <view class="section-title">
+      <view class="section-title-text">帮助与支持</view>
+    </view>
+    <view class="row" bindtap="goHelp">
+      <view class="row-left">
+        <view class="row-body">
+          <view class="row-title">帮助中心</view>
+        </view>
+      </view>
+      <text class="chevron">›</text>
+    </view>
+    <view class="row" bindtap="goFeedback">
+      <view class="row-left">
+        <view class="row-body">
+          <view class="row-title">意见反馈</view>
+        </view>
+      </view>
+      <text class="chevron">›</text>
+    </view>
+    <view class="row" bindtap="goService">
+      <view class="row-left">
+        <view class="row-body">
+          <view class="row-title">联系客服</view>
+        </view>
+      </view>
+      <text class="chevron">›</text>
+    </view>
+    <view class="row" bindtap="goAbout">
+      <view class="row-left">
+        <view class="row-body">
+          <view class="row-title">关于糖康智护</view>
+        </view>
+      </view>
+      <text class="chevron">›</text>
+    </view>
+  </view>
+
+  <!-- 缓存 -->
+  <view class="section settings-section">
+    <view class="row" bindtap="clearCache">
+      <view class="row-left">
+        <view class="row-body">
+          <view class="row-title">清理缓存</view>
+          <view class="row-desc">保留登录状态与健康档案</view>
+        </view>
+      </view>
+      <view class="row-value">{{cacheSize}}<text class="chevron">›</text></view>
+    </view>
+  </view>
+
+  <view class="settings-footer">糖康智护 v1.0.0</view>
+
+</view>

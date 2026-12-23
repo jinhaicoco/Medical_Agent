@@ -1,0 +1,219 @@
+/* 页面整体与渐变背景（顶部 25% 浅蓝过渡至底部纯白） */
+page {
+  background: linear-gradient(180deg, #EBF3FF 0%, #F4F8FF 25%, #FFFFFF 60%, #FFFFFF 100%);
+  min-height: 100vh;
+}
+
+.login-container {
+  padding: 40rpx 32rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* 顶部 Header：左对齐，跟下方卡片对齐 */
+.header-section {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  box-sizing: border-box;
+  padding-left: 48rpx;   /* 💡 如果想再往右或往左移，微调这个数值 */
+  padding-right: 32rpx;
+  margin-top: 40rpx;
+  margin-bottom: 40rpx;
+}
+
+/* 强制图片切为正圆形 */
+.app-logo {
+  width: 160rpx;               /* 头像宽度 */
+  height: 160rpx;              /* 头像高度，必须与宽度一致 */
+  border-radius: 50% !important; /* 💡 !important 强制生效正圆 */
+  overflow: hidden;            /* 裁剪超出的边角 */
+  margin-right: 28rpx;         /* 与右侧文字间距 */
+  flex-shrink: 0;              /* 防止被挤压变形 */
+  box-shadow: 0 6rpx 16rpx rgba(0, 0, 0, 0.1); /* 加一点立体阴影 */
+}
+
+/* 右侧文字组 */
+.title-group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+/* “糖康智护”主标题 */
+.app-name {
+  font-size: 42rpx;
+  font-weight: bold;
+  
+  /* 🎨 【深蓝色调色位置】----------------------------------------- */
+  color: #668aed;             /* 深蓝色 */
+  /* 可替换备选色号：#0F4C81 (典雅藏蓝)、#1B3B6F (商务深蓝) */
+  /* ------------------------------------------------------------------- */
+  
+  letter-spacing: 2rpx;
+  margin-bottom: 8rpx;
+  line-height: 1.2;
+}
+
+/* 下方的小字标语 */
+.app-slogan {
+  font-size: 24rpx;
+  color: #718096;              /* 浅灰蓝色 */
+  line-height: 1.3;
+}
+
+/* 2. 主卡片与 Tab 切换 */
+.auth-card {
+  width: 100%;
+  background: #FFFFFF;
+  border-radius: 28rpx;
+  padding: 40rpx 32rpx;
+  box-sizing: border-box;
+  box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.04);
+}
+
+.tab-header {
+  display: flex;
+  border-bottom: 2rpx solid #F0F0F0;
+  margin-bottom: 36rpx;
+}
+
+.tab-item {
+  flex: 1;
+  text-align: center;
+  padding-bottom: 20rpx;
+  font-size: 32rpx;
+  color: #999999;
+  position: relative;
+  transition: all 0.2s ease;
+}
+
+.tab-item.active {
+  color: #729bec;
+  font-weight: bold;
+}
+
+.tab-item.active::after {
+  content: '';
+  position: absolute;
+  bottom: -2rpx;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 60rpx;
+  height: 6rpx;
+  background-color: #4fb6f7;
+  border-radius: 3rpx;
+}
+
+/* 3. 输入框列表 */
+.input-item {
+  display: flex;
+  align-items: center;
+  height: 88rpx;
+  background: #F7F8FA;
+  border-radius: 16rpx;
+  padding: 0 24rpx;
+  margin-bottom: 24rpx;
+}
+
+.input-icon {
+  width: 36rpx;
+  height: 36rpx;
+  margin-right: 16rpx;
+  opacity: 0.6;
+}
+
+.input-field {
+  flex: 1;
+  font-size: 28rpx;
+  color: #333333;
+}
+
+.forgot-pwd {
+  text-align: right;
+  font-size: 24rpx;
+  color: #3A7BFF;
+  margin-bottom: 28rpx;
+}
+
+/* 4. 按钮样式 */
+.submit-btn {
+  width: 100% !important;
+  height: 84rpx;
+  line-height: 84rpx;
+  padding: 0;
+  background: linear-gradient(135deg, #709ce8, #668aed);
+  color: #FFFFFF;
+  border-radius: 42rpx;
+  font-size: 30rpx;
+  font-weight: bold;
+  box-shadow: 0 6rpx 16rpx rgba(58, 123, 255, 0.25);
+  margin-top: 10rpx;
+}
+
+/* 分割线 */
+.divider {
+  display: flex;
+  align-items: center;
+  margin: 40rpx 0 28rpx;
+}
+
+.divider .line {
+  flex: 1;
+  height: 1rpx;
+  background: #E8E8E8;
+}
+
+.divider-text {
+  font-size: 22rpx;
+  color: #BBBBBB;
+  padding: 0 20rpx;
+}
+
+/* 微信快捷登录 */
+.wechat-login-box {
+  display: flex;
+  justify-content: center;
+}
+
+.wechat-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100% !important;
+  height: 80rpx;
+  background: #f4fcf6;
+  color: #7de2ae;
+  border-radius: 40rpx;
+  font-size: 28rpx;
+  font-weight: 500;
+  border: 1rpx solid #47de90;
+}
+
+.wechat-icon {
+  width: 36rpx;
+  height: 36rpx;
+  margin-right: 12rpx;
+}
+
+/* 5. 隐私协议 */
+.agreement-section {
+  display: flex;
+  align-items: center;
+  margin-top: 40rpx;
+  padding: 0 10rpx;
+}
+
+.agreement-text {
+  font-size: 22rpx;
+  color: #999999;
+  line-height: 1.4;
+  margin-left: 8rpx;
+}
+
+.agreement-text .link {
+  color: #3A7BFF;
+}

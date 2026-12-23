@@ -1,0 +1,171 @@
+<!--
+  糖康智护 - 血糖记录页面（健康 Tab）
+  功能：血糖录入表单、最近记录列表、跳转曲线页
+  数据存储于云数据库 blood_sugar 集合
+-->
+<view class="container {{elderMode ? 'elder-mode' : ''}}">
+
+  <!-- ============ 血糖录入表单 ============ -->
+  <view class="form-card card">
+    <view class="form-title">
+      <text class="form-title-text">记录血糖</text>
+    </view>
+
+    <!-- 血糖值输入 -->
+    <view class="form-item">
+      <text class="form-label">血糖值 (mmol/L)</text>
+      <view class="value-input-wrapper">
+        <input
+          class="value-input"
+          type="digit"
+          value="{{formData.value}}"
+          placeholder="请输入血糖值"
+          placeholder-class="input-placeholder"
+          bindinput="onValueInput"
+          maxlength="5"
+        />
+        <text class="value-unit">mmol/L</text>
+      </view>
+      <!-- 快捷数值按钮 -->
+      <view class="quick-values">
+        <view
+          class="quick-val {{formData.value == item ? 'quick-val-active' : ''}}"
+          wx:for="{{quickValues}}"
+          wx:key="*this"
+          bindtap="setQuickValue"
+          data-value="{{item}}"
+        >
+          {{item}}
+        </view>
+      </view>
+    </view>
+
+    <!-- 测量日期 -->
+    <view class="form-item">
+      <text class="form-label">测量日期</text>
+      <picker
+        mode="date"
+        value="{{formData.date}}"
+        start="2020-01-01"
+        end="{{today}}"
+        bindchange="onDateChange"
+      >
+        <view class="picker-value">
+          <text>{{formData.date || '请选择日期'}}</text>
+          <text class="picker-arrow">▼</text>
+        </view>
+      </picker>
+    </view>
+
+    <!-- 测量时间 -->
+    <view class="form-item">
+      <text class="form-label">测量时间</text>
+      <picker
+        mode="time"
+        value="{{formData.time}}"
+        bindchange="onTimeChange"
+      >
+        <view class="picker-value">
+          <text>{{formData.time || '请选择时间'}}</text>
+          <text class="picker-arrow">▼</text>
+        </view>
+      </picker>
+    </view>
+
+    <!-- 测量时段 -->
+    <view class="form-item">
+      <text class="form-label">测量时段</text>
+      <view class="period-group">
+        <view
+          class="period-item {{formData.period === item ? 'period-active' : ''}}"
+          wx:for="{{periods}}"
+          wx:key="*this"
+          bindtap="selectPeriod"
+          data-period="{{item}}"
+        >
+          {{item}}
+        </view>
+      </view>
+    </view>
+
+    <!-- 备注 -->
+    <view class="form-item">
+      <text class="form-label">备注（可选）</text>
+      <textarea
+        class="remark-input"
+        value="{{formData.remark}}"
+        placeholder="如：运动后、情绪波动等"
+        placeholder-class="input-placeholder"
+        bindinput="onRemarkInput"
+        maxlength="100"
+        auto-height
+      />
+    </view>
+
+    <!-- 保存按钮 -->
+    <button
+      class="btn-primary save-btn"
+      bindtap="saveRecord"
+      disabled="{{saving}}"
+    >
+      {{saving ? '保存中...' : '保 存 记 录'}}
+    </button>
+  </view>
+
+  <!-- ============ 历史记录入口 ============ -->
+  <view class="history-entry">
+    <view class="history-card card" bindtap="goToCurve" hover-class="card-hover">
+      <view class="history-left">
+        <text class="history-icon">📈</text>
+        <view class="history-text">
+          <text class="history-title">查看血糖曲线与日历</text>
+          <text class="history-desc">您的历史血糖数据一目了然</text>
+        </view>
+      </view>
+      <text class="history-arrow">→</text>
+    </view>
+  </view>
+
+  <!-- ============ 最近血糖记录列表 ============ -->
+  <view class="recent-records" wx:if="{{recentRecords.length > 0}}">
+    <view class="section-title">
+      <text class="section-title-text">最近记录</text>
+    </view>
+
+    <view
+      class="record-item card"
+      wx:for="{{recentRecords}}"
+      wx:key="_id"
+    >
+      <view class="record-left">
+        <view class="record-value-row">
+          <text class="record-value {{item.level}}">{{item.value}}</text>
+          <text class="record-unit">mmol/L</text>
+        </view>
+        <text class="record-period">{{item.period}}</text>
+      </view>
+      <view class="record-right">
+        <text class="record-date">{{item.date}} {{item.time}}</text>
+        <view class="record-tag tag-{{item.level}}">{{item.label}}</view>
+        <text class="record-remark" wx:if="{{item.remark}}">{{item.remark}}</text>
+      </view>
+      <!-- 编辑 / 删除按钮 -->
+      <view class="record-actions">
+        <view class="record-edit" data-id="{{item._id}}" catchtap="editRecord">
+          <text>编辑</text>
+        </view>
+        <view class="record-delete" data-id="{{item._id}}" catchtap="deleteRecord">
+          <text>✕</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 空状态 -->
+  <view class="empty-state" wx:if="{{recentRecords.length === 0}}">
+    <text class="empty-icon">📋</text>
+    <text class="empty-text">暂无血糖记录</text>
+    <text class="empty-subtext">请在上方填写并保存您的第一条血糖记录</text>
+  </view>
+
+</view>

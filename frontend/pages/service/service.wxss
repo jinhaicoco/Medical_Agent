@@ -1,0 +1,127 @@
+@import "../../styles/subpage.wxss";
+
+.contact-section {
+  padding-bottom: 26rpx;
+}
+
+.contact-header {
+  display: flex;
+  align-items: center;
+  gap: 18rpx;
+}
+
+.contact-avatar {
+  width: 84rpx;
+  height: 84rpx;
+  border-radius: 24rpx;
+  background: #EAF1FF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 40rpx;
+}
+
+.contact-text {
+  flex: 1;
+}
+
+.contact-title {
+  display: block;
+  font-size: 30rpx;
+  font-weight: 700;
+  color: #24324A;
+}
+
+.contact-desc {
+  display: block;
+  font-size: 22rpx;
+  color: #8A94A6;
+  margin-top: 4rpx;
+}
+
+.online-dot {
+  width: 16rpx;
+  height: 16rpx;
+  border-radius: 50%;
+  background: #18A058;
+  box-shadow: 0 0 0 6rpx rgba(24, 160, 88, 0.12);
+}
+
+.contact-hint {
+  text-align: center;
+  font-size: 21rpx;
+  color: #A0A9B8;
+  margin-top: 14rpx;
+  line-height: 1.7;
+}
+
+.phone-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #F6F9FE;
+  border-radius: 20rpx;
+  padding: 24rpx;
+}
+
+.phone-number {
+  display: block;
+  font-size: 36rpx;
+  font-weight: 700;
+  color: #2B5FCC;
+  letter-spacing: 2rpx;
+}
+
+.phone-desc {
+  display: block;
+  font-size: 21rpx;
+  color: #8A94A6;
+  margin-top: 6rpx;
+}
+
+.phone-call {
+  padding: 14rpx 36rpx;
+  border-radius: 999rpx;
+  background: #3A7BFF;
+  color: #FFFFFF;
+  font-size: 25rpx;
+  box-shadow: 0 8rpx 18rpx rgba(58, 123, 255, 0.24);
+}
+
+.phone-copy {
+  text-align: center;
+  font-size: 22rpx;
+  color: #3A7BFF;
+  margin-top: 18rpx;
+}
+
+.question-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 22rpx 0;
+  border-bottom: 1rpx solid #F1F4F9;
+}
+
+.question-item:last-child {
+  border-bottom: none;
+  padding-bottom: 4rpx;
+}
+
+.question-text {
+  font-size: 25rpx;
+  color: #455269;
+}
+
+.question-arrow {
+  font-size: 32rpx;
+  color: #C2CAD8;
+}
+
+.service-note {
+  text-align: center;
+  font-size: 21rpx;
+  color: #A3ACBB;
+  line-height: 1.8;
+  padding: 10rpx 30rpx 0;
+}

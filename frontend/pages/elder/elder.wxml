@@ -1,0 +1,119 @@
+<!--
+  糖康智护 - 老年关怀模式页面
+  结构说明：
+  1. 顶部「关怀模式」渐变卡（与首页血糖卡同一套蓝绿渐变、圆角、阴影）；
+  2. 常用功能 2×2 白卡网格（与首页卡片同一套圆角 / 投影 / 字阶）；
+  3. 一键呼叫子女（红色语义保留，但沿用首页卡片几何）；
+  4. 家属联系方式 + 使用说明；
+  5. 所有 bindtap / bindchange / wx:for 绑定与 data-* 属性保持不变。
+-->
+<view class="container {{elderMode ? 'elder-mode' : ''}}">
+
+<!-- ============ 模式卡（插图带 + 头像，文字在卡片下方） ============ -->
+<view class="mode-hero">
+  <image class="mode-hero-bg" src="/images/index/ai-hero-bg.jpg" mode="aspectFill" />
+
+  <view class="mode-hero-row">
+    <view class="mode-avatar">
+      <image class="mode-avatar-img" src="/images/elder/elder_mode_avatar.png" mode="aspectFit"></image>
+    </view>
+
+    <view class="mode-hero-text">
+      <text class="mode-title">老年关怀模式</text>
+      <text class="mode-sub">{{elderMode ? '已开启 · 字体更大、按钮更好点' : '开启后字体更大、按钮更好点'}}</text>
+    </view>
+
+    <switch
+      checked="{{elderMode}}"
+      bindchange="toggleElderMode"
+      color="#0E7490"
+      class="mode-switch"
+    />
+  </view>
+</view>
+
+<!-- ============ 常用功能（2 行 2 列） ============ -->
+<view class="section-title">
+  <text class="section-title-text">常用功能</text>
+</view>
+
+<view class="elder-grid">
+  <view class="elder-grid-item" bindtap="goToPage" data-page="blood" hover-class="elder-hover">
+    <image class="elder-grid-icon" src="/images/elder/daily_data.png" mode="aspectFit"></image>
+    <text class="elder-item-name">每日数据</text>
+  </view>
+
+  <view class="elder-grid-item" bindtap="goToPage" data-page="diet" hover-class="elder-hover">
+    <image class="elder-grid-icon" src="/images/elder/diet_analysis.png" mode="aspectFit"></image>
+    <text class="elder-item-name">饮食分析</text>
+  </view>
+
+  <view class="elder-grid-item" bindtap="goToPage" data-page="curve" hover-class="elder-hover">
+    <image class="elder-grid-icon" src="/images/elder/glucose_curve.png" mode="aspectFit"></image>
+    <text class="elder-item-name">血糖曲线</text>
+  </view>
+
+  <view class="elder-grid-item" bindtap="goToPage" data-page="medicine" hover-class="elder-hover">
+    <image class="elder-grid-icon" src="/images/elder/medication_reminder.png" mode="aspectFit"></image>
+    <text class="elder-item-name">用药提醒</text>
+  </view>
+</view>
+
+<!-- ============ 一键呼叫子女（核心功能） ============ -->
+<view class="call-card">
+  <view class="call-content" bindtap="callFamily" hover-class="call-hover">
+    <view class="call-icon-wrap">
+      <image class="call-icon" src="/images/elder/one_tap_call.png" mode="aspectFit"></image>
+    </view>
+    <text class="call-title">一键呼叫子女</text>
+    <text class="call-desc">遇到紧急情况时，点击立即拨打电话</text>
+  </view>
+</view>
+
+<!-- ============ 家属信息设置 ============ -->
+<view class="family-card">
+  <view class="family-title">家属联系方式</view>
+
+  <view class="family-item" wx:for="{{familyContacts}}" wx:key="index">
+    <view class="family-info">
+      <text class="family-relation">{{item.relation}}</text>
+      <text class="family-name">{{item.name}}</text>
+      <text class="family-phone">{{item.phone}}</text>
+    </view>
+    <view class="family-actions">
+      <text class="family-edit" bindtap="editContact" data-index="{{index}}">编辑</text>
+    </view>
+  </view>
+
+  <button class="btn-secondary add-family-btn" bindtap="addContact">＋ 添加家属</button>
+</view>
+
+<!-- ============ 添加/编辑家属弹窗 ============ -->
+<view class="dialog-mask" wx:if="{{showDialog}}" bindtap="hideDialog">
+  <view class="dialog-card" catchtap="preventBubble">
+    <view class="dialog-header">
+      <text class="dialog-title">{{editingIndex >= 0 ? '编辑家属' : '添加家属'}}</text>
+      <view class="dialog-close" bindtap="hideDialog">✕</view>
+    </view>
+    <view class="dialog-body">
+      <view class="dialog-item">
+        <text class="dialog-label">关系</text>
+        <input class="dialog-input" value="{{contactForm.relation}}" placeholder="如：子女、配偶" bindinput="onContactInput" data-field="relation" />
+      </view>
+      <view class="dialog-item">
+        <text class="dialog-label">姓名</text>
+        <input class="dialog-input" value="{{contactForm.name}}" placeholder="请输入姓名" bindinput="onContactInput" data-field="name" />
+      </view>
+      <view class="dialog-item">
+        <text class="dialog-label">手机号</text>
+        <input class="dialog-input" type="number" value="{{contactForm.phone}}" placeholder="请输入手机号" bindinput="onContactInput" data-field="phone" maxlength="11" />
+      </view>
+    </view>
+    <view class="dialog-footer">
+      <button class="btn-secondary dialog-btn-cancel" bindtap="hideDialog">取消</button>
+      <button class="btn-primary dialog-btn-save" bindtap="saveContact">保存</button>
+    </view>
+  </view>
+</view>
+
+</view>

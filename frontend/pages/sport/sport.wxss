@@ -1,0 +1,443 @@
+page {
+  background-color: #EBF0FA;
+  font-family: 'SourceHanSansSC-Medium', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+}
+
+.container {
+  min-height: 100vh;
+  padding: 24rpx;
+  padding-bottom: 60rpx;
+  box-sizing: border-box;
+}
+
+/* ============ 卡片通用基础 ============ */
+.card {
+  background: #FFFFFF;
+  border-radius: 28rpx;
+  padding: 32rpx;
+  margin-bottom: 24rpx;
+  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.03);
+}
+
+/* ============ 步数卡片（对齐用药分析渐变卡片） ============ */
+.steps-card {
+  background: linear-gradient(135deg, #8C99F7 0%, #6C7CF6 100%);
+  border-radius: 28rpx;
+  padding: 36rpx;
+  margin-bottom: 24rpx;
+  color: #FFFFFF;
+  box-shadow: 0 8rpx 24rpx rgba(108, 124, 246, 0.25);
+}
+
+.steps-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20rpx;
+}
+
+.steps-title-box {
+  display: flex;
+  align-items: center;
+}
+
+.steps-card image.header-icon {
+  width: 36rpx !important;
+  height: 36rpx !important;
+  margin-right: 12rpx;
+}
+
+.steps-title {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #FFFFFF;
+}
+
+.steps-date {
+  font-size: 24rpx;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.steps-main {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  margin: 10rpx 0 20rpx 0;
+}
+
+.steps-number {
+  font-size: 72rpx;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.steps-unit {
+  font-size: 28rpx;
+  margin-left: 10rpx;
+  opacity: 0.9;
+}
+
+.steps-progress {
+  margin-bottom: 12rpx;
+}
+
+.progress-bar-bg {
+  width: 100%;
+  height: 12rpx;
+  background: rgba(255, 255, 255, 0.3);
+  border-radius: 6rpx;
+  overflow: hidden;
+  margin-bottom: 12rpx;
+}
+
+.progress-bar-fill {
+  height: 100%;
+  background: #FFFFFF;
+  border-radius: 6rpx;
+  transition: width 0.5s;
+}
+
+.progress-text {
+  font-size: 24rpx;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.steps-auth {
+  margin-top: 16rpx;
+  padding: 16rpx;
+  text-align: center;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 16rpx;
+  font-size: 26rpx;
+  font-weight: 600;
+}
+
+/* ============ 步数柱状图 ============ */
+.chart-title {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: #222222;
+  margin-bottom: 24rpx;
+}
+
+.step-bars {
+  display: flex;
+  justify-content: space-around;
+  align-items: flex-end;
+  height: 240rpx;
+}
+
+.step-bar-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1;
+}
+
+.bar-wrapper {
+  width: 32rpx;
+  height: 160rpx;
+  display: flex;
+  align-items: flex-end;
+  background: #F0F3F9;
+  border-radius: 16rpx 16rpx 0 0;
+  overflow: hidden;
+}
+
+.bar-fill {
+  width: 100%;
+  background: linear-gradient(180deg, #8C99F7, #6C7CF6);
+  border-radius: 16rpx 16rpx 0 0;
+  transition: height 0.5s;
+  min-height: 6rpx;
+}
+
+.bar-value {
+  font-size: 20rpx;
+  color: #888888;
+  margin-top: 8rpx;
+}
+
+.bar-date {
+  font-size: 22rpx;
+  color: #555555;
+  margin-top: 4rpx;
+  font-weight: 500;
+}
+
+/* ============ 运动记录表单 ============ */
+.section-title {
+  margin-bottom: 24rpx;
+}
+
+.section-title-text {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: #222222;
+  padding-left: 16rpx;
+  border-left: 8rpx solid #6C7CF6;
+}
+
+.form-item {
+  margin-bottom: 24rpx;
+}
+
+.form-label {
+  display: block;
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #555555;
+  margin-bottom: 12rpx;
+}
+
+.form-input {
+  width: 100%;
+  height: 84rpx;
+  background: #F7F9FC;
+  border-radius: 18rpx;
+  padding: 0 24rpx;
+  font-size: 28rpx;
+  color: #222222;
+  box-sizing: border-box;
+}
+
+.ph-style {
+  color: #BBB;
+}
+
+.picker-value {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #F7F9FC;
+  border-radius: 18rpx;
+  padding: 22rpx 24rpx;
+  font-size: 28rpx;
+  color: #222222;
+  font-weight: 500;
+}
+
+.picker-arrow {
+  font-size: 20rpx;
+  color: #999999;
+}
+
+/* 强度选择按钮 */
+.intensity-group {
+  display: flex;
+  gap: 16rpx;
+}
+
+.intensity-item {
+  flex: 1;
+  height: 76rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #F7F9FC;
+  border-radius: 18rpx;
+  font-size: 26rpx;
+  font-weight: 500;
+  color: #666666;
+}
+
+.intensity-active {
+  border: 2rpx solid #6C7CF6;
+  background: #EEF1FF;
+  color: #6C7CF6;
+  font-weight: 700;
+}
+
+/* 保存按钮（统一胶囊样式） */
+.btn-primary {
+  margin-top: 36rpx;
+  background: linear-gradient(135deg, #8C99F7 0%, #6C7CF6 100%);
+  color: #FFFFFF;
+  font-size: 30rpx;
+  font-weight: 600;
+  border-radius: 44rpx;
+  height: 88rpx;
+  line-height: 88rpx;
+  box-shadow: 0 8rpx 20rpx rgba(108, 124, 246, 0.3);
+}
+
+.btn-primary::after {
+  border: none;
+}
+
+/* ============ 运动建议 ============ */
+.advice-header {
+  display: flex;
+  align-items: center;
+  margin-bottom: 20rpx;
+}
+
+.exercise-advice image.advice-icon {
+  width: 36rpx !important;
+  height: 36rpx !important;
+  margin-right: 12rpx;
+}
+
+.advice-title {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: #222222;
+}
+
+.advice-level {
+  padding: 16rpx 20rpx;
+  border-radius: 16rpx;
+  font-size: 28rpx;
+  font-weight: 600;
+  margin-bottom: 16rpx;
+}
+
+.advice-normal { background: #E6F7FF; color: #1890FF; }
+.advice-warning { background: #FFFBE6; color: #FAAD14; }
+.advice-danger { background: #FFF1F0; color: #FF4D4F; }
+.advice-low { background: #FFF7E6; color: #FA8C16; }
+
+.advice-suggestion {
+  font-size: 26rpx;
+  color: #666666;
+  line-height: 1.6;
+  display: block;
+  margin-bottom: 20rpx;
+}
+
+.advice-subtitle {
+  font-size: 26rpx;
+  font-weight: 700;
+  color: #222222;
+  display: block;
+  margin-bottom: 12rpx;
+}
+
+.exercise-tag {
+  display: flex;
+  justify-content: space-between;
+  padding: 16rpx 24rpx;
+  background: #F7F9FC;
+  border-radius: 16rpx;
+  margin-bottom: 12rpx;
+  font-size: 26rpx;
+  font-weight: 500;
+  color: #333333;
+}
+
+.tag-detail {
+  font-size: 24rpx;
+  color: #888888;
+}
+
+/* ============ 运动历史列表 ============ */
+.history-section {
+  margin-bottom: 24rpx;
+}
+
+.history-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 28rpx;
+  margin-bottom: 16rpx;
+}
+
+.history-left {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.history-type {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #222222;
+}
+
+.history-detail {
+  font-size: 24rpx;
+  color: #888888;
+  margin-top: 6rpx;
+}
+
+.history-date {
+  font-size: 22rpx;
+  color: #AAAAAA;
+  margin-top: 4rpx;
+}
+
+.history-cal {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #6C7CF6;
+}
+
+/* 空状态 */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60rpx 0;
+}
+
+.empty-emoji {
+  font-size: 100rpx;
+  line-height: 1;
+  margin-bottom: 20rpx;
+}
+
+.empty-text {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #666666;
+  margin-bottom: 8rpx;
+}
+
+.empty-subtext {
+  font-size: 24rpx;
+  color: #999999;
+}
+/* 今日运动汇总（后端） */
+.today-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 24rpx 24rpx;
+  padding: 22rpx 28rpx;
+}
+
+.today-summary-title {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #2F3A4A;
+}
+
+.today-summary-text {
+  font-size: 24rpx;
+  color: #3A7BFF;
+}
+
+/* ============ 运动记录操作 ============ */
+.history-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 10rpx;
+}
+
+.history-action {
+  margin-left: 12rpx;
+  padding: 4rpx 16rpx;
+  font-size: 20rpx;
+  color: #3A7BFF;
+  border: 1rpx solid rgba(58, 123, 255, 0.35);
+  border-radius: 999rpx;
+}
+
+.history-action-del {
+  color: #E5484D;
+  border-color: rgba(229, 72, 77, 0.35);
+}

@@ -1,0 +1,87 @@
+<view class="subpage">
+
+  <view class="hero">
+    <view class="hero-title">专属健康计划</view>
+    <view class="hero-desc">设定适合自己的控糖目标，让每一次记录都有方向。目标应结合医生建议和个人情况调整。</view>
+    <view class="hero-badge">{{savedAt ? '最近保存 ' + savedAt : '尚未保存计划'}}</view>
+  </view>
+
+  <!-- 血糖目标 -->
+  <view class="section">
+    <view class="section-title">
+      <view class="section-title-text">血糖目标</view>
+      <text class="section-sub">mmol/L</text>
+    </view>
+
+    <view class="goal-row">
+      <view class="goal-item">
+        <text class="form-label">空腹血糖下限</text>
+        <input class="form-input" type="digit" value="{{plan.fastingMin}}" data-field="fastingMin" bindinput="onPlanInput" />
+      </view>
+      <view class="goal-item">
+        <text class="form-label">空腹血糖上限</text>
+        <input class="form-input" type="digit" value="{{plan.fastingMax}}" data-field="fastingMax" bindinput="onPlanInput" />
+      </view>
+    </view>
+
+    <view class="form-item">
+      <text class="form-label">餐后 2 小时血糖上限</text>
+      <input class="form-input" type="digit" value="{{plan.postMealMax}}" data-field="postMealMax" bindinput="onPlanInput" />
+    </view>
+    <view class="form-hint">老年人、合并其他疾病或经常发生低血糖的人群，应在医生指导下适当放宽目标。</view>
+  </view>
+
+  <!-- 生活方式目标 -->
+  <view class="section">
+    <view class="section-title">
+      <view class="section-title-text">生活方式目标</view>
+    </view>
+
+    <view class="goal-row">
+      <view class="goal-item">
+        <text class="form-label">每日步数</text>
+        <input class="form-input" type="number" value="{{plan.stepsGoal}}" data-field="stepsGoal" bindinput="onPlanInput" />
+      </view>
+      <view class="goal-item">
+        <text class="form-label">每日运动（分钟）</text>
+        <input class="form-input" type="number" value="{{plan.exerciseMinutes}}" data-field="exerciseMinutes" bindinput="onPlanInput" />
+      </view>
+    </view>
+
+    <view class="form-item">
+      <text class="form-label">每日饮水（杯）</text>
+      <input class="form-input" type="number" value="{{plan.waterCups}}" data-field="waterCups" bindinput="onPlanInput" />
+    </view>
+  </view>
+
+  <!-- 今日行动 -->
+  <view class="section">
+    <view class="section-title">
+      <view class="section-title-text">今日行动</view>
+      <text class="section-sub" bindtap="goReport">看报告 ›</text>
+    </view>
+
+    <view
+      class="row"
+      wx:for="{{actions}}"
+      wx:key="title"
+      bindtap="goPage"
+      data-route="{{item.route}}"
+    >
+      <view class="row-left">
+        <view class="row-icon">{{item.icon}}</view>
+        <view class="row-body">
+          <view class="row-title">{{item.title}}</view>
+          <view class="row-desc">{{item.desc}}</view>
+        </view>
+      </view>
+      <text class="chevron">›</text>
+    </view>
+  </view>
+
+  <button class="btn-main" bindtap="savePlan">保存健康计划</button>
+  <button class="btn-ghost" bindtap="resetPlan">恢复推荐目标</button>
+
+  <view class="plan-note">健康计划不会替代医生的诊疗建议。如血糖持续异常，请及时就医。</view>
+
+</view>

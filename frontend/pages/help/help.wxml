@@ -1,0 +1,106 @@
+<view class="subpage">
+
+  <view class="hero">
+    <view class="hero-title">帮助中心</view>
+    <view class="hero-desc">先在这里找找答案。没有解决？随时联系客服，我们会帮您处理。</view>
+    <view class="hero-badge">已收录 {{total}} 个常见问题</view>
+  </view>
+
+  <!-- 搜索 -->
+  <view class="search-box">
+    <text class="search-icon">🔍</text>
+    <input
+      class="search-input"
+      value="{{keyword}}"
+      placeholder="搜索问题关键词"
+      placeholder-class="placeholder"
+      confirm-type="search"
+      bindinput="onSearchInput"
+    />
+    <text class="search-clear" wx:if="{{keyword}}" bindtap="clearSearch">✕</text>
+  </view>
+
+  <!-- 热门问题（后端） -->
+  <view class="section" wx:if="{{hotQuestions.length > 0}}">
+    <view class="section-title">
+      <view class="section-title-text">大家都在问</view>
+      <text class="section-sub" bindtap="goAI">问糖宝 AI ›</text>
+    </view>
+    <view class="hot-list">
+      <view
+        class="hot-item"
+        wx:for="{{hotQuestions}}"
+        wx:key="id"
+        data-question="{{item.question}}"
+        bindtap="askHot"
+      >
+        <text class="hot-text">{{item.question}}</text>
+        <text class="hot-arrow">›</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 分类 -->
+  <scroll-view class="tab-scroll" scroll-x enable-flex>
+    <view class="tab-row">
+      <view
+        class="chip {{activeCategory === item ? 'active' : ''}}"
+        wx:for="{{categories}}"
+        wx:key="*this"
+        data-category="{{item}}"
+        bindtap="switchCategory"
+      >{{item}}</view>
+    </view>
+  </scroll-view>
+
+  <!-- 问题列表 -->
+  <view class="faq-list" wx:if="{{list.length > 0}}">
+    <view class="faq-card" wx:for="{{list}}" wx:key="id">
+      <view class="faq-question" data-id="{{item.id}}" bindtap="toggleFaq">
+        <view class="faq-q-left">
+          <text class="faq-q-icon">Q</text>
+          <view class="faq-q-body">
+            <text class="faq-q-text">{{item.question}}</text>
+            <text class="faq-category">{{item.category}}</text>
+          </view>
+        </view>
+        <text class="faq-arrow {{openId === item.id ? 'faq-arrow-open' : ''}}">›</text>
+      </view>
+      <view class="faq-answer" wx:if="{{openId === item.id}}">
+        <text class="faq-a-icon">A</text>
+        <text class="faq-a-text">{{item.answer}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="section" wx:else>
+    <view class="empty">
+      <view class="empty-icon">🔍</view>
+      <view class="empty-title">没有找到相关问题</view>
+      <view class="empty-desc">换个关键词试试，或者直接联系客服，把问题告诉我们。</view>
+      <button class="btn-main empty-btn" bindtap="goService">联系客服</button>
+    </view>
+  </view>
+
+  <!-- 更多帮助 -->
+  <view class="section help-more">
+    <view class="section-title">
+      <view class="section-title-text">仍然需要帮助？</view>
+    </view>
+    <view class="help-actions">
+      <view class="help-action" bindtap="goService">
+        <view class="help-icon">💬</view>
+        <text>在线客服</text>
+      </view>
+      <view class="help-action" bindtap="goFeedback">
+        <view class="help-icon">✍️</view>
+        <text>意见反馈</text>
+      </view>
+      <view class="help-action" bindtap="goGuide">
+        <view class="help-icon">📖</view>
+        <text>使用指南</text>
+      </view>
+    </view>
+  </view>
+
+</view>

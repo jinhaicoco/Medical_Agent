@@ -1,0 +1,23 @@
+<view class="subpage agreement-page">
+
+  <view class="agreement-head">
+    <text class="agreement-title">{{title}}</text>
+    <text class="agreement-updated">更新日期：{{updatedAt}}</text>
+    <text class="agreement-intro">{{intro}}</text>
+  </view>
+
+  <view class="agreement-body">
+    <view class="agreement-section" wx:for="{{sections}}" wx:key="heading">
+      <text class="agreement-heading">{{item.heading}}</text>
+      <text class="agreement-paragraph" wx:for="{{item.paragraphs}}" wx:for-item="paragraph" wx:key="*this">{{paragraph}}</text>
+    </view>
+  </view>
+
+  <view class="agreement-footer">
+    <text>如对本协议有任何疑问，请联系我们。</text>
+    <view class="agreement-link" bindtap="goService">联系客服 ›</view>
+  </view>
+
+  <view class="agreement-copyright">© 2026 糖康智护</view>
+
+</view>

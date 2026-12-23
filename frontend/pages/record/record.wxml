@@ -1,0 +1,115 @@
+<view class="subpage">
+
+  <view class="hero">
+    <view class="hero-title">健康档案</view>
+    <view class="hero-desc">完善基础信息，帮助糖宝 AI 和健康报告给出更贴合您的建议。</view>
+    <view class="hero-row">
+      <view class="hero-badge">资料完整度 {{completeness}}%</view>
+      <view class="hero-badge" wx:if="{{savedAt}}">更新于 {{savedAt}}</view>
+    </view>
+  </view>
+
+  <!-- BMI 概览 -->
+  <view class="section">
+    <view class="section-title">
+      <view class="section-title-text">身体指标</view>
+      <text class="section-sub">BMI 仅作参考</text>
+    </view>
+
+    <view class="bmi-row">
+      <view class="bmi-circle">
+        <text class="bmi-value">{{bmi}}</text>
+        <text class="bmi-label">BMI</text>
+      </view>
+      <view class="bmi-info">
+        <text class="bmi-status bmi-{{bmiLevel}}">{{bmiText}}</text>
+        <text class="bmi-desc">中国成人 BMI 参考：18.5-23.9 为正常，24-27.9 为超重，28 及以上为肥胖。</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 基础信息 -->
+  <view class="section">
+    <view class="section-title">
+      <view class="section-title-text">基础信息</view>
+      <text class="section-sub">带 * 为必填</text>
+    </view>
+
+    <view class="two-col">
+      <view class="form-item col-item">
+        <text class="form-label">身高（cm）<text class="required">*</text></text>
+        <input class="form-input" type="digit" value="{{profile.height}}" placeholder="如 170" placeholder-class="placeholder" data-field="height" bindinput="onFieldInput" />
+      </view>
+      <view class="form-item col-item">
+        <text class="form-label">体重（kg）<text class="required">*</text></text>
+        <input class="form-input" type="digit" value="{{profile.weight}}" placeholder="如 65" placeholder-class="placeholder" data-field="weight" bindinput="onFieldInput" />
+      </view>
+    </view>
+
+    <view class="form-item">
+      <text class="form-label">糖尿病类型</text>
+      <picker mode="selector" range="{{types}}" value="{{profile.typeIndex}}" bindchange="onTypeChange">
+        <view class="form-picker">
+          <text>{{types[profile.typeIndex]}}</text>
+          <text class="chevron">›</text>
+        </view>
+      </picker>
+    </view>
+
+    <view class="form-item">
+      <text class="form-label">确诊年份</text>
+      <input class="form-input" type="number" value="{{profile.diagnosedYear}}" placeholder="如 2020" placeholder-class="placeholder" maxlength="4" data-field="diagnosedYear" bindinput="onFieldInput" />
+    </view>
+
+    <view class="form-item">
+      <text class="form-label">目标空腹血糖（mmol/L）</text>
+      <input class="form-input" value="{{profile.targetFasting}}" placeholder="如 4.4-7.0" placeholder-class="placeholder" data-field="targetFasting" bindinput="onFieldInput" />
+    </view>
+
+    <view class="form-item">
+      <text class="form-label">过敏史 / 用药禁忌</text>
+      <input class="form-input" value="{{profile.allergies}}" placeholder="如：青霉素过敏，无则填“无”" placeholder-class="placeholder" data-field="allergies" bindinput="onFieldInput" />
+    </view>
+
+    <view class="form-item">
+      <text class="form-label">其他病史 / 备注</text>
+      <textarea
+        class="form-textarea"
+        value="{{profile.notes}}"
+        placeholder="例如：高血压、冠心病、近期手术等"
+        placeholder-class="placeholder"
+        maxlength="200"
+        data-field="notes"
+        bindinput="onFieldInput"
+      />
+    </view>
+  </view>
+
+  <button class="btn-main" bindtap="saveProfile">保存健康档案</button>
+
+  <view class="record-links">
+    <view class="row" bindtap="goPlan">
+      <view class="row-left">
+        <view class="row-icon">🎯</view>
+        <view class="row-body">
+          <view class="row-title">设置健康目标</view>
+          <view class="row-desc">根据档案设定血糖和生活方式目标</view>
+        </view>
+      </view>
+      <text class="chevron">›</text>
+    </view>
+    <view class="row" bindtap="goReport">
+      <view class="row-left">
+        <view class="row-icon">📊</view>
+        <view class="row-body">
+          <view class="row-title">查看健康报告</view>
+          <view class="row-desc">结合档案数据生成综合评估</view>
+        </view>
+      </view>
+      <text class="chevron">›</text>
+    </view>
+  </view>
+
+  <view class="record-note">健康档案仅用于个人健康管理，不会作为诊断依据。</view>
+
+</view>

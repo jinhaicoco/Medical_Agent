@@ -1,0 +1,91 @@
+<view class="subpage">
+
+  <view class="hero">
+    <view class="hero-title">绑定健康设备</view>
+    <view class="hero-desc">连接血糖仪、血压计等设备，测量数据可自动同步到健康档案。当前支持手动录入设备编号进行绑定。</view>
+    <view class="hero-badge">已绑定 {{devices.length}} 台设备</view>
+  </view>
+
+  <!-- 已绑定设备 -->
+  <view class="section">
+    <view class="section-title">
+      <view class="section-title-text">已绑定设备</view>
+      <text class="section-sub" bindtap="goGuide">查看指南 ›</text>
+    </view>
+
+    <view class="empty" wx:if="{{devices.length === 0}}">
+      <view class="empty-icon">📟</view>
+      <view class="empty-title">还没有绑定设备</view>
+      <view class="empty-desc">在下方填写设备信息，或扫描设备上的二维码完成绑定。</view>
+    </view>
+
+    <view class="device-item" wx:for="{{devices}}" wx:key="id">
+      <view class="device-icon">{{item.icon}}</view>
+      <view class="device-body">
+        <view class="device-name-row">
+          <text class="device-name">{{item.name}}</text>
+          <text class="tag tag-green">{{item.status}}</text>
+        </view>
+        <text class="device-meta">{{item.type}} · 编号 {{item.sn}}</text>
+        <text class="device-meta">电量 {{item.battery}}% · 最近同步 {{item.lastSync}}</text>
+        <text class="device-meta">绑定时间 {{item.boundAt}}</text>
+      </view>
+      <view class="device-actions">
+        <view class="device-rename" bindtap="renameDevice" data-id="{{item.id}}">重命名</view>
+        <view class="device-unbind" bindtap="unbindDevice" data-id="{{item.id}}">解绑</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 添加设备表单 -->
+  <view class="section">
+    <view class="section-title">
+      <view class="section-title-text">添加新设备</view>
+      <text class="section-sub">带 * 为必填</text>
+    </view>
+
+    <view class="form-item">
+      <text class="form-label">设备类型</text>
+      <picker mode="selector" range="{{deviceTypes}}" range-key="name" value="{{typeIndex}}" bindchange="onTypeChange">
+        <view class="form-picker">
+          <text>{{deviceTypes[typeIndex].icon}} {{deviceTypes[typeIndex].name}}</text>
+          <text class="chevron">›</text>
+        </view>
+      </picker>
+    </view>
+
+    <view class="form-item">
+      <text class="form-label">设备名称<text class="required">*</text></text>
+      <input
+        class="form-input"
+        value="{{deviceName}}"
+        placeholder="例如：爸爸的血糖仪"
+        placeholder-class="placeholder"
+        maxlength="20"
+        bindinput="onNameInput"
+      />
+    </view>
+
+    <view class="form-item">
+      <text class="form-label">设备编号<text class="required">*</text></text>
+      <view class="sn-row">
+        <input
+          class="form-input sn-input"
+          value="{{deviceSn}}"
+          placeholder="输入包装盒或机身上的编号"
+          placeholder-class="placeholder"
+          bindinput="onSnInput"
+        />
+        <view class="scan-btn" bindtap="scanDevice">扫码</view>
+      </view>
+      <view class="form-hint">设备编号通常位于机身背面或包装盒条形码下方。</view>
+    </view>
+
+    <button class="btn-main" bindtap="addDevice">绑定设备</button>
+  </view>
+
+  <view class="device-note">
+    <text>绑定后，设备数据将在授权范围内用于健康趋势分析。您随时可以解绑设备并停止同步。</text>
+  </view>
+
+</view>

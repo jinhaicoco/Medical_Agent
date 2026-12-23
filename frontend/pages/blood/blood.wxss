@@ -1,0 +1,351 @@
+/**
+ * 糖康智护 - 血糖记录页样式
+ */
+
+/* ============ 容器 ============ */
+.container {
+  min-height: 100vh;
+  padding: 24rpx;
+  background-color: #F5F5F5;
+  padding-bottom: 60rpx;
+}
+
+/* ============ 表单卡片 ============ */
+.form-card {
+  background: #FFFFFF;
+  border-radius: 24rpx;
+  padding: 32rpx;
+  margin-bottom: 24rpx;
+}
+
+.form-title {
+  display: flex;
+  align-items: center;
+  margin-bottom: 32rpx;
+  padding-bottom: 20rpx;
+  border-bottom: 2rpx solid #F0F0F0;
+}
+
+.form-title-icon {
+  font-size: 40rpx;
+  margin-right: 12rpx;
+}
+
+.form-title-text {
+  font-size: 34rpx;
+  font-weight: 700;
+  color: #333333;
+}
+
+/* 表单项 */
+.form-item {
+  margin-bottom: 28rpx;
+}
+
+.form-label {
+  display: block;
+  font-size: 28rpx;
+  color: #666666;
+  margin-bottom: 12rpx;
+  font-weight: 500;
+}
+
+/* 血糖值输入 */
+.value-input-wrapper {
+  display: flex;
+  align-items: center;
+  background: #F8FAFF;
+  border-radius: 16rpx;
+  padding: 16rpx 24rpx;
+  border: 2rpx solid #E8EEFF;
+}
+
+.value-input-wrapper:focus-within {
+  border-color: #3A7BFF;
+}
+
+.value-input {
+  flex: 1;
+  font-size: 48rpx;
+  font-weight: 700;
+  color: #3A7BFF;
+  height: 80rpx;
+}
+
+.value-unit {
+  font-size: 28rpx;
+  color: #999999;
+  flex-shrink: 0;
+}
+
+/* 快捷数值按钮 */
+.quick-values {
+  display: flex;
+  gap: 16rpx;
+  margin-top: 16rpx;
+}
+
+.quick-val {
+  flex: 1;
+  height: 64rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #F5F5F5;
+  border-radius: 32rpx;
+  font-size: 26rpx;
+  color: #666666;
+  border: 2rpx solid transparent;
+}
+
+.quick-val-active {
+  background: #E8EEFF;
+  border-color: #3A7BFF;
+  color: #3A7BFF;
+  font-weight: 600;
+}
+
+/* 选择器 */
+.picker-value {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #F8FAFF;
+  border-radius: 16rpx;
+  padding: 20rpx 24rpx;
+  font-size: 30rpx;
+  color: #333333;
+  border: 2rpx solid #E8EEFF;
+}
+
+.picker-arrow {
+  font-size: 22rpx;
+  color: #999999;
+}
+
+/* 时段选择 */
+.period-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx;
+}
+
+.period-item {
+  padding: 14rpx 28rpx;
+  background: #F5F5F5;
+  border-radius: 32rpx;
+  font-size: 26rpx;
+  color: #666666;
+  border: 2rpx solid transparent;
+}
+
+.period-active {
+  background: #E8EEFF;
+  border-color: #3A7BFF;
+  color: #3A7BFF;
+  font-weight: 600;
+}
+
+/* 备注输入 */
+.remark-input {
+  width: 100%;
+  min-height: 80rpx;
+  background: #F8FAFF;
+  border-radius: 16rpx;
+  padding: 20rpx 24rpx;
+  font-size: 28rpx;
+  color: #333333;
+  border: 2rpx solid #E8EEFF;
+  box-sizing: border-box;
+}
+
+/* 保存按钮 */
+.save-btn {
+  width: 100%;
+  margin-top: 16rpx;
+}
+
+/* ============ 历史记录入口 ============ */
+.history-entry {
+  margin-bottom: 24rpx;
+}
+
+.history-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 28rpx;
+}
+
+.history-left {
+  display: flex;
+  align-items: center;
+  flex: 1;
+}
+
+.history-icon {
+  font-size: 48rpx;
+  margin-right: 20rpx;
+}
+
+.history-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.history-title {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #333333;
+}
+
+.history-desc {
+  font-size: 24rpx;
+  color: #999999;
+  margin-top: 6rpx;
+}
+
+.history-arrow {
+  font-size: 36rpx;
+  color: #BBBBBB;
+}
+
+/* ============ 最近记录列表 ============ */
+.section-title {
+  margin-bottom: 20rpx;
+}
+
+.section-title-text {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: #333333;
+  padding-left: 16rpx;
+  border-left: 6rpx solid #3A7BFF;
+}
+
+.record-item {
+  display: flex;
+  align-items: center;
+  padding: 24rpx 28rpx;
+  margin-bottom: 16rpx;
+  position: relative;
+}
+
+.record-left {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-right: 24rpx;
+  border-right: 2rpx solid #F0F0F0;
+  min-width: 140rpx;
+}
+
+.record-value-row {
+  display: flex;
+  align-items: baseline;
+}
+
+.record-value {
+  font-size: 40rpx;
+  font-weight: 700;
+  color: #333333;
+}
+
+.record-value.low { color: #FAAD14; }
+.record-value.normal { color: #52C41A; }
+.record-value.high { color: #FF7A45; }
+.record-value.danger { color: #FF4D4F; }
+
+.record-unit {
+  font-size: 20rpx;
+  color: #999999;
+  margin-left: 4rpx;
+}
+
+.record-period {
+  font-size: 24rpx;
+  color: #666666;
+  margin-top: 6rpx;
+}
+
+.record-right {
+  flex: 1;
+  padding-left: 24rpx;
+  display: flex;
+  flex-direction: column;
+}
+
+.record-date {
+  font-size: 24rpx;
+  color: #999999;
+}
+
+.record-tag {
+  display: inline-block;
+  padding: 4rpx 16rpx;
+  border-radius: 16rpx;
+  font-size: 22rpx;
+  margin-top: 8rpx;
+  width: fit-content;
+}
+
+.tag-low { background: #FFF7E6; color: #D48806; }
+.tag-normal { background: #F6FFED; color: #389E0D; }
+.tag-high { background: #FFF2E8; color: #D4380D; }
+.tag-danger { background: #FFF1F0; color: #CF1322; }
+
+.record-remark {
+  font-size: 22rpx;
+  color: #BBBBBB;
+  margin-top: 6rpx;
+}
+
+/* 删除按钮 */
+.record-delete {
+  position: absolute;
+  top: 12rpx;
+  right: 12rpx;
+  width: 48rpx;
+  height: 48rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #CCCCCC;
+  font-size: 24rpx;
+  border-radius: 50%;
+}
+
+.record-delete:active {
+  background: #FFF1F0;
+  color: #FF4D4F;
+}
+
+/* ============ 输入框占位符 ============ */
+.input-placeholder {
+  color: #BBBBBB;
+  font-size: 28rpx;
+}
+
+/* ============ 编辑/删除操作区 ============ */
+.record-actions {
+  position: absolute;
+  top: 12rpx;
+  right: 12rpx;
+  display: flex;
+  align-items: center;
+}
+
+.record-edit {
+  margin-right: 8rpx;
+  padding: 6rpx 18rpx;
+  font-size: 22rpx;
+  color: #3A7BFF;
+  border: 1rpx solid rgba(58, 123, 255, 0.35);
+  border-radius: 999rpx;
+}
+
+.record-actions .record-delete {
+  position: static;
+  width: 44rpx;
+  height: 44rpx;
+}

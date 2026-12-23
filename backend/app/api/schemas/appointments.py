@@ -1,0 +1,106 @@
+from __future__ import annotations
+
+import re
+from datetime import date, datetime, time, timedelta
+from datetime import timezone as dt_timezone
+from typing import Literal, Optional
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+from app.api.schemas.common import *  # noqa: F401,F403
+from app.api.schemas.common import _clock_values  # noqa: F401
+
+
+class AppointmentCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=100)
+    provider: Optional[str] = Field(default=None, max_length=100)
+    location: Optional[str] = Field(default=None, max_length=200)
+    appointment_at: datetime
+    reminder_minutes_before: int = Field(default=1440, ge=0, le=10080)
+    notes: Optional[str] = Field(default=None, max_length=2000)
+
+    @field_validator("title")
+    @classmethod
+    def strip_title(cls, value):
+        value = value.strip()
+        if not value:
+            raise ValueError("复诊标题不能为空")
+        return value
+
+    @field_validator("provider", "location", "notes")
+    @classmethod
+    def strip_appointment_text(cls, value):
+        if value is None:
+            return None
+        value = value.strip()
+        return value or None
+
+    @field_validator("appointment_at")
+    @classmethod
+    def validate_appointment_time(cls, value):
+        if value.tzinfo:
+            value = value.astimezone().replace(tzinfo=None)
+        if value <= datetime.now():
+            raise ValueError("复诊时间必须晚于当前时间")
+        if value > datetime.now() + timedelta(days=365 * 5):
+            raise ValueError("复诊时间不能超过未来五年")
+        return value
+
+
+class AppointmentUpdate(BaseModel):
+    title: Optional[str] = Field(default=None, min_length=1, max_length=100)
+    provider: Optional[str] = Field(default=None, max_length=100)
+    location: Optional[str] = Field(default=None, max_length=200)
+    appointment_at: Optional[datetime] = None
+    reminder_minutes_before: Optional[int] = Field(default=None, ge=0, le=10080)
+    notes: Optional[str] = Field(default=None, max_length=2000)
+    status: Optional[Literal["scheduled", "completed", "cancelled"]] = None
+
+    @field_validator("title")
+    @classmethod
+    def strip_optional_title(cls, value):
+        if value is None:
+            return None
+        value = value.strip()
+        if not value:
+            raise ValueError("复诊标题不能为空")
+        return value
+
+    @field_validator("provider", "location", "notes")
+    @classmethod
+    def strip_optional_appointment_text(cls, value):
+        if value is None:
+            return None
+        value = value.strip()
+        return value or None
+
+    @field_validator("appointment_at")
+    @classmethod
+    def validate_optional_appointment_time(cls, value):
+        if value is None:
+            return None
+        if value.tzinfo:
+            value = value.astimezone().replace(tzinfo=None)
+        if value <= datetime.now():
+            raise ValueError("复诊时间必须晚于当前时间")
+        if value > datetime.now() + timedelta(days=365 * 5):
+            raise ValueError("复诊时间不能超过未来五年")
+        return value
+
+    @model_validator(mode="after")
+    def reject_null_required_updates(self):
+        if "title" in self.model_fields_set and self.title is None:
+            raise ValueError("复诊标题不能为空")
+        if "appointment_at" in self.model_fields_set and self.appointment_at is None:
+            raise ValueError("复诊时间不能为空")
+        if "status" in self.model_fields_set and self.status is None:
+            raise ValueError("复诊状态不能为空")
+        if (
+            "reminder_minutes_before" in self.model_fields_set
+            and self.reminder_minutes_before is None
+        ):
+            raise ValueError("提醒提前时间不能为空")
+        return self
+
+__all__ = ['AppointmentCreate', 'AppointmentUpdate']

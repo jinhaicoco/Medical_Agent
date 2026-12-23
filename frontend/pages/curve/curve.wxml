@@ -1,0 +1,253 @@
+<!--
+  糖康智护 - 血糖曲线与日历页面
+  功能：血糖折线图（周/月切换）、统计卡片、日历视图
+  使用 Canvas 绘制折线图（可替换为 ECharts）
+-->
+<view class="container {{elderMode ? 'elder-mode' : ''}}">
+
+  <!-- ============ 周期切换标签 ============ -->
+  <view class="period-tabs">
+    <view
+      class="tab-item {{activeTab === 'week' ? 'tab-active' : ''}}"
+      bindtap="switchTab"
+      data-tab="week"
+    >
+      本周
+    </view>
+    <view
+      class="tab-item {{activeTab === 'month' ? 'tab-active' : ''}}"
+      bindtap="switchTab"
+      data-tab="month"
+    >
+      本月
+    </view>
+    <view
+      class="tab-item {{activeTab === 'calendar' ? 'tab-active' : ''}}"
+      bindtap="switchTab"
+      data-tab="calendar"
+    >
+      日历
+    </view>
+  </view>
+
+  <!-- ============ 血糖折线图区域（Canvas） ============ -->
+  <view class="chart-section card" wx:if="{{activeTab !== 'calendar'}}">
+    <view class="chart-header">
+      <text class="chart-title">血糖趋势图</text>
+      <text class="chart-subtitle">{{activeTab === 'week' ? '近7天' : '近30天'}}</text>
+    </view>
+
+    <!-- Canvas 绘制区域 -->
+    <view class="chart-wrapper">
+      <canvas
+        type="2d"
+        id="bloodSugarChart"
+        class="chart-canvas"
+        disable-scroll="{{true}}"
+      ></canvas>
+    </view>
+
+    <!-- 图例 -->
+    <view class="chart-legend">
+      <view class="legend-item">
+        <view class="legend-line legend-normal"></view>
+        <text>正常范围</text>
+      </view>
+      <view class="legend-item">
+        <view class="legend-line legend-data"></view>
+        <text>血糖值</text>
+      </view>
+      <view class="legend-item">
+        <view class="legend-dot legend-high-dot"></view>
+        <text>偏高</text>
+      </view>
+      <view class="legend-item">
+        <view class="legend-dot legend-low-dot"></view>
+        <text>偏低</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- ============ 统计卡片 ============ -->
+  <view class="stats-section" wx:if="{{activeTab !== 'calendar'}}">
+    <view class="section-head">
+      <text class="section-head-title">数据概览</text>
+      <text class="section-head-sub">共 {{stats.count}} 次测量</text>
+    </view>
+    <view class="stats-grid">
+      <!-- 平均血糖 -->
+      <view class="stat-card">
+        <text class="stat-label">平均血糖</text>
+        <view class="stat-value-row">
+          <text class="stat-value">{{stats.avg || '--'}}</text>
+          <text class="stat-unit">mmol/L</text>
+        </view>
+      </view>
+      <!-- 最高血糖 -->
+      <view class="stat-card">
+        <text class="stat-label">最高血糖</text>
+        <view class="stat-value-row">
+          <text class="stat-value text-warning">{{stats.max || '--'}}</text>
+          <text class="stat-unit">mmol/L</text>
+        </view>
+      </view>
+      <!-- 最低血糖 -->
+      <view class="stat-card">
+        <text class="stat-label">最低血糖</text>
+        <view class="stat-value-row">
+          <text class="stat-value text-success">{{stats.min || '--'}}</text>
+          <text class="stat-unit">mmol/L</text>
+        </view>
+      </view>
+      <!-- 达标率 -->
+      <view class="stat-card">
+        <text class="stat-label">达标率</text>
+        <view class="stat-value-row">
+          <text class="stat-value text-primary">{{stats.complianceRate || 0}}</text>
+          <text class="stat-unit">%</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- ============ 本周期控糖小结 ============ -->
+  <view class="insight-card insight-{{insight.level}}" wx:if="{{activeTab !== 'calendar'}}">
+    <text class="insight-icon">{{insight.icon}}</text>
+    <view class="insight-body">
+      <text class="insight-title">{{insight.title}}</text>
+      <text class="insight-desc">{{insight.desc}}</text>
+    </view>
+  </view>
+
+  <!-- ============ 时段分析 ============ -->
+  <view class="data-card" wx:if="{{activeTab !== 'calendar'}}">
+    <view class="analysis-head">
+      <text class="analysis-title">时段分析</text>
+      <text class="analysis-sub">各时段平均值对比</text>
+    </view>
+
+    <view
+      class="period-row"
+      wx:for="{{periodStats}}"
+      wx:key="period"
+    >
+      <view class="period-row-top">
+        <text class="period-name">{{item.period}}</text>
+        <text class="period-count">{{item.count ? item.count + ' 次' : '暂无记录'}}</text>
+      </view>
+      <view class="period-bar-row">
+        <view class="period-bar-bg">
+          <view
+            class="period-bar period-bar-{{item.level}}"
+            style="width: {{item.percent}}%;"
+          ></view>
+        </view>
+        <text class="period-value period-value-{{item.level}}">{{item.avgText}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- ============ 血糖分布 ============ -->
+  <view class="data-card" wx:if="{{activeTab !== 'calendar'}}">
+    <view class="analysis-head">
+      <text class="analysis-title">血糖分布</text>
+      <text class="analysis-sub">共 {{distribution.total}} 次测量</text>
+    </view>
+
+    <view class="dist-bar" wx:if="{{distribution.total > 0}}">
+      <view class="dist-seg dist-seg-low" style="width: {{distribution.lowPercent}}%;"></view>
+      <view class="dist-seg dist-seg-normal" style="width: {{distribution.normalPercent}}%;"></view>
+      <view class="dist-seg dist-seg-high" style="width: {{distribution.highPercent}}%;"></view>
+      <view class="dist-seg dist-seg-danger" style="width: {{distribution.dangerPercent}}%;"></view>
+    </view>
+    <view class="dist-empty" wx:else>本周期暂无血糖记录</view>
+
+    <view class="dist-legend">
+      <view class="dist-item" wx:for="{{distribution.items}}" wx:key="level">
+        <view class="dist-dot dist-dot-{{item.level}}"></view>
+        <text class="dist-label">{{item.label}}</text>
+        <text class="dist-count">{{item.count}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- ============ 最近记录 ============ -->
+  <view class="data-card" wx:if="{{activeTab !== 'calendar'}}">
+    <view class="analysis-head">
+      <text class="analysis-title">最近记录</text>
+      <view class="recent-add" bindtap="goToAddRecord">＋ 记录血糖</view>
+    </view>
+
+    <view
+      class="recent-item"
+      wx:for="{{recentRecords}}"
+      wx:key="_id"
+    >
+      <view class="recent-value recent-value-{{item.level}}">{{item.value}}</view>
+      <view class="recent-main">
+        <text class="recent-meta">{{item.date}} {{item.time}}</text>
+        <text class="recent-period">{{item.period}}</text>
+      </view>
+      <view class="recent-tag tag-{{item.level}}">{{item.label}}</view>
+    </view>
+
+    <view class="recent-empty" wx:if="{{recentRecords.length === 0}}">
+      暂无记录，点击右上角记录一次血糖
+    </view>
+  </view>
+
+  <!-- ============ 日历视图 ============ -->
+  <view class="calendar-section card" wx:if="{{activeTab === 'calendar'}}">
+    <!-- 月份切换 -->
+    <view class="calendar-header">
+      <view class="calendar-month-btn" bindtap="prevMonth">
+        <text>◀</text>
+      </view>
+      <text class="calendar-month">{{calendarYear}}年{{calendarMonth}}月</text>
+      <view class="calendar-month-btn" bindtap="nextMonth">
+        <text>▶</text>
+      </view>
+    </view>
+
+    <!-- 星期标题 -->
+    <view class="calendar-weekdays">
+      <text class="weekday" wx:for="{{weekDays}}" wx:key="*this">{{item}}</text>
+    </view>
+
+    <!-- 日历格子 -->
+    <view class="calendar-grid">
+      <view
+        class="calendar-day {{item.isCurrentMonth ? '' : 'day-other-month'}} {{item.hasRecord ? 'day-has-record' : ''}} {{item.isToday ? 'day-today' : ''}}"
+        wx:for="{{calendarDays}}"
+        wx:key="dateStr"
+        bindtap="selectCalendarDay"
+        data-date="{{item.dateStr}}"
+        data-records="{{item.records}}"
+      >
+        <text class="day-number">{{item.day}}</text>
+        <!-- 有记录的蓝点标记 -->
+        <view class="day-dot" wx:if="{{item.hasRecord}}">
+          <view class="dot-blue"></view>
+        </view>
+        <!-- 今日血糖简要显示 -->
+        <text class="day-value" wx:if="{{item.todayValue}}">{{item.todayValue}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- ============ 选中日期的记录详情（日历视图中） ============ -->
+  <view class="day-detail card" wx:if="{{activeTab === 'calendar' && selectedDayRecords.length > 0}}">
+    <view class="detail-title">
+      <text>{{selectedDate}} 血糖记录</text>
+    </view>
+    <view class="detail-item" wx:for="{{selectedDayRecords}}" wx:key="_id">
+      <view class="detail-row">
+        <text class="detail-period">{{item.period}}</text>
+        <text class="detail-value {{item.level}}">{{item.value}} mmol/L</text>
+        <text class="detail-time">{{item.time}}</text>
+        <view class="detail-tag tag-{{item.level}}">{{item.label}}</view>
+      </view>
+    </view>
+  </view>
+
+</view>

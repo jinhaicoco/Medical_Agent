@@ -1,0 +1,91 @@
+<view class="subpage">
+
+  <view class="hero">
+    <view class="hero-title">意见反馈</view>
+    <view class="hero-desc">您的每一条建议，都会帮助糖康智护变得更好。请描述具体问题或期待的功能。</view>
+  </view>
+
+  <!-- 反馈表单 -->
+  <view class="section">
+    <view class="section-title">
+      <view class="section-title-text">反馈类型</view>
+    </view>
+    <view class="chips">
+      <view
+        class="chip {{activeType === item ? 'active' : ''}}"
+        wx:for="{{types}}"
+        wx:key="*this"
+        data-type="{{item}}"
+        bindtap="selectType"
+      >{{item}}</view>
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="form-item">
+      <text class="form-label">问题描述<text class="required">*</text></text>
+      <textarea
+        class="form-textarea feedback-textarea"
+        value="{{content}}"
+        placeholder="请描述您遇到的问题、出现的位置，或希望新增的功能…"
+        placeholder-class="placeholder"
+        maxlength="500"
+        bindinput="onContentInput"
+      />
+      <view class="content-count">{{content.length}}/500</view>
+    </view>
+
+    <view class="form-item">
+      <text class="form-label">图片（选填，最多 3 张）</text>
+      <view class="image-list">
+        <view class="image-item" wx:for="{{images}}" wx:key="*this">
+          <image class="feedback-img" src="{{item}}" mode="aspectFill" data-index="{{index}}" bindtap="previewImage" />
+          <view class="image-remove" data-index="{{index}}" catchtap="removeImage">✕</view>
+        </view>
+        <view class="image-add" wx:if="{{images.length < 3}}" bindtap="chooseImage">
+          <text class="image-add-icon">＋</text>
+          <text class="image-add-text">添加图片</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="form-item">
+      <text class="form-label">联系方式（选填）</text>
+      <input
+        class="form-input"
+        value="{{contact}}"
+        placeholder="手机号或微信号，方便我们联系您"
+        placeholder-class="placeholder"
+        maxlength="30"
+        bindinput="onContactInput"
+      />
+      <view class="form-hint">我们只会将联系方式用于跟进本次反馈。</view>
+    </view>
+
+    <button class="btn-main" bindtap="submitFeedback" loading="{{submitting}}" disabled="{{submitting}}">提交反馈</button>
+  </view>
+
+  <!-- 反馈记录 -->
+  <view class="section" wx:if="{{history.length > 0}}">
+    <view class="section-title">
+      <view class="section-title-text">最近提交</view>
+      <text class="section-sub">{{remoteMode ? '已同步账号' : '本机记录'}}</text>
+    </view>
+    <view class="history-item" wx:for="{{history}}" wx:key="id">
+      <view class="history-head">
+        <text class="tag">{{item.type}}</text>
+        <text class="history-status">{{item.status}}</text>
+      </view>
+      <text class="history-content">{{item.content}}</text>
+      <text class="history-time">{{item.time}}</text>
+      <text class="history-time" wx:if="{{item.reply}}">官方回复：{{item.reply}}</text>
+    </view>
+  </view>
+
+  <!-- 客服入口 -->
+  <view class="feedback-service" bindtap="goService">
+    <text>问题比较紧急？直接联系在线客服</text>
+    <text class="feedback-service-arrow">›</text>
+  </view>
+
+</view>

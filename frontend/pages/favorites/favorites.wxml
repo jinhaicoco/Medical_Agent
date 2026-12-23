@@ -1,0 +1,54 @@
+<view class="subpage">
+
+  <view class="hero">
+    <view class="hero-title">我的收藏</view>
+    <view class="hero-desc">把有用的控糖知识收进自己的口袋，随时回来复习。</view>
+    <view class="hero-badge">已收藏 {{total}} 篇</view>
+  </view>
+
+  <!-- 分类 -->
+  <scroll-view class="tab-scroll" scroll-x enable-flex>
+    <view class="tab-row">
+      <view
+        class="chip {{activeTab === item ? 'active' : ''}}"
+        wx:for="{{tabs}}"
+        wx:key="*this"
+        data-tab="{{item}}"
+        bindtap="switchTab"
+      >{{item}}</view>
+    </view>
+  </scroll-view>
+
+  <!-- 收藏列表 -->
+  <view class="fav-list" wx:if="{{list.length > 0}}">
+    <view class="fav-card" wx:for="{{list}}" wx:key="id">
+      <image class="fav-cover" src="{{item.image}}" mode="aspectFill" bindtap="goArticle" data-id="{{item.id}}" />
+      <view class="fav-body" bindtap="goArticle" data-id="{{item.id}}">
+        <view class="fav-top">
+          <text class="tag">{{item.tag}}</text>
+          <text class="fav-time">{{item.readTime}}</text>
+        </view>
+        <text class="fav-title">{{item.title}}</text>
+        <text class="fav-summary">{{item.summary}}</text>
+        <view class="fav-foot">
+          <text class="fav-read">{{item.readCount}} 次阅读</text>
+          <text class="fav-more">阅读全文 ›</text>
+        </view>
+      </view>
+      <view class="fav-remove" catchtap="removeFavorite" data-id="{{item.id}}">✕</view>
+    </view>
+  </view>
+
+  <!-- 空状态 -->
+  <view class="section" wx:else>
+    <view class="empty">
+      <view class="empty-icon">⭐</view>
+      <view class="empty-title">{{total > 0 ? '该分类下暂无收藏' : '还没有收藏内容'}}</view>
+      <view class="empty-desc">在科普文章详情页点击收藏，就能在这里快速找到它。</view>
+      <button class="btn-main empty-btn" bindtap="goScience">去科普专区看看</button>
+    </view>
+  </view>
+
+  <view class="fav-note">登录后收藏内容会同步保存到账号，换设备登录也能继续查看。</view>
+
+</view>

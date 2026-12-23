@@ -1,0 +1,230 @@
+<view class="subpage">
+
+  <view class="hero">
+    <view class="hero-title">连接亲友</view>
+    <view class="hero-desc">添加家属并设置共享权限，让关心您的人及时了解健康状态，也让远程关怀更安心。</view>
+    <view class="hero-badge">已连接 {{contacts.length}} 位亲友</view>
+  </view>
+
+  <!-- 亲友列表 -->
+  <view class="section">
+    <view class="section-title">
+      <view class="section-title-text">我的亲友</view>
+      <text class="section-sub" bindtap="toggleForm">{{showForm ? '收起' : '添加亲友'}}</text>
+    </view>
+
+    <view class="empty" wx:if="{{contacts.length === 0 && !showForm}}">
+      <view class="empty-icon">👨‍👩‍👧</view>
+      <view class="empty-title">还没有连接亲友</view>
+      <view class="empty-desc">添加家人后，可以按权限共享血糖、用药和健康报告。</view>
+      <button class="btn-main empty-btn" bindtap="toggleForm">添加第一位亲友</button>
+    </view>
+
+    <view class="contact-card" wx:for="{{contacts}}" wx:key="phone" wx:for-index="contactIndex">
+      <view class="contact-head">
+        <view class="contact-avatar">{{item.initial}}</view>
+        <view class="contact-info">
+          <view class="contact-name-row">
+            <text class="contact-name">{{item.name}}</text>
+            <text class="tag">{{item.relation}}</text>
+          </view>
+          <text class="contact-phone">{{item.phone}}</text>
+        </view>
+        <view class="contact-actions">
+          <view class="contact-call" bindtap="callContact" data-phone="{{item.phone}}">呼叫</view>
+          <view class="contact-remove" bindtap="removeContact" data-index="{{contactIndex}}">移除</view>
+        </view>
+      </view>
+
+      <view class="permission-list">
+        <view class="permission-item" wx:for="{{permissions}}" wx:for-item="perm" wx:key="key">
+          <view class="permission-text">
+            <text class="permission-label">{{perm.label}}</text>
+            <text class="permission-desc">{{perm.desc}}</text>
+          </view>
+          <switch
+            checked="{{item.permissions[perm.key]}}"
+            color="#3A7BFF"
+            data-index="{{contactIndex}}"
+            data-key="{{perm.key}}"
+            bindchange="togglePermission"
+          />
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 亲友绑定（邀请码 / 权限 / 共享摘要） -->
+  <view class="section" wx:if="{{remoteMode}}">
+    <view class="section-title">
+      <view class="section-title-text">亲友绑定</view>
+      <text class="section-sub">实时共享健康数据</text>
+    </view>
+
+    <view class="invite-box">
+      <view class="invite-row" wx:if="{{!inviteCode}}">
+        <text class="invite-tip">生成邀请码发给家人，对方输入后即可关注您的健康数据</text>
+        <button class="invite-btn" bindtap="generateInvite">生成邀请码</button>
+      </view>
+      <view class="invite-row" wx:else>
+        <view class="invite-code-wrap">
+          <text class="invite-code-label">我的邀请码</text>
+          <text class="invite-code">{{inviteCode}}</text>
+        </view>
+        <button class="invite-btn" bindtap="copyInvite">复制</button>
+      </view>
+    </view>
+
+    <view class="bind-accept">
+      <input class="bind-input" value="{{bindCode}}" placeholder="输入亲友的邀请码" maxlength="12" bindinput="onBindCodeInput" />
+      <button class="bind-btn" bindtap="acceptInvite">绑定亲友</button>
+    </view>
+
+    <!-- 手机号直接绑定 -->
+    <view class="phone-bind-box">
+      <text class="phone-bind-title">按手机号绑定</text>
+      <view class="phone-bind-row">
+        <input class="bind-input phone-bind-input" type="number" value="{{phoneBind.phone}}" placeholder="亲友注册手机号" maxlength="11" data-field="phone" bindinput="onPhoneBindInput" />
+        <input class="bind-input phone-bind-input" value="{{phoneBind.relation}}" placeholder="关系（如：女儿）" maxlength="10" data-field="relation" bindinput="onPhoneBindInput" />
+      </view>
+      <button class="bind-btn phone-bind-btn" bindtap="bindByPhone" disabled="{{phoneBinding}}">
+        {{phoneBinding ? '绑定中...' : '发送绑定请求'}}
+      </button>
+    </view>
+
+    <!-- 我关注的亲友（家人授权我查看） -->
+    <view class="bind-block" wx:if="{{bindings.asRelative.length > 0}}">
+      <text class="bind-block-title">我关注的亲友</text>
+      <view class="bind-card" wx:for="{{bindings.asRelative}}" wx:key="id">
+        <view class="bind-head">
+          <view class="bind-info">
+            <text class="bind-name">{{item.elder_name}}</text>
+            <text class="bind-meta">{{item.status_name}} · {{item.relation || '亲友'}} · 共享：{{item.permissionText}}</text>
+          </view>
+          <view class="bind-actions">
+            <text class="bind-action-primary" wx:if="{{item.status === 1}}" data-id="{{item.elder_id}}" bindtap="viewShared">查看摘要</text>
+            <text class="bind-action-primary" wx:if="{{item.status === 0}}" data-id="{{item.id}}" bindtap="acceptBinding">确认绑定</text>
+            <text class="bind-action-danger" data-id="{{item.id}}" bindtap="removeBinding">解除</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 关注我的亲友（我授权对方查看） -->
+    <view class="bind-block" wx:if="{{bindings.asElder.length > 0}}">
+      <text class="bind-block-title">关注我的亲友</text>
+      <view class="bind-card" wx:for="{{bindings.asElder}}" wx:key="id">
+        <view class="bind-head">
+          <view class="bind-info">
+            <text class="bind-name">{{item.relative_name}}</text>
+            <text class="bind-meta">{{item.status_name}} · {{item.relation || '亲友'}}</text>
+          </view>
+          <text class="bind-action-danger" data-id="{{item.id}}" bindtap="removeBinding">解除</text>
+        </view>
+        <view class="bind-perms" wx:if="{{item.status === 1}}">
+          <view class="bind-perm-item">
+            <text class="bind-perm-label">血糖</text>
+            <switch checked="{{item.permGlucose}}" color="#3A7BFF" data-id="{{item.id}}" data-bit="1" bindchange="toggleBindingPermission" />
+          </view>
+          <view class="bind-perm-item">
+            <text class="bind-perm-label">用药</text>
+            <switch checked="{{item.permMedication}}" color="#3A7BFF" data-id="{{item.id}}" data-bit="2" bindchange="toggleBindingPermission" />
+          </view>
+          <view class="bind-perm-item">
+            <text class="bind-perm-label">报告</text>
+            <switch checked="{{item.permReport}}" color="#3A7BFF" data-id="{{item.id}}" data-bit="4" bindchange="toggleBindingPermission" />
+          </view>
+        </view>
+        <text class="bind-pending-tip" wx:if="{{item.status === 0}}">等待对方确认后生效</text>
+      </view>
+    </view>
+
+    <view class="bind-empty" wx:if="{{bindings.asRelative.length === 0 && bindings.asElder.length === 0}}">还没有亲友绑定，生成邀请码或输入亲友的邀请码开始共享</view>
+  </view>
+
+  <!-- 添加表单 -->
+  <view class="section" wx:if="{{showForm}}">
+    <view class="section-title">
+      <view class="section-title-text">添加亲友</view>
+    </view>
+
+    <view class="form-item">
+      <text class="form-label">与您的关系<text class="required">*</text></text>
+      <input class="form-input" value="{{form.relation}}" placeholder="如：女儿、儿子、配偶" placeholder-class="placeholder" maxlength="10" data-field="relation" bindinput="onFormInput" />
+    </view>
+    <view class="form-item">
+      <text class="form-label">姓名<text class="required">*</text></text>
+      <input class="form-input" value="{{form.name}}" placeholder="请输入家属姓名" placeholder-class="placeholder" maxlength="20" data-field="name" bindinput="onFormInput" />
+    </view>
+    <view class="form-item">
+      <text class="form-label">手机号<text class="required">*</text></text>
+      <input class="form-input" type="number" value="{{form.phone}}" placeholder="请输入 11 位手机号" placeholder-class="placeholder" maxlength="11" data-field="phone" bindinput="onFormInput" />
+    </view>
+
+    <button class="btn-main" bindtap="addContact">保存亲友</button>
+  </view>
+
+  <!-- 老年关怀入口 -->
+  <view class="section">
+    <view class="row" bindtap="goElder">
+      <view class="row-left">
+        <view class="row-icon">👴</view>
+        <view class="row-body">
+          <view class="row-title">老年关怀模式</view>
+          <view class="row-desc">放大字体和按钮，支持一键呼叫子女</view>
+        </view>
+      </view>
+      <text class="chevron">›</text>
+    </view>
+    <button class="btn-ghost share-btn" open-type="share">邀请亲友关注我</button>
+  </view>
+
+  <view class="family-note">健康数据仅在您授权的范围内共享。您可以随时关闭权限或移除亲友。</view>
+
+  <!-- 亲友共享摘要弹层 -->
+  <view class="shared-mask" wx:if="{{showShared}}" bindtap="closeShared">
+    <view class="shared-panel" catchtap="preventBubble">
+      <view class="shared-head">
+        <text class="shared-title">亲友健康摘要（近 7 天）</text>
+        <text class="shared-close" bindtap="closeShared">关闭</text>
+      </view>
+      <view class="shared-loading" wx:if="{{sharedLoading}}">加载中...</view>
+      <view wx:elif="{{sharedSummary}}">
+        <view class="shared-row">
+          <text class="shared-label">亲友</text>
+          <text class="shared-value">{{sharedSummary.ownerName}} · {{sharedSummary.gender}} · {{sharedSummary.age}} 岁</text>
+        </view>
+        <view class="shared-row">
+          <text class="shared-label">糖尿病类型</text>
+          <text class="shared-value">{{sharedSummary.diabetesType}}</text>
+        </view>
+        <view class="shared-row">
+          <text class="shared-label">共享范围</text>
+          <text class="shared-value">{{sharedSummary.permissionText}}</text>
+        </view>
+        <view class="shared-row">
+          <text class="shared-label">最近血糖</text>
+          <text class="shared-value">{{sharedSummary.latestGlucose}} {{sharedSummary.latestTime}}</text>
+        </view>
+        <view class="shared-row">
+          <text class="shared-label">平均血糖 / 记录数</text>
+          <text class="shared-value">{{sharedSummary.avgGlucose}} · {{sharedSummary.glucoseCount}} 次</text>
+        </view>
+        <view class="shared-row">
+          <text class="shared-label">7 天运动消耗</text>
+          <text class="shared-value">{{sharedSummary.totalCalories}} 千卡</text>
+        </view>
+        <view class="shared-row">
+          <text class="shared-label">用药依从率</text>
+          <text class="shared-value">{{sharedSummary.adherence}}</text>
+        </view>
+        <view class="shared-row">
+          <text class="shared-label">健康报告</text>
+          <text class="shared-value">{{sharedSummary.reportCount}} 份{{sharedSummary.reportScore !== null ? ' · 最新评分 ' + sharedSummary.reportScore : ''}}</text>
+        </view>
+        <text class="shared-disclaimer">{{sharedSummary.disclaimer}}</text>
+      </view>
+    </view>
+  </view>
+
+</view>

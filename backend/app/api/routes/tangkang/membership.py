@@ -1,0 +1,492 @@
+"""TangKang 会员中心：积分、钱包、优惠券、订单。
+
+数据按用户存放在 ``data/member_store.json``（tk_app 账号无建表权限，JSON 持久化在重启后仍保留）。
+"""
+from __future__ import annotations
+
+import json
+import threading
+from datetime import date, datetime, timedelta
+from pathlib import Path
+from typing import Optional
+
+from fastapi import APIRouter, Body, Depends, HTTPException
+
+from app.api.tangkang_dependencies import TkUserContext, get_tangkang_current_user
+from app.config.config import BACKEND_DIR
+
+
+router = APIRouter(tags=["TangKang 会员中心"])
+
+_DATA_DIR = BACKEND_DIR / "data"
+_MEMBER_FILE = _DATA_DIR / "member_store.json"
+_lock = threading.RLock()
+
+LEVELS = [
+    {
+        "level": 1,
+        "name": "普通会员",
+        "threshold": 0,
+        "discount": 1.0,
+        "benefits": ["健康数据记录与趋势分析", "每日签到领积分", "积分兑换优惠券"],
+    },
+    {
+        "level": 2,
+        "name": "银卡会员",
+        "threshold": 500,
+        "discount": 0.95,
+        "benefits": ["普通会员全部权益", "商城下单享 95 折", "生日专属优惠券"],
+    },
+    {
+        "level": 3,
+        "name": "金卡会员",
+        "threshold": 1500,
+        "discount": 0.9,
+        "benefits": ["银卡会员全部权益", "商城下单享 9 折", "优先专属客服通道"],
+    },
+]
+
+PRODUCTS = [
+    {"id": "p1", "name": "血糖试纸套装（50片）", "price": 59.0, "desc": "适配主流血糖仪，居家自测更方便", "tag": "热销"},
+    {"id": "p2", "name": "糖康控糖服务包（月卡）", "price": 99.0, "desc": "28 天饮食运动计划 + 每周随访提醒", "tag": "推荐"},
+    {"id": "p3", "name": "注册营养师 1 对 1 咨询", "price": 149.0, "desc": "30 分钟图文/电话咨询，定制饮食方案", "tag": "专享"},
+    {"id": "p4", "name": "会员专享体检卡", "price": 299.0, "desc": "血糖、糖化血红蛋白等基础筛查项目", "tag": "超值"},
+]
+
+COUPON_TEMPLATES = [
+    {"key": "c5", "title": "满50减5元券", "amount": 5.0, "min_amount": 50.0, "points": 100},
+    {"key": "c15", "title": "满100减15元券", "amount": 15.0, "min_amount": 100.0, "points": 250},
+    {"key": "c30", "title": "满200减30元券", "amount": 30.0, "min_amount": 200.0, "points": 450},
+]
+
+WELCOME_POINTS = 200
+CHECKIN_POINTS = 10
+CHECKIN_GROWTH = 5
+
+
+def _now_text() -> str:
+    return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+
+def _load_store() -> dict:
+    try:
+        data = json.loads(_MEMBER_FILE.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {"users": {}}
+    except (OSError, ValueError):
+        return {"users": {}}
+
+
+def _save_store(store: dict) -> None:
+    _MEMBER_FILE.parent.mkdir(parents=True, exist_ok=True)
+    tmp = _MEMBER_FILE.with_name(_MEMBER_FILE.name + ".tmp")
+    tmp.write_text(json.dumps(store, ensure_ascii=False, indent=2), encoding="utf-8")
+    tmp.replace(_MEMBER_FILE)
+
+
+def _level_info(growth: int) -> dict:
+    current = LEVELS[0]
+    for tier in LEVELS:
+        if growth >= tier["threshold"]:
+            current = tier
+    return current
+
+
+def _next_level(growth: int) -> Optional[dict]:
+    for tier in LEVELS:
+        if growth < tier["threshold"]:
+            return tier
+    return None
+
+
+def _new_coupon(account: dict, template: dict, source: str) -> dict:
+    account["coupon_seq"] = int(account.get("coupon_seq", 0)) + 1
+    coupon = {
+        "id": account["coupon_seq"],
+        "title": template["title"],
+        "amount": float(template["amount"]),
+        "min_amount": float(template["min_amount"]),
+        "status": "unused",
+        "source": source,
+        "expire_at": (date.today() + timedelta(days=30)).isoformat(),
+        "created_at": _now_text(),
+        "used_order_id": None,
+    }
+    account["coupons"].append(coupon)
+    return coupon
+
+
+def _new_account() -> dict:
+    account = {
+        "points": WELCOME_POINTS,
+        "growth": WELCOME_POINTS,
+        "balance": 0.0,
+        "checkin_date": "",
+        "points_log": [
+            {"title": "新会员注册礼", "delta": WELCOME_POINTS, "time": _now_text()}
+        ],
+        "wallet_log": [],
+        "coupons": [],
+        "orders": [],
+        "order_seq": 0,
+        "coupon_seq": 0,
+    }
+    _new_coupon(account, COUPON_TEMPLATES[0], "新会员礼券")
+    _new_coupon(account, COUPON_TEMPLATES[1], "新会员礼券")
+    return account
+
+
+def _account(store: dict, user_id: int) -> dict:
+    users = store.setdefault("users", {})
+    key = str(user_id)
+    if key not in users:
+        users[key] = _new_account()
+    return users[key]
+
+
+def _coupon_status(coupon: dict) -> str:
+    if coupon.get("status") != "unused":
+        return coupon.get("status", "used")
+    expire = coupon.get("expire_at")
+    if expire and str(expire) < date.today().isoformat():
+        return "expired"
+    return "unused"
+
+
+def _coupon_public(coupon: dict) -> dict:
+    return {
+        "id": int(coupon["id"]),
+        "title": coupon["title"],
+        "amount": float(coupon["amount"]),
+        "min_amount": float(coupon["min_amount"]),
+        "status": _coupon_status(coupon),
+        "source": coupon.get("source"),
+        "expire_at": coupon.get("expire_at"),
+        "created_at": coupon.get("created_at"),
+    }
+
+
+def _overview(account: dict) -> dict:
+    level = _level_info(int(account.get("growth", 0)))
+    next_level = _next_level(int(account.get("growth", 0)))
+    if next_level:
+        span = max(1, next_level["threshold"] - level["threshold"])
+        progress = int(min(100, max(0, (account["growth"] - level["threshold"]) / span * 100)))
+        next_info = {
+            "name": next_level["name"],
+            "threshold": next_level["threshold"],
+            "need_growth": next_level["threshold"] - int(account["growth"]),
+        }
+    else:
+        progress = 100
+        next_info = None
+    coupons = account.get("coupons", [])
+    unused = [c for c in coupons if _coupon_status(c) == "unused"]
+    return {
+        "level": level["level"],
+        "level_name": level["name"],
+        "discount": level["discount"],
+        "discount_text": ("原价" if level["discount"] >= 1 else f"{level['discount'] * 10:.1f}折"),
+        "benefits": level["benefits"],
+        "levels": [
+            {"level": t["level"], "name": t["name"], "threshold": t["threshold"], "discount": t["discount"], "benefits": t["benefits"]}
+            for t in LEVELS
+        ],
+        "growth": int(account.get("growth", 0)),
+        "progress": progress,
+        "next_level": next_info,
+        "points": int(account.get("points", 0)),
+        "balance": round(float(account.get("balance", 0.0)), 2),
+        "coupon_count": len(unused),
+        "coupon_total": len(coupons),
+        "checked_in_today": account.get("checkin_date") == date.today().isoformat(),
+    }
+
+
+@router.get("/member/overview")
+async def member_overview(current_user: TkUserContext = Depends(get_tangkang_current_user)):
+    with _lock:
+        store = _load_store()
+        account = _account(store, current_user.id)
+        result = _overview(account)
+        _save_store(store)
+        return result
+
+
+@router.post("/member/checkin")
+async def member_checkin(current_user: TkUserContext = Depends(get_tangkang_current_user)):
+    today = date.today().isoformat()
+    with _lock:
+        store = _load_store()
+        account = _account(store, current_user.id)
+        if account.get("checkin_date") == today:
+            raise HTTPException(status_code=409, detail="今天已经签到过了，明天再来吧")
+        account["checkin_date"] = today
+        account["points"] = int(account.get("points", 0)) + CHECKIN_POINTS
+        account["growth"] = int(account.get("growth", 0)) + CHECKIN_GROWTH
+        account["points_log"].insert(
+            0,
+            {"title": "每日签到", "delta": CHECKIN_POINTS, "time": _now_text()},
+        )
+        result = _overview(account)
+        _save_store(store)
+    return {"msg": f"签到成功，积分 +{CHECKIN_POINTS}", "awarded": CHECKIN_POINTS, "overview": result}
+
+
+@router.get("/member/points")
+async def member_points(current_user: TkUserContext = Depends(get_tangkang_current_user)):
+    with _lock:
+        store = _load_store()
+        account = _account(store, current_user.id)
+        result = {
+            "points": int(account.get("points", 0)),
+            "checked_in_today": account.get("checkin_date") == date.today().isoformat(),
+            "records": account.get("points_log", [])[:100],
+            "exchange_options": COUPON_TEMPLATES,
+        }
+        _save_store(store)
+        return result
+
+
+@router.get("/member/wallet")
+async def member_wallet(current_user: TkUserContext = Depends(get_tangkang_current_user)):
+    with _lock:
+        store = _load_store()
+        account = _account(store, current_user.id)
+        result = {
+            "balance": round(float(account.get("balance", 0.0)), 2),
+            "records": account.get("wallet_log", [])[:100],
+            "recharge_options": [10, 50, 100, 200],
+        }
+        _save_store(store)
+        return result
+
+
+@router.post("/member/wallet/recharge")
+async def member_wallet_recharge(
+    payload: dict = Body(...),
+    current_user: TkUserContext = Depends(get_tangkang_current_user),
+):
+    try:
+        amount = round(float(payload.get("amount", 0)), 2)
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=422, detail="充值金额无效")
+    if amount <= 0 or amount > 10000:
+        raise HTTPException(status_code=422, detail="充值金额需在 0~10000 元之间")
+    with _lock:
+        store = _load_store()
+        account = _account(store, current_user.id)
+        account["balance"] = round(float(account.get("balance", 0.0)) + amount, 2)
+        account["growth"] = int(account.get("growth", 0)) + int(amount)
+        account["wallet_log"].insert(
+            0,
+            {"title": "账户充值", "delta": amount, "balance": account["balance"], "time": _now_text()},
+        )
+        result = {
+            "msg": f"充值成功 ¥{amount:.2f}",
+            "balance": account["balance"],
+        }
+        _save_store(store)
+        return result
+
+
+@router.get("/member/coupons")
+async def member_coupons(current_user: TkUserContext = Depends(get_tangkang_current_user)):
+    with _lock:
+        store = _load_store()
+        account = _account(store, current_user.id)
+        items = [_coupon_public(c) for c in account.get("coupons", [])]
+        items.sort(key=lambda c: (c["status"] != "unused", -c["id"]))
+        result = {
+            "items": items,
+            "unused_count": sum(1 for c in items if c["status"] == "unused"),
+            "templates": [
+                {**t, "points": int(t["points"])} for t in COUPON_TEMPLATES
+            ],
+        }
+        _save_store(store)
+        return result
+
+
+@router.post("/member/coupons/exchange")
+async def member_exchange_coupon(
+    payload: dict = Body(...),
+    current_user: TkUserContext = Depends(get_tangkang_current_user),
+):
+    key = str(payload.get("key") or "")
+    template = next((t for t in COUPON_TEMPLATES if t["key"] == key), None)
+    if template is None:
+        raise HTTPException(status_code=422, detail="优惠券类型不存在")
+    with _lock:
+        store = _load_store()
+        account = _account(store, current_user.id)
+        if int(account.get("points", 0)) < int(template["points"]):
+            raise HTTPException(status_code=400, detail="积分不足，继续签到或消费攒积分吧")
+        account["points"] = int(account["points"]) - int(template["points"])
+        account["points_log"].insert(
+            0,
+            {"title": f"兑换「{template['title']}」", "delta": -int(template["points"]), "time": _now_text()},
+        )
+        coupon = _new_coupon(account, template, "积分兑换")
+        result = {
+            "msg": "兑换成功",
+            "coupon": _coupon_public(coupon),
+            "points": account["points"],
+        }
+        _save_store(store)
+        return result
+
+
+@router.get("/member/products")
+async def member_products(current_user: TkUserContext = Depends(get_tangkang_current_user)):
+    with _lock:
+        store = _load_store()
+        account = _account(store, current_user.id)
+        overview = _overview(account)
+        products = []
+        for product in PRODUCTS:
+            member_price = round(product["price"] * overview["discount"], 2)
+            products.append({**product, "member_price": member_price})
+        _save_store(store)
+        return {"items": products, "level_name": overview["level_name"], "discount_text": overview["discount_text"]}
+
+
+@router.get("/member/orders")
+async def member_orders(current_user: TkUserContext = Depends(get_tangkang_current_user)):
+    with _lock:
+        store = _load_store()
+        account = _account(store, current_user.id)
+        orders = sorted(account.get("orders", []), key=lambda o: -int(o["id"]))
+        _save_store(store)
+        return {"items": orders}
+
+
+@router.post("/member/orders")
+async def member_create_order(
+    payload: dict = Body(...),
+    current_user: TkUserContext = Depends(get_tangkang_current_user),
+):
+    product_id = str(payload.get("product_id") or "")
+    product = next((p for p in PRODUCTS if p["id"] == product_id), None)
+    if product is None:
+        raise HTTPException(status_code=422, detail="商品不存在")
+    try:
+        quantity = int(payload.get("quantity", 1))
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=422, detail="购买数量无效")
+    if quantity < 1 or quantity > 20:
+        raise HTTPException(status_code=422, detail="购买数量需在 1~20 之间")
+    coupon_id = payload.get("coupon_id")
+    with _lock:
+        store = _load_store()
+        account = _account(store, current_user.id)
+        overview = _overview(account)
+        subtotal = round(float(product["price"]) * quantity, 2)
+        member_price = round(subtotal * overview["discount"], 2)
+
+        coupon = None
+        coupon_discount = 0.0
+        if coupon_id not in (None, "", 0, "0"):
+            try:
+                coupon = next((c for c in account["coupons"] if int(c["id"]) == int(coupon_id)), None)
+            except (TypeError, ValueError):
+                coupon = None
+            if coupon is None:
+                raise HTTPException(status_code=404, detail="优惠券不存在")
+            if _coupon_status(coupon) != "unused":
+                raise HTTPException(status_code=400, detail="优惠券已使用或已过期")
+            if member_price < float(coupon["min_amount"]):
+                raise HTTPException(status_code=400, detail=f"未达到该券使用门槛（满{float(coupon['min_amount']):g}元可用）")
+            coupon_discount = min(member_price, float(coupon["amount"]))
+
+        total = round(max(0.0, member_price - coupon_discount), 2)
+        balance = round(float(account.get("balance", 0.0)), 2)
+        if balance < total:
+            raise HTTPException(status_code=400, detail=f"钱包余额不足（需 ¥{total:.2f}，当前 ¥{balance:.2f}），请先充值")
+
+        account["order_seq"] = int(account.get("order_seq", 0)) + 1
+        order_id = account["order_seq"]
+        account["balance"] = round(balance - total, 2)
+        earned_points = int(total)
+        account["points"] = int(account.get("points", 0)) + earned_points
+        account["growth"] = int(account.get("growth", 0)) + int(total)
+
+        if coupon is not None:
+            coupon["status"] = "used"
+            coupon["used_order_id"] = order_id
+            account["points_log"].insert(
+                0,
+                {"title": f"订单 #{order_id} 使用优惠券", "delta": 0, "time": _now_text()},
+            )
+
+        now = _now_text()
+        order = {
+            "id": order_id,
+            "order_no": f"TK{datetime.now().strftime('%Y%m%d')}{order_id:04d}",
+            "product_id": product_id,
+            "product_name": product["name"],
+            "quantity": quantity,
+            "unit_price": float(product["price"]),
+            "subtotal": subtotal,
+            "member_discount": round(subtotal - member_price, 2),
+            "coupon_id": int(coupon["id"]) if coupon else None,
+            "coupon_title": coupon["title"] if coupon else None,
+            "coupon_discount": round(coupon_discount, 2),
+            "total": total,
+            "status": "paid",
+            "status_text": "已支付",
+            "created_at": now,
+            "paid_at": now,
+            "points_earned": earned_points,
+        }
+        account["orders"].insert(0, order)
+        account["wallet_log"].insert(
+            0,
+            {"title": f"购买「{product['name']}」", "delta": -total, "balance": account["balance"], "time": now},
+        )
+        if earned_points > 0:
+            account["points_log"].insert(
+                0,
+                {"title": f"订单 #{order_id} 消费返积分", "delta": earned_points, "time": now},
+            )
+        _save_store(store)
+        return {"msg": "下单成功", "order": order, "balance": account["balance"], "points": account["points"]}
+
+
+@router.post("/member/orders/{order_id}/cancel")
+async def member_cancel_order(
+    order_id: int,
+    current_user: TkUserContext = Depends(get_tangkang_current_user),
+):
+    with _lock:
+        store = _load_store()
+        account = _account(store, current_user.id)
+        order = next((o for o in account.get("orders", []) if int(o["id"]) == order_id), None)
+        if order is None:
+            raise HTTPException(status_code=404, detail="订单不存在")
+        if order.get("status") != "paid":
+            raise HTTPException(status_code=400, detail="该订单当前状态不可取消")
+        refund = float(order["total"])
+        account["balance"] = round(float(account.get("balance", 0.0)) + refund, 2)
+        earned = int(order.get("points_earned", 0))
+        account["points"] = max(0, int(account.get("points", 0)) - earned)
+        account["growth"] = max(0, int(account.get("growth", 0)) - int(refund))
+        if order.get("coupon_id"):
+            coupon = next((c for c in account["coupons"] if int(c["id"]) == int(order["coupon_id"])), None)
+            if coupon is not None and coupon.get("status") == "used":
+                coupon["status"] = "unused"
+                coupon["used_order_id"] = None
+        now = _now_text()
+        order["status"] = "cancelled"
+        order["status_text"] = "已取消"
+        order["cancelled_at"] = now
+        account["wallet_log"].insert(
+            0,
+            {"title": f"取消订单 #{order_id} 退款", "delta": refund, "balance": account["balance"], "time": now},
+        )
+        if earned > 0:
+            account["points_log"].insert(
+                0,
+                {"title": f"取消订单 #{order_id} 扣回积分", "delta": -earned, "time": now},
+            )
+        _save_store(store)
+        return {"msg": "订单已取消，款项已退回钱包", "order": order, "balance": account["balance"]}

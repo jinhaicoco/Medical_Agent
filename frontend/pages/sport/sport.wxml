@@ -1,0 +1,131 @@
+<view class="container {{elderMode ? 'elder-mode' : ''}}">
+
+<!-- ============ 今日步数卡片 ============ -->
+<view class="steps-card card">
+  <view class="steps-header">
+    <view class="steps-title-box">
+      <image class="header-icon" src="/images/sport/exercise_white.png" mode="aspectFit" />
+      <text class="steps-title">今日步数</text>
+    </view>
+    <text class="steps-date">{{currentDate}}</text>
+  </view>
+  <view class="steps-main">
+    <text class="steps-number">{{todaySteps || '--'}}</text>
+    <text class="steps-unit">步</text>
+  </view>
+  <view class="steps-progress">
+    <view class="progress-bar-bg">
+      <view class="progress-bar-fill" style="width: {{stepsPercent}}"></view>
+    </view>
+    <text class="progress-text">目标 {{stepGoal}} 步（{{stepsPercent}}%）</text>
+  </view>
+  <!-- 微信运动授权 -->
+  <view class="steps-auth" wx:if="{{!werunAuthorized}}" bindtap="authorizeWeRun">
+    <text>授权微信运动获取步数 →</text>
+  </view>
+</view>
+
+<!-- ============ 近7天步数曲线 ============ -->
+<view class="step-chart card">
+  <view class="chart-title">近7天步数趋势</view>
+  <view class="step-bars">
+    <view class="step-bar-item" wx:for="{{weekSteps}}" wx:key="date">
+      <view class="bar-wrapper">
+        <view class="bar-fill" style="height: {{item.percent}}"></view>
+      </view>
+      <text class="bar-value">{{item.displaySteps}}</text>
+      <text class="bar-date">{{item.dayOfWeek}}</text>
+    </view>
+  </view>
+</view>
+
+<!-- ============ 今日运动汇总（后端 /sport/summary） ============ -->
+<view class="today-summary card" wx:if="{{todaySummary}}">
+  <text class="today-summary-title">今日运动汇总</text>
+  <text class="today-summary-text">{{todaySummary.count}} 次 · {{todaySummary.minutes}} 分钟 · 消耗 {{todaySummary.calories}} 千卡</text>
+</view>
+
+<!-- ============ 手动添加运动 ============ -->
+<view class="add-exercise card">
+  <view class="section-title">
+    <text class="section-title-text">记录运动</text>
+  </view>
+
+  <!-- 运动类型 -->
+  <view class="form-item">
+    <text class="form-label">运动类型</text>
+    <picker range="{{exerciseTypes}}" value="{{formData.typeIndex}}" bindchange="onTypeChange">
+      <view class="picker-value">
+        <text>{{exerciseTypes[formData.typeIndex]}}</text>
+        <text class="picker-arrow">▼</text>
+      </view>
+    </picker>
+  </view>
+
+  <!-- 运动时长 -->
+  <view class="form-item">
+    <text class="form-label">运动时长（分钟）</text>
+    <input class="form-input" type="digit" value="{{formData.duration}}" placeholder="如：30" placeholder-class="ph-style" bindinput="onDurationInput" />
+  </view>
+
+  <!-- 运动强度 -->
+  <view class="form-item">
+    <text class="form-label">运动强度</text>
+    <view class="intensity-group">
+      <view class="intensity-item {{formData.intensity === 'low' ? 'intensity-active' : ''}}" bindtap="selectIntensity" data-value="low">轻度</view>
+      <view class="intensity-item {{formData.intensity === 'medium' ? 'intensity-active' : ''}}" bindtap="selectIntensity" data-value="medium">中等</view>
+      <view class="intensity-item {{formData.intensity === 'high' ? 'intensity-active' : ''}}" bindtap="selectIntensity" data-value="high">剧烈</view>
+    </view>
+  </view>
+
+  <button class="btn-primary" bindtap="saveExercise">保存运动记录</button>
+</view>
+
+<!-- ============ 运动建议 ============ -->
+<view class="exercise-advice card" wx:if="{{exerciseAdvice}}">
+  <view class="advice-header">
+    <image class="advice-icon" src="/images/sport/exercise.png" mode="aspectFit" />
+    <text class="advice-title">运动建议</text>
+  </view>
+  <view class="advice-level advice-{{exerciseAdvice.level}}">
+    <text>{{exerciseAdvice.title}}</text>
+  </view>
+  <text class="advice-suggestion">{{exerciseAdvice.suggestion}}</text>
+  <view class="advice-exercises" wx:if="{{exerciseAdvice.exercises.length > 0}}">
+    <text class="advice-subtitle">推荐运动：</text>
+    <view class="exercise-tag" wx:for="{{exerciseAdvice.exercises}}" wx:key="name">
+      <text>{{item.name}}</text>
+      <text class="tag-detail">{{item.duration}}分钟 · {{item.intensity}}强度</text>
+    </view>
+  </view>
+</view>
+
+<!-- ============ 运动历史 ============ -->
+<view class="history-section" wx:if="{{exerciseHistory.length > 0}}">
+  <view class="section-title">
+    <text class="section-title-text">运动记录</text>
+  </view>
+  <view class="history-item card" wx:for="{{exerciseHistory}}" wx:key="_id">
+    <view class="history-left">
+      <text class="history-type">{{item.type}}</text>
+      <text class="history-detail">{{item.duration}}分钟 · {{item.intensityLabel}}</text>
+      <text class="history-date">{{item.date}} {{item.time}}</text>
+    </view>
+    <view class="history-right">
+      <text class="history-cal">{{item.calories || '--'}} 千卡</text>
+      <view class="history-actions">
+        <text class="history-action" data-id="{{item._id}}" catchtap="editExerciseRecord">编辑</text>
+        <text class="history-action history-action-del" data-id="{{item._id}}" catchtap="deleteExerciseRecord">删除</text>
+      </view>
+    </view>
+  </view>
+</view>
+
+<!-- 空状态 -->
+<view class="empty-state" wx:if="{{exerciseHistory.length === 0}}">
+  <view class="empty-emoji">🏃</view>
+  <text class="empty-text">暂无运动记录</text>
+  <text class="empty-subtext">记录您的每一次运动，保持健康生活</text>
+</view>
+
+</view>

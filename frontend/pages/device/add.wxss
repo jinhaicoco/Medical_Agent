@@ -1,0 +1,105 @@
+@import "../../styles/subpage.wxss";
+
+.device-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 18rpx;
+  padding: 24rpx 20rpx;
+  border-radius: 22rpx;
+  background: #F6F9FE;
+  margin-bottom: 18rpx;
+}
+
+.device-icon {
+  width: 78rpx;
+  height: 78rpx;
+  border-radius: 22rpx;
+  background: #EAF1FF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 38rpx;
+  flex-shrink: 0;
+}
+
+.device-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.device-name-row {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  margin-bottom: 6rpx;
+}
+
+.device-name {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #24324A;
+}
+
+.device-meta {
+  display: block;
+  font-size: 21rpx;
+  color: #8A94A6;
+  line-height: 1.75;
+}
+
+.device-unbind {
+  flex-shrink: 0;
+  padding: 10rpx 20rpx;
+  border-radius: 999rpx;
+  border: 2rpx solid #F0C9CB;
+  color: #E5484D;
+  font-size: 22rpx;
+}
+
+.device-actions {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 4rpx;
+}
+
+.device-rename {
+  padding: 10rpx 20rpx;
+  border-radius: 999rpx;
+  border: 2rpx solid rgba(58, 123, 255, 0.35);
+  color: #3A7BFF;
+  font-size: 22rpx;
+  margin-bottom: 12rpx;
+}
+
+.sn-row {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+}
+
+.sn-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.scan-btn {
+  flex-shrink: 0;
+  height: 76rpx;
+  padding: 0 28rpx;
+  border-radius: 16rpx;
+  background: #EAF1FF;
+  color: #3A7BFF;
+  font-size: 26rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.device-note {
+  font-size: 21rpx;
+  color: #A3ACBB;
+  line-height: 1.8;
+  padding: 6rpx 14rpx 20rpx;
+}

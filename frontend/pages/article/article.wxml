@@ -1,0 +1,75 @@
+<view class="subpage article-page" wx:if="{{article}}">
+
+  <!-- 封面 -->
+  <view class="article-hero">
+    <image class="article-hero-img" src="{{article.image}}" mode="aspectFill" />
+    <view class="article-hero-mask"></view>
+    <view class="article-hero-body">
+      <view class="article-hero-tags">
+        <text class="hero-mini-tag">{{article.tag}}</text>
+        <text class="hero-mini-tag">{{article.readTime}}</text>
+      </view>
+      <text class="article-hero-title">{{article.title}}</text>
+      <text class="article-hero-meta">{{article.updatedAt}} · {{article.readCount}} 次阅读</text>
+    </view>
+  </view>
+
+  <!-- 摘要 -->
+  <view class="article-summary-card">
+    <text class="article-summary-label">摘要</text>
+    <text class="article-summary-text">{{article.summary}}</text>
+  </view>
+
+  <!-- 正文 -->
+  <view class="article-content">
+    <view class="content-section" wx:for="{{article.sections}}" wx:key="heading">
+      <view class="content-heading">
+        <view class="heading-bar"></view>
+        <text>{{item.heading}}</text>
+      </view>
+      <text class="content-paragraph" wx:for="{{item.paragraphs}}" wx:for-item="paragraph" wx:key="*this">{{paragraph}}</text>
+    </view>
+
+    <!-- 要点 -->
+    <view class="tips-card" wx:if="{{article.tips.length > 0}}">
+      <view class="tips-title">📌 记住这几个要点</view>
+      <view class="tips-item" wx:for="{{article.tips}}" wx:key="*this">
+        <view class="tips-dot"></view>
+        <text class="tips-text">{{item}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 操作 -->
+  <view class="article-actions">
+    <button class="fav-btn {{isFavorite ? 'fav-active' : ''}}" bindtap="toggleFavorite">
+      <text class="fav-icon">{{isFavorite ? '★' : '☆'}}</text>
+      <text>{{isFavorite ? '已收藏' : '收藏文章'}}</text>
+    </button>
+    <button class="ai-btn" bindtap="askAI">问糖宝 AI</button>
+  </view>
+
+  <view class="article-share-row">
+    <button class="share-btn" open-type="share">分享给朋友</button>
+    <text class="back-science" bindtap="goScience">返回科普专区 ›</text>
+  </view>
+
+  <!-- 相关阅读 -->
+  <view class="section related-section">
+    <view class="section-title">
+      <view class="section-title-text">相关阅读</view>
+      <text class="section-sub" bindtap="goFav">我的收藏 ›</text>
+    </view>
+    <view class="related-item" wx:for="{{related}}" wx:key="id" data-id="{{item.id}}" bindtap="goArticle">
+      <image class="related-img" src="{{item.image}}" mode="aspectFill" />
+      <view class="related-body">
+        <text class="tag">{{item.tag}}</text>
+        <text class="related-title">{{item.title}}</text>
+        <text class="related-meta">{{item.readTime}} · {{item.readCount}} 次阅读</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="article-disclaimer">本文内容仅用于健康科普，不构成诊断或治疗建议。如有不适，请及时就医。</view>
+
+</view>

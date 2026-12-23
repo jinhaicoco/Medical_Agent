@@ -1,0 +1,933 @@
+page {
+  background-color: #F4F7FC;
+  font-family: 'SourceHanSansSC-Medium', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+}
+
+.container {
+  min-height: 100vh;
+  padding: 0 30rpx;
+  padding-bottom: calc(120rpx + constant(safe-area-inset-bottom));
+  padding-bottom: calc(120rpx + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+}
+
+/* ============ 通用卡片样式 ============ */
+.card {
+  background: #FFFFFF;
+  border-radius: 32rpx;
+  box-shadow: 0 6rpx 20rpx rgba(0, 0, 0, 0.04);
+  margin-bottom: 30rpx;
+  overflow: hidden;
+}
+
+.card-hover {
+  opacity: 0.92;
+  transform: scale(0.985);
+  transition: all 0.15s ease;
+}
+
+/* ============ 顶部欢迎与血糖整合卡片 ============ */
+.welcome-card {
+  background: #FFFFFF;
+  border-radius: 32rpx;
+  padding: 32rpx;
+  box-shadow: 0 6rpx 20rpx rgba(0, 0, 0, 0.04);
+  margin-bottom: 30rpx;
+}
+
+.welcome-section {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.welcome-user-left {
+  display: flex;
+  align-items: center;
+  flex: 1;
+}
+
+.welcome-hover {
+  opacity: 0.8;
+}
+
+/* 放大头像尺寸 */
+.avatar-wrapper {
+  width: 108rpx;
+  height: 108rpx;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.avatar {
+  width: 100%;
+  height: 100%;
+  background-color: #EBF0FA;
+}
+
+.welcome-info {
+  margin-left: 24rpx;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 调整问候字号 */
+.greeting-text {
+  font-size: 36rpx;
+  font-weight: 700;
+  color: #4eb1e3;
+  line-height: 1.3;
+}
+
+.welcome-name {
+  font-size: 28rpx;
+  color: #333333;
+  margin-top: 8rpx;
+  font-weight: 500;
+}
+
+.welcome-date {
+  font-size: 24rpx;
+  color: #999999;
+  margin-top: 6rpx;
+}
+
+/* 右侧按钮及提示 */
+.welcome-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex-shrink: 0;
+}
+
+.record-btn {
+  background: linear-gradient(135deg, #8d9bf7 0%, #7685f4 100%);
+  color: #FFFFFF;
+  font-size: 28rpx;
+  font-weight: 600;
+  padding: 16rpx 32rpx;
+  border-radius: 36rpx;
+  box-shadow: 0 6rpx 16rpx rgba(108, 124, 246, 0.25);
+}
+
+.btn-hover {
+  opacity: 0.85;
+  transform: scale(0.96);
+}
+
+.status-unrecorded {
+  margin-top: 12rpx;
+}
+
+.status-empty-tip {
+  font-size: 24rpx;
+  color: #E6A23C;
+  font-weight: 500;
+}
+
+/* ============ 已记录血糖数据展示样式 ============ */
+.blood-status-container {
+  border-top: 1rpx solid #F0F4FA;
+  padding-top: 24rpx;
+  margin-top: 24rpx;
+}
+
+.status-recorded {
+  display: flex;
+  align-items: baseline;
+  font-size: 28rpx;
+}
+
+.status-label { color: #666666; }
+.status-val { font-size: 38rpx; font-weight: 700; margin: 0 8rpx; }
+.status-val.normal { color: #52C41A; }
+.status-val.high { color: #FF4D4F; }
+.status-val.low { color: #FA8C16; }
+.status-unit { font-size: 24rpx; color: #888888; margin-right: 16rpx; }
+.status-tag { font-size: 22rpx; padding: 4rpx 12rpx; border-radius: 12rpx; }
+.tag-normal { background: #F6FFED; color: #52C41A; }
+.tag-high { background: #FFF1F0; color: #FF4D4F; }
+.tag-low { background: #FFF7E6; color: #FA8C16; }
+.status-time { font-size: 24rpx; color: #999999; margin-left: auto; }
+
+/* ============ 健康科普：卡片式轮播（图一风格） ============ */
+.science-section {
+  position: relative;
+  z-index: 1;
+  margin: 8rpx 0 24rpx;
+}
+
+/* 区块标题行：左标题 + 右「查看全部」 */
+.science-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 6rpx 8rpx 16rpx;
+}
+
+.science-head-title {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #222222;
+  letter-spacing: 0;
+}
+
+.science-more {
+  display: flex;
+  align-items: center;
+}
+
+.science-more-text {
+  font-size: 24rpx;
+  color: #23B7A5;
+}
+
+.science-more-arrow {
+  margin-left: 2rpx;
+  font-size: 28rpx;
+  line-height: 1;
+  color: #23B7A5;
+}
+
+.science-swiper {
+  width: 100%;
+  border-radius: 36rpx;
+  overflow: hidden;
+  box-shadow: 0 10rpx 24rpx rgba(35, 70, 120, 0.10);
+}
+
+/* 卡片：浅色圆角卡 + 海报插图（四周留出浅色卡边） */
+.science-card {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 12rpx;
+  box-sizing: border-box;
+  border-radius: 36rpx;
+  overflow: hidden;
+  background: #EAF5F1;
+}
+
+.science-banner-0 { background: #E7F3EA; }
+.science-banner-1 { background: #F6EBDD; }
+.science-banner-2 { background: #E6F1FB; }
+.science-banner-3 { background: #E4F4EF; }
+.science-banner-4 { background: #F7EFE1; }
+
+.science-card-hover {
+  transform: scale(0.985);
+  opacity: 0.96;
+}
+
+.science-banner-image {
+  width: 100%;
+  height: 100%;
+  display: block;
+  border-radius: 28rpx;
+}
+
+/* 底部渐隐，保证左下角文字可读 */
+.science-card-scrim {
+  position: absolute;
+  left: 12rpx;
+  right: 12rpx;
+  bottom: 12rpx;
+  height: 210rpx;
+  border-radius: 0 0 28rpx 28rpx;
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0) 0%,
+    rgba(0, 0, 0, 0.18) 35%,
+    rgba(0, 0, 0, 0.66) 100%
+  );
+  pointer-events: none;
+}
+
+/* 卡片内左下角文字 */
+.science-card-foot {
+  position: absolute;
+  left: 42rpx;
+  bottom: 38rpx;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.science-card-tag {
+  font-size: 20rpx;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.82);
+  letter-spacing: 1rpx;
+}
+
+.science-card-title {
+  margin-top: 6rpx;
+  font-size: 32rpx;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #FFFFFF;
+  text-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.32);
+}
+
+/* 卡片内右下角箭头 */
+.science-card-arrow {
+  position: absolute;
+  right: 40rpx;
+  bottom: 40rpx;
+  z-index: 2;
+  width: 46rpx;
+  height: 46rpx;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.24);
+  font-size: 30rpx;
+  line-height: 44rpx;
+  text-align: center;
+  color: #FFFFFF;
+}
+
+/* 方形页码点，位于卡片下方 */
+.science-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 14rpx;
+}
+
+.science-dot {
+  width: 12rpx;
+  height: 12rpx;
+  margin: 0 5rpx;
+  border-radius: 4rpx;
+  background: #D3DCE8;
+  transition: background 0.2s ease;
+}
+
+.science-dot.active {
+  background: #1F2A37;
+}
+
+/* 内容面板（圆角卡片上移压住蓝色主视觉，露出两个蓝色小角） */
+.content-sheet {
+  position: relative;
+  z-index: 2;
+  margin: -40rpx -30rpx 0;
+  padding: 28rpx 30rpx 20rpx;
+  background: #F4F7FC;
+  border-radius: 40rpx 40rpx 0 0;
+  box-shadow: 0 -6rpx 20rpx rgba(15, 45, 85, 0.08);
+}
+
+/* ============ 血糖状态面板 ============ */
+.glucose-panel {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  height: 345rpx;
+  padding: 34rpx 36rpx;
+  margin: 16rpx 0 24rpx;
+  border-radius: 32rpx;
+  box-sizing: border-box;
+  background: transparent;
+}
+
+/* 羽化底色层：圆角渐变块 + 模糊，让卡片边界向外柔和过渡 */
+.glucose-panel::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 0;
+  border-radius: 32rpx;
+  background:
+    radial-gradient(circle at 18% 12%, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0) 46%),
+    linear-gradient(105deg, #57BDE5 0%, #79DADE 50%, #AFEDDE 100%);
+  filter: blur(4rpx);
+  box-shadow: 0 8rpx 22rpx rgba(87, 189, 229, 0.16);
+  pointer-events: none;
+}
+
+.glucose-info {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  padding-right: 16rpx;
+}
+
+.glucose-status-row {
+  display: flex;
+  align-items: center;
+}
+
+.glucose-dot {
+  width: 14rpx;
+  height: 14rpx;
+  border-radius: 50%;
+  margin-right: 12rpx;
+  flex-shrink: 0;
+}
+
+.glucose-dot-normal {
+  background: #8BF0A8;
+  box-shadow: 0 0 0 6rpx rgba(139, 240, 168, 0.16);
+}
+
+.glucose-dot-high {
+  background: #FF9A8B;
+  box-shadow: 0 0 0 6rpx rgba(255, 154, 139, 0.16);
+}
+
+.glucose-dot-low {
+  background: #FFC46B;
+  box-shadow: 0 0 0 6rpx rgba(255, 196, 107, 0.16);
+}
+
+.glucose-dot-empty {
+  background: rgba(255, 255, 255, 0.8);
+  box-shadow: 0 0 0 6rpx rgba(255, 255, 255, 0.12);
+}
+
+.glucose-status-text {
+  font-size: 26rpx;
+  font-weight: 500;
+  color: #176765;
+  letter-spacing: 1rpx;
+}
+
+.glucose-value-row {
+  display: flex;
+  align-items: baseline;
+  margin: auto 0;
+}
+
+.glucose-value {
+  font-size: 100rpx;
+  line-height: 1;
+  font-weight: 700;
+  color: #FFFFFF;
+  letter-spacing: -2rpx;
+}
+
+.glucose-unit {
+  margin-left: 12rpx;
+  font-size: 24rpx;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+/* 曲线区：占卡片宽度的一半，撑满卡片内高度 */
+.glucose-chart-area {
+  position: relative;
+  z-index: 1;
+  width: 50%;
+  flex-shrink: 0;
+  display: flex;
+  align-items: stretch;
+}
+
+.glucose-chart {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.glucose-chart-footer {
+  position: absolute;
+  right: 2rpx;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+}
+
+.glucose-range {
+  font-size: 22rpx;
+  color: rgba(23, 103, 101, 0.8);
+}
+
+.glucose-trend {
+  margin-left: 8rpx;
+  font-size: 22rpx;
+  color: rgba(23, 103, 101, 0.7);
+}
+
+/* ============ 顶部 AI 主视觉（全屏铺满） ============ */
+.ai-hero {
+  position: relative;
+  margin: 0 -30rpx;
+  padding-left: 30rpx;
+  padding-right: 30rpx;
+  padding-bottom: 64rpx;
+  border-radius: 0;
+  overflow: hidden;
+  background: #4BA6E8;
+}
+
+.ai-hero-hover {
+  opacity: 0.98;
+}
+
+.ai-hero-bg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* 提高文字可读性的蓝色渐层 */
+.ai-hero-mask {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(12, 66, 120, 0.10) 0%,
+    rgba(10, 52, 100, 0.34) 100%
+  );
+}
+
+.ai-hero-body {
+  position: relative;
+  z-index: 2;
+  margin-top: 32rpx;
+}
+
+.ai-hero-row {
+  display: flex;
+  align-items: center;
+}
+
+.ai-avatar {
+  width: 92rpx;
+  height: 92rpx;
+  border-radius: 50%;
+  background: #FFFFFF;
+  box-shadow: 0 6rpx 16rpx rgba(8, 45, 88, 0.18);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ai-avatar-img {
+  width: 52rpx;
+  height: 52rpx;
+}
+
+.ai-hero-text {
+  margin-left: 22rpx;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.ai-hero-title {
+  font-size: 40rpx;
+  font-weight: 700;
+  color: #FFFFFF;
+  line-height: 1.25;
+  letter-spacing: 1rpx;
+}
+
+/* 搜索条（对应图二的 Search anything…） */
+.ai-search {
+  margin-top: 26rpx;
+  height: 84rpx;
+  padding: 0 30rpx;
+  background: #FFFFFF;
+  border-radius: 42rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 8rpx 20rpx rgba(9, 46, 88, 0.16);
+}
+
+.ai-search-ph {
+  font-size: 27rpx;
+  color: #95A1B0;
+}
+
+.ai-search-icon {
+  position: relative;
+  width: 26rpx;
+  height: 26rpx;
+  border: 3rpx solid #8E9AA8;
+  border-radius: 50%;
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+
+.ai-search-icon::after {
+  content: '';
+  position: absolute;
+  right: -8rpx;
+  bottom: -6rpx;
+  width: 3rpx;
+  height: 12rpx;
+  background: #8E9AA8;
+  border-radius: 2rpx;
+  transform: rotate(-45deg);
+}
+
+/* 快捷提问 */
+.ai-hero-tags {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 10rpx;
+}
+
+.ai-tag-ghost {
+  margin: 14rpx 14rpx 0 0;
+  padding: 10rpx 24rpx;
+  border-radius: 999rpx;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1rpx solid rgba(255, 255, 255, 0.32);
+  font-size: 24rpx;
+  line-height: 1.3;
+  color: #FFFFFF;
+}
+
+.ai-tag-ghost:active {
+  background: rgba(255, 255, 255, 0.32);
+}
+
+/* 老年模式 */
+.container.elder-mode .ai-hero-title { font-size: 44rpx; }
+.container.elder-mode .ai-tag-ghost { font-size: 28rpx; padding: 12rpx 28rpx; }
+
+/* ============ 区块标题（应用中心等） ============ */
+.section-title {
+  display: flex;
+  align-items: center;
+  margin: 32rpx 8rpx 20rpx 8rpx;
+}
+
+.section-title-text {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #222222;
+}
+
+/* 应用中心区域 */
+.app-section {
+  width: 100%;
+  margin-bottom: 24rpx;
+  box-sizing: border-box;
+}
+
+/* ============ 应用中心：三列圆形图标宫格（图一风格） ============ */
+.app-grid {
+  display: flex;
+  flex-wrap: wrap;
+  width: 100%;
+}
+
+.app-item {
+  width: 33.3333%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 14rpx 4rpx 20rpx;
+  box-sizing: border-box;
+}
+
+.app-item-hover {
+  opacity: 0.7;
+}
+
+/* 图标底：圆角矩形（180×150rpx），内部上图标下标题，带柔和投影与高光 */
+.app-icon-wrap {
+  position: relative;
+  width: 180rpx;
+  height: 150rpx;
+  border-radius: 38rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 16rpx 8rpx 14rpx;
+  box-sizing: border-box;
+  box-shadow: 0 8rpx 20rpx rgba(0, 0, 0, 0.06),
+              inset 0 2rpx 3rpx rgba(255, 255, 255, 0.85);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.app-item-hover .app-icon-wrap {
+  transform: scale(0.94);
+}
+
+.app-icon {
+  width: 72rpx;
+  height: 72rpx;
+  flex-shrink: 0;
+  margin: auto 0;
+}
+
+/* 「用药提醒」图标：插画尺寸（108rpx，144 缩小 1/4），绝对定位，标题仍对齐 */
+.app-icon-medicine-lg {
+  position: absolute;
+  left: 50%;
+  bottom: 44rpx;
+  width: 108rpx;
+  height: 108rpx;
+  margin: 0;
+  transform: translateX(-50%);
+}
+
+.app-icon-medicine-lg ~ .app-name {
+  margin-top: auto;
+  margin-bottom: 0;
+}
+
+/* 「老年关怀」图标：插画尺寸（108rpx，144 缩小 1/4），绝对定位，标题仍对齐 */
+.app-icon-elder-lg {
+  position: absolute;
+  left: 50%;
+  bottom: 44rpx;
+  width: 108rpx;
+  height: 108rpx;
+  margin: 0;
+  transform: translateX(-50%);
+}
+
+.app-icon-elder-lg ~ .app-name {
+  margin-top: auto;
+  margin-bottom: 0;
+}
+
+/* 「运动记录」图标：与「饮食分析」同尺寸（108rpx），绝对定位，标题仍与其他格对齐 */
+.app-icon-sport-lg {
+  position: absolute;
+  left: 50%;
+  bottom: 44rpx;
+  width: 108rpx;
+  height: 108rpx;
+  margin: 0;
+  transform: translateX(-50%);
+}
+
+.app-icon-sport-lg ~ .app-name {
+  margin-top: auto;
+  margin-bottom: 0;
+}
+
+/* 「饮食分析」图标（108rpx，144 缩小 1/4）：绝对定位，标题仍与其他格对齐 */
+.app-icon-diet-lg {
+  position: absolute;
+  left: 50%;
+  bottom: 44rpx;
+  width: 108rpx;
+  height: 108rpx;
+  margin: 0;
+  transform: translateX(-50%);
+}
+
+/* 「糖康科普」图标：插画尺寸（108rpx），绝对定位，标题仍对齐 */
+.app-icon-science-lg {
+  position: absolute;
+  left: 50%;
+  bottom: 44rpx;
+  width: 108rpx;
+  height: 108rpx;
+  margin: 0;
+  transform: translateX(-50%);
+}
+
+.app-icon-science-lg ~ .app-name {
+  margin-top: auto;
+  margin-bottom: 0;
+}
+
+/* 「健康报告」图标：插画尺寸（108rpx，144 缩小 1/4），绝对定位，标题仍对齐 */
+.app-icon-report-lg {
+  position: absolute;
+  left: 50%;
+  bottom: 44rpx;
+  width: 108rpx;
+  height: 108rpx;
+  margin: 0;
+  transform: translateX(-50%);
+}
+
+.app-icon-report-lg ~ .app-name {
+  margin-top: auto;
+  margin-bottom: 0;
+}
+
+.app-icon-diet-lg ~ .app-name {
+  margin-top: auto;
+  margin-bottom: 0;
+}
+
+/* 标题放在图标底座内部下方 */
+.app-name {
+  font-size: 24rpx;
+  font-weight: 400;
+  color: #222222;
+  line-height: 1.1;
+}
+
+/* 各模块图标底色：透明底座（仅保留图标与标题） */
+.app-icon-blue,
+.app-icon-mint,
+.app-icon-cyan,
+.app-icon-lilac,
+.app-icon-cream,
+.app-icon-pink {
+  background: transparent;
+  box-shadow: none;
+}
+
+/* ============ 老人/大字模式适配 ============ */
+.container.elder-mode .welcome-greeting { font-size: 40rpx; }
+.container.elder-mode .welcome-name { font-size: 32rpx; }
+.container.elder-mode .status-value { font-size: 60rpx; }
+.container.elder-mode .status-label { font-size: 30rpx; }
+.container.elder-mode .status-text { font-size: 34rpx; }
+.container.elder-mode .section-title-text { font-size: 38rpx; }
+.container.elder-mode .app-name { font-size: 30rpx; font-weight: 400; }
+.container.elder-mode .app-icon { width: 84rpx; height: 84rpx; }
+/* 专属修复：糖康科普专区卡片及图标布局 */
+.feature-card {
+  width: 100% !important;
+  background: #FFFFFF !important;
+  border-radius: 32rpx !important;
+  padding: 28rpx 32rpx !important;
+  margin-bottom: 24rpx !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  box-shadow: 0 6rpx 20rpx rgba(0, 0, 0, 0.02) !important;
+  box-sizing: border-box !important;
+}
+
+.feature-left {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  flex: 1 !important;
+}
+
+/* 限制左侧圆形底座大小 */
+.feature-icon-bg {
+  width: 96rpx !important;
+  height: 96rpx !important;
+  min-width: 96rpx !important;
+  border-radius: 50% !important;
+  background-color: #E6FFFA !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0 !important;
+}
+
+/* 限制内部图标大小，解决撑满全屏的问题 */
+.feature-icon-bg image,
+.feature-icon {
+  width: 56rpx !important;
+  height: 56rpx !important;
+  max-width: 56rpx !important;
+  max-height: 56rpx !important;
+  display: block !important;
+}
+
+.feature-info {
+  margin-left: 20rpx !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+}
+
+.feature-title {
+  font-size: 30rpx !important;
+  font-weight: 700 !important;
+  color: #222222 !important;
+  line-height: 1.4 !important;
+}
+
+.feature-desc {
+  font-size: 22rpx !important;
+  color: #8E8E93 !important;
+  margin-top: 6rpx !important;
+  line-height: 1.3 !important;
+}
+
+.feature-arrow {
+  font-size: 32rpx !important;
+  color: #C7C7CC !important;
+  margin-left: 10rpx !important;
+}
+
+/* 知识中心：两张横向卡片纵向排列，间距与区块内其它卡片统一 */
+.knowledge-section {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* 血糖记录卡片左侧的蓝色圆角图标底座 */
+.feature-icon-blood {
+  background: linear-gradient(135deg, #EAF4FF 0%, #D9E9FF 100%) !important;
+  border-radius: 28rpx !important;
+}
+
+
+
+
+/* 血糖卡片今日摘要 */
+.glucose-summary {
+  display: block;
+  margin-top: 8rpx;
+  font-size: 22rpx;
+  color: #7A8BA8;
+}
+
+/* 今日贴士卡片 */
+.tip-card {
+  margin: 24rpx 32rpx 0;
+  padding: 24rpx 28rpx;
+  border-radius: 24rpx;
+  background: #FFFFFF;
+  box-shadow: 0 8rpx 24rpx rgba(47, 123, 196, 0.08);
+}
+
+.tip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10rpx;
+}
+
+.tip-label {
+  font-size: 26rpx;
+  font-weight: 700;
+  color: #2F7BC4;
+}
+
+.tip-cat {
+  font-size: 20rpx;
+  color: #3A7BFF;
+  background: #EAF4FF;
+  padding: 4rpx 14rpx;
+  border-radius: 999rpx;
+}
+
+.tip-content {
+  font-size: 26rpx;
+  line-height: 1.6;
+  color: #2F3A4A;
+}

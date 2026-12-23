@@ -1,0 +1,88 @@
+<view class="subpage">
+
+  <!-- 未登录 -->
+  <view class="section" wx:if="{{!isLoggedIn}}">
+    <view class="empty">
+      <view class="empty-icon">👤</view>
+      <view class="empty-title">登录后完善个人资料</view>
+      <view class="empty-desc">设置头像和昵称，让健康报告和亲友关怀更有温度。</view>
+      <button class="btn-main empty-btn" bindtap="goLogin">去登录</button>
+    </view>
+  </view>
+
+  <!-- 已登录 -->
+  <block wx:else>
+    <view class="hero profile-hero">
+      <button class="avatar-btn" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar">
+        <image class="profile-avatar" wx:if="{{avatarUrl}}" src="{{avatarUrl}}" mode="aspectFill" />
+        <view class="profile-avatar profile-avatar-empty" wx:else>👤</view>
+        <view class="avatar-camera">📷</view>
+      </button>
+      <view class="profile-hero-info">
+        <text class="profile-hero-name">{{nickName || '糖友'}}</text>
+        <text class="profile-hero-desc">点击头像可以更换照片</text>
+      </view>
+    </view>
+
+    <view class="section">
+      <view class="section-title">
+        <view class="section-title-text">基础信息</view>
+      </view>
+
+      <view class="form-item">
+        <text class="form-label">昵称<text class="required">*</text></text>
+        <input
+          class="form-input"
+          type="nickname"
+          value="{{nickName}}"
+          placeholder="请输入昵称"
+          placeholder-class="placeholder"
+          maxlength="20"
+          bindinput="onNicknameInput"
+        />
+      </view>
+
+      <view class="form-item">
+        <text class="form-label">性别</text>
+        <picker mode="selector" range="{{genders}}" value="{{genderIndex}}" bindchange="onGenderChange">
+          <view class="form-picker">
+            <text>{{genders[genderIndex]}}</text>
+            <text class="chevron">›</text>
+          </view>
+        </picker>
+      </view>
+
+      <view class="form-item">
+        <text class="form-label">年龄</text>
+        <input
+          class="form-input"
+          type="number"
+          value="{{age}}"
+          placeholder="请输入年龄"
+          placeholder-class="placeholder"
+          maxlength="3"
+          bindinput="onAgeInput"
+        />
+      </view>
+
+      <view class="form-item">
+        <text class="form-label">绑定手机号</text>
+        <view class="form-picker" bindtap="changePhone">
+          <text>{{phone || '未绑定'}}</text>
+          <text class="change-text">更换 ›</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="section profile-tip-card">
+      <view class="profile-tip-icon">💡</view>
+      <view class="profile-tip-text">
+        <text class="profile-tip-title">资料会用于健康报告</text>
+        <text class="profile-tip-desc">年龄和性别会影响部分健康指标的解释，建议如实填写。昵称和头像会展示在家庭关怀中。</text>
+      </view>
+    </view>
+
+    <button class="btn-main" bindtap="saveProfile">保存资料</button>
+  </block>
+
+</view>

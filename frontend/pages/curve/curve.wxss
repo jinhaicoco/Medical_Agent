@@ -1,0 +1,651 @@
+/**
+ * 糖康智护 - 血糖曲线页样式
+ */
+
+.container {
+  min-height: 100vh;
+  padding: 24rpx;
+  background-color: #F5F5F5;
+  padding-bottom: calc(120rpx + constant(safe-area-inset-bottom));
+  padding-bottom: calc(120rpx + env(safe-area-inset-bottom));
+}
+
+/* ============ 周期切换标签 ============ */
+.period-tabs {
+  display: flex;
+  background: #FFFFFF;
+  border-radius: 20rpx;
+  padding: 8rpx;
+  margin-bottom: 24rpx;
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.04);
+}
+
+.tab-item {
+  flex: 1;
+  height: 72rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28rpx;
+  color: #666666;
+  border-radius: 16rpx;
+  transition: all 0.3s;
+}
+
+.tab-active {
+  background: linear-gradient(135deg, #3A7BFF, #4A90E2);
+  color: #FFFFFF;
+  font-weight: 600;
+  box-shadow: 0 4rpx 12rpx rgba(58, 123, 255, 0.3);
+}
+
+/* ============ 图表区域 ============ */
+.chart-section {
+  background: #FFFFFF;
+  border-radius: 24rpx;
+  padding: 28rpx;
+  margin-bottom: 24rpx;
+}
+
+.chart-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20rpx;
+}
+
+.chart-title {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: #333333;
+}
+
+.chart-subtitle {
+  font-size: 24rpx;
+  color: #999999;
+}
+
+.chart-wrapper {
+  width: 100%;
+  height: 400rpx;
+  background: #FAFBFC;
+  border-radius: 16rpx;
+  overflow: hidden;
+}
+
+.chart-canvas {
+  width: 100%;
+  height: 100%;
+}
+
+/* 图例 */
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24rpx;
+  margin-top: 20rpx;
+  padding-top: 16rpx;
+  border-top: 1rpx solid #F0F0F0;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  font-size: 22rpx;
+  color: #999999;
+}
+
+.legend-line {
+  width: 32rpx;
+  height: 4rpx;
+  margin-right: 8rpx;
+  border-radius: 2rpx;
+}
+
+.legend-normal {
+  background: #52C41A;
+}
+
+.legend-data {
+  background: #3A7BFF;
+}
+
+.legend-dot {
+  width: 12rpx;
+  height: 12rpx;
+  border-radius: 50%;
+  margin-right: 8rpx;
+}
+
+.legend-high-dot {
+  background: #FF4D4F;
+}
+
+.legend-low-dot {
+  background: #FAAD14;
+}
+
+/* ============ 统计卡片 ============ */
+.stats-section {
+  margin-bottom: 24rpx;
+}
+
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 4rpx 4rpx 16rpx;
+}
+
+.section-head-title {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: #333333;
+}
+
+.section-head-sub {
+  font-size: 24rpx;
+  color: #999999;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16rpx;
+}
+
+.stat-card {
+  background: #FFFFFF;
+  border-radius: 20rpx;
+  padding: 24rpx;
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.04);
+}
+
+.stat-label {
+  display: block;
+  font-size: 24rpx;
+  color: #999999;
+  margin-bottom: 12rpx;
+}
+
+.stat-value-row {
+  display: flex;
+  align-items: baseline;
+}
+
+.stat-value {
+  font-size: 44rpx;
+  font-weight: 700;
+  color: #333333;
+  line-height: 1;
+}
+
+.stat-unit {
+  font-size: 22rpx;
+  color: #999999;
+  margin-left: 6rpx;
+}
+
+/* ============ 日历视图 ============ */
+.calendar-section {
+  background: #FFFFFF;
+  border-radius: 24rpx;
+  padding: 28rpx;
+  margin-bottom: 24rpx;
+}
+
+.calendar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24rpx;
+}
+
+.calendar-month {
+  font-size: 34rpx;
+  font-weight: 700;
+  color: #333333;
+}
+
+.calendar-month-btn {
+  width: 64rpx;
+  height: 64rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #F5F5F5;
+  font-size: 24rpx;
+  color: #666666;
+}
+
+.calendar-month-btn:active {
+  background: #E0E0E0;
+}
+
+/* 星期标题 */
+.calendar-weekdays {
+  display: flex;
+  margin-bottom: 12rpx;
+}
+
+.weekday {
+  flex: 1;
+  text-align: center;
+  font-size: 24rpx;
+  color: #999999;
+  padding: 10rpx 0;
+}
+
+/* 日历格子 */
+.calendar-grid {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.calendar-day {
+  width: calc(100% / 7);
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16rpx;
+  position: relative;
+}
+
+.day-other-month {
+  opacity: 0.3;
+}
+
+.day-has-record {
+  background: rgba(58, 123, 255, 0.05);
+}
+
+.day-today {
+  background: #E8EEFF;
+  border: 2rpx solid #3A7BFF;
+}
+
+.day-number {
+  font-size: 28rpx;
+  color: #333333;
+}
+
+.day-other-month .day-number {
+  color: #CCCCCC;
+}
+
+/* 蓝点标记 */
+.day-dot {
+  position: absolute;
+  bottom: 8rpx;
+  display: flex;
+  justify-content: center;
+}
+
+.dot-blue {
+  width: 10rpx;
+  height: 10rpx;
+  border-radius: 50%;
+  background: #3A7BFF;
+}
+
+.day-value {
+  font-size: 18rpx;
+  color: #3A7BFF;
+  font-weight: 600;
+}
+
+/* ============ 日期详情 ============ */
+.day-detail {
+  background: #FFFFFF;
+  border-radius: 24rpx;
+  padding: 28rpx;
+  margin-bottom: 24rpx;
+}
+
+.detail-title {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #333333;
+  margin-bottom: 20rpx;
+  padding-bottom: 16rpx;
+  border-bottom: 2rpx solid #F0F0F0;
+}
+
+.detail-item {
+  margin-bottom: 12rpx;
+}
+
+.detail-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16rpx;
+  background: #F8FAFF;
+  border-radius: 12rpx;
+}
+
+.detail-period {
+  font-size: 26rpx;
+  color: #666666;
+  flex: 1;
+}
+
+.detail-value {
+  font-size: 32rpx;
+  font-weight: 600;
+  flex: 1.5;
+  text-align: center;
+}
+
+.detail-value.low { color: #FAAD14; }
+.detail-value.normal { color: #52C41A; }
+.detail-value.high { color: #FF7A45; }
+.detail-value.danger { color: #FF4D4F; }
+
+.detail-time {
+  font-size: 24rpx;
+  color: #999999;
+  flex: 1;
+  text-align: right;
+}
+
+.detail-tag {
+  padding: 4rpx 14rpx;
+  border-radius: 12rpx;
+  font-size: 20rpx;
+  margin-left: 12rpx;
+  flex-shrink: 0;
+}
+
+.tag-low { background: #FFF7E6; color: #D48806; }
+.tag-normal { background: #F6FFED; color: #389E0D; }
+.tag-high { background: #FFF2E8; color: #D4380D; }
+.tag-danger { background: #FFF1F0; color: #CF1322; }
+
+/* ============ 控糖小结 ============ */
+.insight-card {
+  display: flex;
+  align-items: flex-start;
+  padding: 26rpx 28rpx;
+  border-radius: 24rpx;
+  margin-bottom: 24rpx;
+  border: 1rpx solid transparent;
+}
+
+.insight-good {
+  background: linear-gradient(135deg, #F6FFED, #EAF7DF);
+  border-color: #D9F7BE;
+}
+
+.insight-warning {
+  background: linear-gradient(135deg, #FFFBE6, #FFF4D6);
+  border-color: #FFE58F;
+}
+
+.insight-danger {
+  background: linear-gradient(135deg, #FFF1F0, #FFE3E1);
+  border-color: #FFCCC7;
+}
+
+.insight-empty {
+  background: linear-gradient(135deg, #F7F9FC, #EEF2F8);
+  border-color: #E6EBF2;
+}
+
+.insight-icon {
+  font-size: 42rpx;
+  line-height: 1;
+  margin-right: 20rpx;
+  flex-shrink: 0;
+}
+
+.insight-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.insight-title {
+  font-size: 28rpx;
+  font-weight: 700;
+  color: #333333;
+  margin-bottom: 10rpx;
+}
+
+.insight-desc {
+  font-size: 24rpx;
+  color: #666666;
+  line-height: 1.6;
+}
+
+/* ============ 数据分析卡片（时段分析 / 血糖分布 / 最近记录） ============ */
+.data-card {
+  background: #FFFFFF;
+  border-radius: 24rpx;
+  padding: 28rpx;
+  margin-bottom: 24rpx;
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.04);
+}
+
+.analysis-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 20rpx;
+}
+
+.analysis-title {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: #333333;
+}
+
+.analysis-sub {
+  font-size: 22rpx;
+  color: #999999;
+}
+
+/* 时段分析 */
+.period-row {
+  padding: 14rpx 0;
+  border-bottom: 1rpx solid #F5F5F5;
+}
+
+.period-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.period-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10rpx;
+}
+
+.period-name {
+  font-size: 26rpx;
+  color: #333333;
+  font-weight: 500;
+}
+
+.period-count {
+  font-size: 22rpx;
+  color: #999999;
+}
+
+.period-bar-row {
+  display: flex;
+  align-items: center;
+}
+
+.period-bar-bg {
+  flex: 1;
+  height: 14rpx;
+  background: #F0F2F5;
+  border-radius: 7rpx;
+  overflow: hidden;
+}
+
+.period-bar {
+  height: 100%;
+  border-radius: 7rpx;
+  transition: width 0.3s;
+}
+
+.period-bar-low { background: #FAAD14; }
+.period-bar-normal { background: #52C41A; }
+.period-bar-high { background: #FF7A45; }
+.period-bar-danger { background: #FF4D4F; }
+.period-bar-empty { background: #E5E5E5; }
+
+.period-value {
+  width: 96rpx;
+  text-align: right;
+  font-size: 28rpx;
+  font-weight: 700;
+  color: #333333;
+  margin-left: 16rpx;
+}
+
+.period-value-low { color: #D48806; }
+.period-value-normal { color: #389E0D; }
+.period-value-high { color: #D4380D; }
+.period-value-danger { color: #CF1322; }
+.period-value-empty { color: #BBBBBB; }
+
+/* 血糖分布 */
+.dist-bar {
+  display: flex;
+  width: 100%;
+  height: 24rpx;
+  border-radius: 12rpx;
+  overflow: hidden;
+  background: #F0F2F5;
+}
+
+.dist-seg {
+  height: 100%;
+}
+
+.dist-seg-low { background: #FAAD14; }
+.dist-seg-normal { background: #52C41A; }
+.dist-seg-high { background: #FF7A45; }
+.dist-seg-danger { background: #FF4D4F; }
+
+.dist-empty {
+  font-size: 24rpx;
+  color: #999999;
+  text-align: center;
+  padding: 20rpx 0;
+  background: #FAFBFC;
+  border-radius: 12rpx;
+}
+
+.dist-legend {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 20rpx;
+}
+
+.dist-item {
+  display: flex;
+  align-items: center;
+  width: 50%;
+  padding: 8rpx 0;
+}
+
+.dist-dot {
+  width: 14rpx;
+  height: 14rpx;
+  border-radius: 50%;
+  margin-right: 10rpx;
+}
+
+.dist-dot-low { background: #FAAD14; }
+.dist-dot-normal { background: #52C41A; }
+.dist-dot-high { background: #FF7A45; }
+.dist-dot-danger { background: #FF4D4F; }
+
+.dist-label {
+  font-size: 24rpx;
+  color: #666666;
+  flex: 1;
+}
+
+.dist-count {
+  font-size: 26rpx;
+  font-weight: 700;
+  color: #333333;
+  margin-right: 20rpx;
+}
+
+/* 最近记录 */
+.recent-add {
+  font-size: 24rpx;
+  color: #3A7BFF;
+  background: #EAF1FF;
+  padding: 8rpx 20rpx;
+  border-radius: 999rpx;
+}
+
+.recent-add:active {
+  background: #D8E5FF;
+}
+
+.recent-item {
+  display: flex;
+  align-items: center;
+  padding: 18rpx 0;
+  border-bottom: 1rpx solid #F5F5F5;
+}
+
+.recent-item:last-child {
+  border-bottom: none;
+}
+
+.recent-value {
+  width: 110rpx;
+  font-size: 38rpx;
+  font-weight: 700;
+  color: #333333;
+}
+
+.recent-value-low { color: #D48806; }
+.recent-value-normal { color: #389E0D; }
+.recent-value-high { color: #D4380D; }
+.recent-value-danger { color: #CF1322; }
+
+.recent-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.recent-meta {
+  font-size: 24rpx;
+  color: #333333;
+}
+
+.recent-period {
+  font-size: 22rpx;
+  color: #999999;
+  margin-top: 4rpx;
+}
+
+.recent-tag {
+  padding: 4rpx 14rpx;
+  border-radius: 12rpx;
+  font-size: 20rpx;
+  flex-shrink: 0;
+}
+
+.recent-empty {
+  font-size: 24rpx;
+  color: #999999;
+  text-align: center;
+  padding: 30rpx 0 10rpx;
+}

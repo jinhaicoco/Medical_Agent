@@ -1,0 +1,282 @@
+<!--
+  糖康智护 - AI智能问答页面（糖宝AI）
+  功能：聊天界面、消息发送、历史记录
+  适老化：大字体、大按钮、大输入框、高对比度
+-->
+<view class="container {{elderMode ? 'elder-mode' : ''}}">
+
+  <!-- ============ 顶部工具栏 ============ -->
+  <view class="chat-toolbar">
+    <view class="toolbar-btn" bindtap="onNewChat">
+      <text class="toolbar-icon">＋</text>
+      <text>新对话</text>
+    </view>
+    <view class="toolbar-status">
+      <view class="status-dot {{mode === 'online' ? 'status-dot-online' : ''}}"></view>
+      <text class="status-text">{{mode === 'online' ? '糖宝AI · 已开启对话记忆' : '糖宝AI · 本地体验模式'}}</text>
+    </view>
+    <view class="toolbar-btn" bindtap="openSessions">
+      <text class="toolbar-icon">☰</text>
+      <text>历史</text>
+    </view>
+  </view>
+
+  <!-- 未登录提示横幅 -->
+  <view class="login-banner" wx:if="{{mode !== 'online'}}" bindtap="onLoginTap">
+    <text class="login-banner-text">登录后可保存并记住对话记录</text>
+    <text class="login-banner-link">去登录 ›</text>
+  </view>
+
+  <!-- ============ 消息列表区域 ============ -->
+  <!-- scroll-view 实现消息滚动，scroll-into-view 自动滚动到最新消息 -->
+  <scroll-view
+    class="chat-scroll"
+    scroll-y
+    scroll-into-view="{{scrollToView}}"
+    scroll-with-animation
+    enhanced
+    show-scrollbar="{{false}}"
+  >
+    <view class="chat-list">
+      <!-- 遍历消息列表 -->
+      <view
+        wx:for="{{messages}}"
+        wx:key="id"
+        id="msg-{{item.id}}"
+        class="message-wrapper {{item.role === 'user' ? 'msg-user' : 'msg-ai'}}"
+      >
+        <!-- AI 消息：左侧头像 + 气泡 -->
+        <view class="message-row" wx:if="{{item.role === 'assistant'}}">
+          <!-- AI 头像 -->
+          <view class="msg-avatar msg-avatar-ai">
+            <text class="msg-avatar-icon">🤖</text>
+          </view>
+          <!-- AI 消息气泡 -->
+          <view class="msg-bubble-wrap">
+            <view
+              class="msg-bubble msg-bubble-ai {{item.isError ? 'msg-bubble-error' : ''}}"
+              bindlongpress="onCopyMessage"
+              data-content="{{item.content}}"
+            >
+              <rich-text
+                wx:if="{{item.html && !item.isError}}"
+                class="msg-content msg-rich"
+                nodes="{{item.html}}"
+                user-select="{{true}}"
+              ></rich-text>
+              <text wx:else class="msg-content">{{item.content}}</text>
+              <text class="msg-time">{{item.time}}</text>
+            </view>
+            <!-- 失败重试 -->
+            <view class="msg-retry-row" wx:if="{{item.isError && item.canRetry}}">
+              <view
+                class="retry-btn"
+                data-msg-id="{{item.id}}"
+                bindtap="onRetryMessage"
+              >
+                <text>↻</text>
+                <text>重新提问</text>
+              </view>
+            </view>
+            <!-- 助手回复操作：反馈（需后端消息ID）+ 复制 -->
+            <view class="msg-feedback" wx:if="{{item.backendId}}">
+              <view
+                class="feedback-btn {{item.feedback === 1 ? 'feedback-btn-active-up' : ''}}"
+                data-msg-id="{{item.id}}"
+                data-feedback="1"
+                bindtap="onMessageFeedback"
+              >
+                <text>👍</text>
+                <text>有用</text>
+              </view>
+              <view
+                class="feedback-btn {{item.feedback === 2 ? 'feedback-btn-active-down' : ''}}"
+                data-msg-id="{{item.id}}"
+                data-feedback="2"
+                bindtap="onMessageFeedback"
+              >
+                <text>👎</text>
+                <text>无用</text>
+              </view>
+              <view
+                class="feedback-btn"
+                data-content="{{item.content}}"
+                bindtap="onCopyMessage"
+              >
+                <text>⧉</text>
+                <text>复制</text>
+              </view>
+            </view>
+          </view>
+        </view>
+
+        <!-- 用户消息：右侧气泡 + 头像 -->
+        <view class="message-row msg-row-user" wx:if="{{item.role === 'user'}}">
+          <!-- 用户消息气泡 -->
+          <view
+            class="msg-bubble msg-bubble-user"
+            bindlongpress="onCopyMessage"
+            data-content="{{item.content}}"
+          >
+            <text class="msg-content">{{item.content}}</text>
+            <text class="msg-time msg-time-user">{{item.time}}</text>
+          </view>
+          <!-- 用户头像 -->
+          <view class="msg-avatar msg-avatar-user">
+            <image
+              class="msg-avatar-img"
+              src="{{userInfo.avatarUrl}}"
+              mode="aspectFill"
+            />
+          </view>
+        </view>
+      </view>
+
+      <!-- 推荐问题（空对话时展示） -->
+      <view class="quick-panel" wx:if="{{messages.length <= 1 && !isLoading}}">
+        <text class="quick-title">您可以这样问我</text>
+        <view class="quick-list">
+          <view
+            class="quick-chip"
+            wx:for="{{quickQuestions}}"
+            wx:key="*this"
+            data-question="{{item}}"
+            bindtap="onQuickQuestionTap"
+          >{{item}}</view>
+        </view>
+      </view>
+
+      <!-- 加载中状态（AI 思考中） -->
+      <view class="message-wrapper msg-ai" wx:if="{{isLoading}}">
+        <view class="message-row">
+          <view class="msg-avatar msg-avatar-ai">
+            <text class="msg-avatar-icon">🤖</text>
+          </view>
+          <view class="msg-bubble msg-bubble-ai msg-loading">
+            <view class="loading-dots">
+              <view class="dot dot-1"></view>
+              <view class="dot dot-2"></view>
+              <view class="dot dot-3"></view>
+            </view>
+            <text class="loading-text">糖宝AI 正在思考...</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 底部留白，防止最后一条消息被输入框遮挡 -->
+      <view class="chat-bottom-spacer"></view>
+    </view>
+  </scroll-view>
+
+  <!-- ============ 底部输入区域（固定） ============ -->
+  <view class="input-area">
+    <view class="input-wrapper">
+      <!-- 输入框 -->
+      <input
+        class="chat-input"
+        type="text"
+        value="{{inputValue}}"
+        placeholder="请输入您的问题..."
+        placeholder-class="input-placeholder"
+        bindinput="onInput"
+        bindconfirm="sendMessage"
+        confirm-type="send"
+        confirm-hold
+        maxlength="500"
+        adjust-position="{{true}}"
+      />
+      <!-- 发送按钮 -->
+      <button
+        class="send-btn {{inputValue ? 'send-btn-active' : ''}}"
+        bindtap="sendMessage"
+        disabled="{{!inputValue || isLoading}}"
+      >
+        发送
+      </button>
+    </view>
+
+    <!-- 语音输入预留提示 -->
+    <view class="voice-hint">
+      <text class="voice-icon">🎤</text>
+      <text class="voice-text">语音输入即将上线</text>
+    </view>
+  </view>
+
+  <!-- ============ 历史会话面板 ============ -->
+  <view class="history-mask" wx:if="{{showSessions}}" bindtap="closeSessions"></view>
+  <view class="history-panel" wx:if="{{showSessions}}">
+    <view class="history-header">
+      <text class="history-title">历史会话</text>
+      <view class="history-close" bindtap="closeSessions">关闭</view>
+    </view>
+
+    <!-- 搜索会话 -->
+    <view class="history-search-wrap">
+      <text class="history-search-icon">🔍</text>
+      <input
+        class="history-search-input"
+        value="{{keyword}}"
+        placeholder="搜索标题或对话内容"
+        placeholder-class="history-search-placeholder"
+        confirm-type="search"
+        maxlength="50"
+        bindinput="onSessionKeywordInput"
+        bindconfirm="onSessionKeywordConfirm"
+      />
+      <view class="history-search-clear" wx:if="{{keyword}}" bindtap="clearSessionKeyword">✕</view>
+    </view>
+
+    <scroll-view class="history-scroll" scroll-y>
+      <view class="history-loading" wx:if="{{historyLoading && sessions.length === 0}}">
+        <text>加载中...</text>
+      </view>
+      <view class="history-empty" wx:if="{{!historyLoading && sessions.length === 0}}">
+        <text wx:if="{{keyword}}">没有找到相关会话，换个关键词试试</text>
+        <text wx:else>还没有历史会话，发送第一条消息后会自动保存</text>
+      </view>
+      <view
+        class="history-item {{item.thread_id === threadId ? 'history-item-active' : ''}}"
+        wx:for="{{sessions}}"
+        wx:key="id"
+        data-thread-id="{{item.thread_id}}"
+        data-session-id="{{item.id}}"
+        bindtap="onSelectSession"
+      >
+        <view class="history-item-main">
+          <text class="history-item-title">{{item.session_title}}</text>
+          <text class="history-item-preview" wx:if="{{item.preview}}">{{item.preview}}</text>
+          <text class="history-item-meta">{{item.timeText}} · {{item.message_count}} 条消息</text>
+        </view>
+        <view class="history-item-actions">
+          <view
+            class="history-item-rename"
+            data-thread-id="{{item.thread_id}}"
+            catchtap="onRenameSession"
+          >重命名</view>
+          <view
+            class="history-item-delete"
+            data-thread-id="{{item.thread_id}}"
+            data-session-id="{{item.id}}"
+            catchtap="onDeleteSession"
+          >删除</view>
+        </view>
+      </view>
+
+      <!-- 加载更多 -->
+      <view
+        class="history-more"
+        wx:if="{{sessions.length > 0 && sessionsHasMore}}"
+        bindtap="loadMoreSessions"
+      >{{sessionsLoadingMore ? '加载中...' : '加载更多会话'}}</view>
+      <view class="history-no-more" wx:if="{{sessions.length > 0 && !sessionsHasMore}}">
+        已显示全部会话
+      </view>
+    </scroll-view>
+
+    <!-- 底部清空 -->
+    <view class="history-footer" wx:if="{{sessions.length > 0}}">
+      <view class="history-clear" bindtap="onClearSessions">清空全部会话</view>
+    </view>
+  </view>
+
+</view>

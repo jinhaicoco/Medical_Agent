@@ -1,0 +1,691 @@
+page {
+  background-color: #EBF0FA;
+  font-family: 'SourceHanSansSC-Medium', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.container {
+  min-height: 100vh;
+  padding: 12rpx 32rpx 40rpx;
+  box-sizing: border-box;
+}
+
+/* 日期选择区 */
+.date-picker-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 32rpx;
+}
+
+.current-date-btn {
+  display: flex;
+  align-items: center;
+  background-color: #F3F6FD;
+  padding: 8rpx 24rpx;
+  border-radius: 30rpx;
+  color: #5B6BF5;
+  font-size: 26rpx;
+  font-weight: 600;
+  margin-bottom: 20rpx;
+}
+
+.date-text {
+  margin: 0 10rpx;
+}
+
+.arrow-down {
+  font-size: 16rpx;
+  margin-right: 16rpx;
+}
+
+.arrow-left, .arrow-right {
+  font-size: 28rpx;
+  color: #8C99F7;
+}
+
+/* 顶部滑动日历 */
+.calendar-scroll {
+  display: flex;
+  width: 100%;
+  white-space: nowrap;
+}
+
+.day-item {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 80rpx;
+  height: 120rpx;
+  background-color: #F5F7FC;
+  border-radius: 40rpx;
+  margin-right: 16rpx;
+  flex-shrink: 0;
+}
+
+.day-num {
+  font-size: 36rpx;
+  font-weight: 700;
+  color: #333333;
+}
+
+.day-dot {
+  width: 16rpx;
+  height: 16rpx;
+  border-radius: 50%;
+  background-color: #B2B8C6;
+  margin-top: 8rpx;
+}
+
+.day-active {
+  background-color: #E1E7FF;
+}
+
+.day-active .day-num {
+  color: #5B6BF5;
+}
+
+.day-active .day-dot {
+  background-color: #A3ADFC;
+}
+
+/* 数据看板与环形图 */
+.dashboard-section {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 40rpx;
+  padding: 0 10rpx;
+}
+
+.side-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1;
+}
+
+.stat-value {
+  font-size: 44rpx;
+  font-weight: bold;
+  color: #222222;
+  margin-bottom: 10rpx;
+}
+
+.stat-label {
+  font-size: 24rpx;
+  color: #333333;
+  font-weight: 500;
+}
+
+.stat-sub {
+  font-size: 18rpx;
+  color: #A0A5B5;
+  margin-top: 4rpx;
+}
+
+/* 圆环 */
+.center-circle-outer {
+  width: 280rpx;
+  height: 280rpx;
+  border-radius: 50%;
+  border: 18rpx solid #E3E8FD;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+.center-circle-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.circle-title {
+  font-size: 26rpx;
+  color: #333333;
+}
+
+.circle-value {
+  font-size: 64rpx;
+  font-weight: 800;
+  color: #222222;
+  line-height: 1.1;
+  margin: 6rpx 0;
+}
+
+.circle-unit {
+  font-size: 22rpx;
+  color: #888888;
+}
+
+/* 餐别列表 */
+.meal-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20rpx;
+}
+
+.meal-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background-color: #FFFFFF;
+  border-radius: 28rpx;
+  padding: 24rpx 32rpx;
+}
+
+.meal-info {
+  display: flex;
+  align-items: center;
+}
+
+.meal-icon-box {
+  width: 100rpx;
+  height: 100rpx;
+  border-radius: 50%;
+  background-color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 28rpx;
+}
+
+.meal-icon {
+  width: 60rpx;
+  height: 60rpx;
+}
+
+.meal-name {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #222222;
+}
+
+.add-btn {
+  width: 52rpx;
+  height: 52rpx;
+  border-radius: 50%;
+  background-color: #8C6CF2;
+  color: #FFFFFF;
+  font-size: 36rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 300;
+}
+
+/* 分析结果卡片 */
+.analysis-result {
+  margin: 0 30rpx 26rpx;
+  padding: 28rpx;
+  border-radius: 24rpx;
+  background: #FFFFFF;
+  box-shadow: 0 6rpx 22rpx rgba(28, 66, 128, 0.06);
+}
+
+.analysis-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+  font-size: 29rpx;
+  font-weight: 600;
+  color: #24324A;
+  margin-bottom: 18rpx;
+}
+
+.analysis-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10rpx 0;
+}
+
+.analysis-label {
+  font-size: 24rpx;
+  color: #8A94A6;
+}
+
+.analysis-value {
+  font-size: 25rpx;
+  color: #2B3648;
+}
+
+.gi-low {
+  color: #18A058;
+}
+
+.gi-medium,
+.gi-mid {
+  color: #E8862E;
+}
+
+/* 拍照识别结果确认 */
+.recognition-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+  padding: 12rpx 0;
+}
+
+.recognition-field .analysis-label {
+  flex-shrink: 0;
+}
+
+.recognition-input {
+  flex: 1;
+  height: 68rpx;
+  padding: 0 20rpx;
+  border-radius: 14rpx;
+  background: #F5F8FD;
+  border: 2rpx solid #E3EBF7;
+  font-size: 26rpx;
+  color: #24324A;
+  text-align: right;
+}
+
+.recognition-amount {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+}
+
+.recognition-amount-input {
+  width: auto;
+  min-width: 0;
+}
+
+.recognition-unit {
+  font-size: 25rpx;
+  color: #55617A;
+  flex-shrink: 0;
+}
+
+.recognition-tip {
+  display: block;
+  margin-top: 14rpx;
+  font-size: 22rpx;
+  color: #E8862E;
+  line-height: 1.6;
+}
+
+.recognition-actions {
+  display: flex;
+  gap: 20rpx;
+  margin-top: 24rpx;
+}
+
+.recognition-btn {
+  flex: 1;
+  height: 76rpx;
+  line-height: 76rpx;
+  padding: 0;
+  border-radius: 38rpx;
+  font-size: 28rpx;
+  font-weight: 600;
+  border: none;
+}
+
+.recognition-btn::after {
+  border: none;
+}
+
+.recognition-btn-ghost {
+  background: #F0F4FB;
+  color: #3A7BFF;
+}
+
+.recognition-btn-primary {
+  background: linear-gradient(135deg, #3A7BFF, #4A90E2);
+  color: #FFFFFF;
+}
+
+.gi-high {
+  color: #E5484D;
+}
+
+.analysis-suggestion {
+  display: block;
+  margin-top: 14rpx;
+  padding: 18rpx;
+  border-radius: 16rpx;
+  background: #F6F9FE;
+  font-size: 23rpx;
+  color: #55617A;
+  line-height: 1.7;
+}
+
+.recognizing-tip {
+  text-align: center;
+  font-size: 23rpx;
+  color: #3A7BFF;
+  padding: 10rpx 0 20rpx;
+}
+
+/* 底部拍照上传区域 */
+.bottom-action-section {
+  margin-top: 36rpx;
+  display: flex;
+  justify-content: center;
+  padding-bottom: 20rpx;
+}
+
+.photo-upload-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100% !important;
+  height: 92rpx;
+  background: linear-gradient(135deg, #8C6CF2, #6C5CE7);
+  border-radius: 46rpx;
+  box-shadow: 0 8rpx 20rpx rgba(108, 92, 231, 0.25);
+  border: none;
+  padding: 0;
+}
+
+.photo-upload-btn:active {
+  opacity: 0.9;
+  transform: scale(0.98);
+}
+
+/* 新增：自定义图标样式 */
+.upload-btn-icon {
+  width: 40rpx;
+  height: 40rpx;
+  margin-right: 12rpx;
+}
+
+.upload-text {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #FFFFFF;
+}
+
+.upload-text {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #FFFFFF;
+}
+
+/* ============ 日期条：左右箭头与日期同一行 ============ */
+.date-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18rpx;
+  width: 100%;
+  margin-bottom: 20rpx;
+}
+
+.date-arrow {
+  width: 60rpx;
+  height: 60rpx;
+  border-radius: 50%;
+  background: #F3F6FD;
+  color: #5B6BF5;
+  font-size: 36rpx;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.arrow-hover {
+  background: #E6EBFB;
+}
+
+/* 日期胶囊在 flex 行内不再需要下外边距 */
+.current-date-btn {
+  margin-bottom: 0;
+}
+
+.calendar-scroll {
+  display: block;
+}
+
+.day-list {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  padding: 4rpx 2rpx 8rpx;
+}
+
+.day-item {
+  margin-right: 0;
+}
+
+.day-week {
+  font-size: 17rpx;
+  line-height: 1;
+  color: #9AA4B5;
+  margin-top: 4rpx;
+}
+
+/* 只有当天有记录时才显示圆点 */
+.day-dot {
+  background: transparent;
+}
+
+.day-dot-on {
+  background: #B2B8C6;
+}
+
+.day-active .day-dot-on {
+  background: #A3ADFC;
+}
+
+.day-today {
+  border: 2rpx solid #DCE3FF;
+}
+
+.day-hover {
+  opacity: 0.86;
+}
+
+/* ============ 餐别摘要 ============ */
+.meal-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.meal-sub {
+  font-size: 20rpx;
+  color: #A0A5B5;
+  margin-top: 4rpx;
+}
+
+.meal-hover {
+  opacity: 0.92;
+}
+
+/* ============ 当日记录 ============ */
+.records-section {
+  background: #FFFFFF;
+  border-radius: 26rpx;
+  padding: 24rpx;
+  margin-bottom: 20rpx;
+  box-shadow: 0 6rpx 22rpx rgba(28, 66, 128, 0.05);
+}
+
+.records-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 8rpx;
+}
+
+.records-title {
+  font-size: 28rpx;
+  font-weight: 700;
+  color: #24324A;
+}
+
+.records-count {
+  font-size: 20rpx;
+  color: #A0A9B8;
+}
+
+.record-item {
+  padding: 16rpx 0;
+  border-top: 1rpx solid #F1F4F9;
+}
+
+.record-item:first-child {
+  border-top: none;
+}
+
+.record-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.record-meal {
+  font-size: 20rpx;
+  color: #5B6BF5;
+  background: #EEF1FF;
+  padding: 2rpx 12rpx;
+  border-radius: 8rpx;
+}
+
+.record-gi {
+  font-size: 20rpx;
+  color: #8A94A6;
+}
+
+.record-name {
+  display: block;
+  margin-top: 8rpx;
+  font-size: 27rpx;
+  font-weight: 600;
+  color: #24324A;
+}
+
+.record-suggestion {
+  display: block;
+  margin-top: 6rpx;
+  font-size: 21rpx;
+  color: #8A94A6;
+  line-height: 1.6;
+}
+
+.records-empty {
+  background: #FFFFFF;
+  border-radius: 26rpx;
+  padding: 30rpx;
+  margin-bottom: 20rpx;
+  font-size: 23rpx;
+  color: #8A94A6;
+  line-height: 1.7;
+  box-shadow: 0 6rpx 22rpx rgba(28, 66, 128, 0.05);
+}
+
+/* 后端当日营养汇总 */
+.summary-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8rpx 16rpx;
+  margin: 0 32rpx 20rpx;
+  padding: 16rpx 24rpx;
+  border-radius: 18rpx;
+  background: #F2F8FF;
+}
+
+.summary-strip-title {
+  font-size: 22rpx;
+  font-weight: 700;
+  color: #2F7BC4;
+}
+
+.summary-strip-item {
+  font-size: 22rpx;
+  color: #4A5A73;
+}
+
+/* 食物库匹配 */
+.food-matches {
+  margin-top: 12rpx;
+  border-radius: 16rpx;
+  background: #F6F9FE;
+  overflow: hidden;
+}
+
+.food-match {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16rpx 20rpx;
+  border-bottom: 1rpx solid #E6EEF8;
+}
+
+.food-match:last-child {
+  border-bottom: none;
+}
+
+.food-match-name {
+  font-size: 26rpx;
+  color: #2F3A4A;
+}
+
+.food-match-meta {
+  font-size: 22rpx;
+  color: #7A8BA8;
+}
+
+/* ============ 记录编辑/删除操作 ============ */
+.record-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 10rpx;
+}
+
+.record-action {
+  margin-left: 16rpx;
+  padding: 4rpx 18rpx;
+  font-size: 22rpx;
+  color: #3A7BFF;
+  border: 1rpx solid rgba(58, 123, 255, 0.35);
+  border-radius: 999rpx;
+}
+
+.record-action-del {
+  color: #E5484D;
+  border-color: rgba(229, 72, 77, 0.35);
+}
+
+/* ============ 识别结果：详细配料 ============ */
+.recognition-field-col {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10rpx;
+}
+
+.recognition-textarea {
+  width: 100%;
+  min-height: 96rpx;
+  height: auto;
+  padding: 16rpx 20rpx;
+  line-height: 1.5;
+  box-sizing: border-box;
+  text-align: left;
+}
+
+.recognition-placeholder {
+  color: #A3ACBB;
+  font-size: 24rpx;
+}
+
+.record-ingredients {
+  display: block;
+  margin-top: 6rpx;
+  font-size: 23rpx;
+  line-height: 1.5;
+  color: #5B6B84;
+}

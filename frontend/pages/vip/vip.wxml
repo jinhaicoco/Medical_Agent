@@ -1,0 +1,280 @@
+<view class="subpage">
+
+  <!-- 会员主卡片 -->
+  <view class="hero">
+    <view class="hero-row">
+      <view>
+        <text class="hero-title">{{memberLevel}}</text>
+        <view class="hero-desc">{{userInfo.nickName || '糖友'}}，感谢您坚持管理健康</view>
+      </view>
+      <view class="level-stamp">糖康</view>
+    </view>
+
+    <view class="growth-row">
+      <text class="growth-label">成长值 {{growth}}</text>
+      <text class="growth-label">{{nextLevel === '最高等级' ? '已是最高等级' : '距 ' + nextLevel + ' 还需 ' + (nextNeed - growth)}}</text>
+    </view>
+    <view class="growth-bar">
+      <view class="growth-fill" style="width: {{progress}}%;"></view>
+    </view>
+    <view class="growth-tip">记录血糖、饮食、运动、用药和每日签到可以累积成长值</view>
+  </view>
+
+  <!-- 每日签到 -->
+  <view class="section checkin-card">
+    <view class="checkin-left">
+      <view class="checkin-title">每日签到</view>
+      <view class="checkin-desc">{{checkedToday ? '今日已签到，连续签到 ' + streak + ' 天' : '签到 +5 成长值，连续 7 天额外 +10'}}</view>
+    </view>
+    <button class="checkin-btn {{checkedToday ? 'checkin-btn-done' : ''}}" bindtap="checkIn">
+      {{checkedToday ? '已签到' : '立即签到'}}
+    </button>
+  </view>
+
+  <!-- 会员权益 -->
+  <view class="section">
+    <view class="section-title">
+      <view class="section-title-text">会员权益</view>
+      <text class="section-sub">已解锁 {{unlockedCount}} / {{benefits.length}} 项</text>
+    </view>
+
+    <view class="benefit-grid">
+      <view class="benefit-item {{item.unlocked ? '' : 'benefit-locked'}}" wx:for="{{benefits}}" wx:key="title">
+        <view class="benefit-top">
+          <view class="benefit-icon">{{item.icon}}</view>
+          <text class="benefit-status {{item.unlocked ? 'status-on' : 'status-off'}}">{{item.unlocked ? '已解锁' : '待解锁'}}</text>
+        </view>
+        <text class="benefit-title">{{item.title}}</text>
+        <text class="benefit-desc">{{item.desc}}</text>
+        <text class="benefit-need" wx:if="{{!item.unlocked}}">{{item.needText}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 等级体系 -->
+  <view class="section">
+    <view class="section-title">
+      <view class="section-title-text">等级体系</view>
+      <text class="section-sub" bindtap="openMemberNotice">规则说明 ›</text>
+    </view>
+
+    <view
+      class="level-item {{item.isCurrent ? 'level-current' : ''}}"
+      wx:for="{{levels}}"
+      wx:key="name"
+    >
+      <view class="level-dot">{{item.index}}</view>
+      <view class="level-body">
+        <view class="level-name-row">
+          <text class="level-name">{{item.name}}</text>
+          <text class="tag" wx:if="{{item.isCurrent}}">当前</text>
+        </view>
+        <text class="level-desc">{{item.desc}} · 成长值 {{item.need}}</text>
+      </view>
+      <text class="level-check" wx:if="{{item.reached}}">✓</text>
+    </view>
+  </view>
+
+  <!-- 成长任务 -->
+  <view class="section">
+    <view class="section-title">
+      <view class="section-title-text">成长任务</view>
+      <text class="section-sub">记录即得成长值</text>
+    </view>
+    <view class="row" wx:for="{{tasks}}" wx:key="title" bindtap="goTask" data-url="{{item.page}}">
+      <view class="row-left">
+        <view class="row-icon">{{item.icon}}</view>
+        <view class="row-body">
+          <view class="row-title">{{item.title}}</view>
+          <view class="row-desc">{{item.desc}}</view>
+        </view>
+      </view>
+      <view class="row-value task-points">{{item.points}}<text class="chevron">›</text></view>
+    </view>
+  </view>
+
+  <!-- 成长记录 -->
+  <view class="section" wx:if="{{history.length > 0}}">
+    <view class="section-title">
+      <view class="section-title-text">最近成长记录</view>
+    </view>
+    <view class="history-item" wx:for="{{history}}" wx:key="id">
+      <view class="history-left">
+        <text class="history-title">{{item.title}}</text>
+        <text class="history-time">{{item.time}}</text>
+      </view>
+      <text class="history-points">+{{item.points}}</text>
+    </view>
+  </view>
+
+  <!-- 积分排行 -->
+  <view class="section" wx:if="{{remoteMode && pointsRank}}">
+    <view class="section-title">
+      <view class="section-title-text">积分排行</view>
+      <text class="section-sub">当前 {{pointsRank.points}} 积分{{pointsRank.rankNo ? ' · 第 ' + pointsRank.rankNo + ' 名' : ''}}</text>
+    </view>
+    <view class="rank-item {{item.isMe ? 'rank-me' : ''}}" wx:for="{{pointsRank.leaderboard}}" wx:key="user_id">
+      <text class="rank-no">No.{{item.rank_no}}</text>
+      <text class="rank-name">{{item.nickname || '糖友'}}{{item.isMe ? '（我）' : ''}}</text>
+      <text class="rank-points">{{item.points}} 积分</text>
+    </view>
+  </view>
+
+  <!-- 我的钱包 -->
+  <view class="section" wx:if="{{remoteMode}}">
+    <view class="section-title">
+      <view class="section-title-text">我的钱包</view>
+      <text class="section-sub">余额 ¥{{wallet.balance}}</text>
+    </view>
+    <view class="wallet-options">
+      <view class="wallet-option" wx:for="{{wallet.options}}" wx:key="*this" data-amount="{{item}}" bindtap="recharge">充值 ¥{{item}}</view>
+    </view>
+    <view class="wallet-record" wx:for="{{wallet.records}}" wx:key="index">
+      <view class="wallet-record-left">
+        <text class="wallet-record-title">{{item.title}}</text>
+        <text class="wallet-record-time">{{item.time}}</text>
+      </view>
+      <text class="wallet-record-delta {{item.delta >= 0 ? 'delta-in' : 'delta-out'}}">{{item.delta >= 0 ? '+' : ''}}{{item.delta}}</text>
+    </view>
+    <view class="wallet-empty" wx:if="{{wallet.records.length === 0}}">暂无钱包流水</view>
+  </view>
+
+  <!-- 优惠券 -->
+  <view class="section" wx:if="{{remoteMode}}">
+    <view class="section-title">
+      <view class="section-title-text">优惠券</view>
+      <text class="section-sub">可用 {{coupons.unusedCount}} 张</text>
+    </view>
+    <view class="coupon-item {{item.status !== 'unused' ? 'coupon-disabled' : ''}}" wx:for="{{coupons.items}}" wx:key="id">
+      <view class="coupon-left">
+        <text class="coupon-amount">¥{{item.amount}}</text>
+        <text class="coupon-threshold">满 {{item.min_amount}} 元可用</text>
+      </view>
+      <view class="coupon-right">
+        <text class="coupon-title">{{item.title}}</text>
+        <text class="coupon-expire">{{item.statusText}} · {{item.expire_at}}</text>
+      </view>
+    </view>
+    <view class="coupon-empty" wx:if="{{coupons.items.length === 0}}">暂无优惠券</view>
+    <view class="exchange-list" wx:if="{{coupons.templates.length > 0}}">
+      <view class="exchange-item" wx:for="{{coupons.templates}}" wx:key="key">
+        <view class="exchange-info">
+          <text class="exchange-title">{{item.title}}</text>
+          <text class="exchange-cost">{{item.points}} 积分兑换</text>
+        </view>
+        <button class="exchange-btn" data-key="{{item.key}}" bindtap="exchangeCoupon">兑换</button>
+      </view>
+    </view>
+  </view>
+
+  <!-- 积分商城 -->
+  <view class="section" wx:if="{{remoteMode}}">
+    <view class="section-title">
+      <view class="section-title-text">积分商城</view>
+      <text class="section-sub">会员价购买</text>
+    </view>
+    <view class="product-item" wx:for="{{products}}" wx:key="id">
+      <view class="product-info">
+        <view class="product-name-row">
+          <text class="product-name">{{item.name}}</text>
+          <text class="product-tag" wx:if="{{item.tag}}">{{item.tag}}</text>
+        </view>
+        <text class="product-desc">{{item.desc}}</text>
+        <text class="product-price">¥{{item.member_price}} <text class="product-origin" wx:if="{{item.member_price < item.price}}">原价 ¥{{item.price}}</text></text>
+      </view>
+      <button class="product-buy" data-id="{{item.id}}" bindtap="buyProduct">购买</button>
+    </view>
+    <view class="product-empty" wx:if="{{products.length === 0}}">暂无商品</view>
+  </view>
+
+  <!-- 我的订单 -->
+  <view class="section" wx:if="{{remoteMode}}">
+    <view class="section-title">
+      <view class="section-title-text">我的订单</view>
+      <text class="section-sub">{{orders.length}} 笔</text>
+    </view>
+    <view class="order-item" wx:for="{{orders}}" wx:key="id">
+      <view class="order-info">
+        <text class="order-name">{{item.product_name}} ×{{item.quantity}}</text>
+        <text class="order-meta">{{item.order_no}} · {{item.created_at}}</text>
+      </view>
+      <view class="order-right">
+        <text class="order-total">¥{{item.total}}</text>
+        <text class="order-status">{{item.status_text}}</text>
+        <text class="order-cancel" wx:if="{{item.status === 'paid'}}" data-id="{{item.id}}" bindtap="cancelOrder">取消订单</text>
+      </view>
+    </view>
+    <view class="order-empty" wx:if="{{orders.length === 0}}">暂无订单</view>
+  </view>
+
+  <!-- 云端福利账户（数据库版接口） -->
+  <view class="section" wx:if="{{remoteMode}}">
+    <view class="section-title">
+      <view class="section-title-text">云端福利账户</view>
+      <text class="section-sub">积分 {{cloudPoints.points}}</text>
+    </view>
+
+    <view class="cloud-checkin-row">
+      <view class="cloud-checkin-info">
+        <text class="cloud-checkin-title">每日积分签到</text>
+        <text class="cloud-checkin-desc">签到可获得数据库积分奖励</text>
+      </view>
+      <button class="exchange-btn" bindtap="cloudCheckIn">签到</button>
+    </view>
+
+    <view class="cloud-sub-title" wx:if="{{cloudPoints.logs.length > 0}}">积分明细</view>
+    <view class="wallet-record" wx:for="{{cloudPoints.logs}}" wx:key="id">
+      <view class="wallet-record-left">
+        <text class="wallet-record-title">{{item.remark}}</text>
+        <text class="wallet-record-time">{{item.time}}</text>
+      </view>
+      <text class="wallet-record-delta {{item.delta >= 0 ? 'delta-in' : 'delta-out'}}">{{item.delta >= 0 ? '+' : ''}}{{item.delta}}</text>
+    </view>
+
+    <view class="cloud-sub-title" wx:if="{{couponTemplates.length > 0}}">领券中心</view>
+    <view class="exchange-item" wx:for="{{couponTemplates}}" wx:key="id">
+      <view class="exchange-info">
+        <text class="exchange-title">{{item.name}}</text>
+        <text class="exchange-cost">{{item.typeText}} · {{item.valueText}} · 满{{item.threshold}}可用 · 剩{{item.remaining}}张</text>
+      </view>
+      <button class="exchange-btn" data-id="{{item.id}}" bindtap="receiveCoupon">领取</button>
+    </view>
+
+    <view class="cloud-sub-title" wx:if="{{cloudCoupons.length > 0}}">我的券包（{{cloudCoupons.length}} 张）</view>
+    <view class="cloud-coupon-item" wx:for="{{cloudCoupons}}" wx:key="id">
+      <text class="cloud-coupon-name">{{item.name}}</text>
+      <text class="cloud-coupon-expire">有效期至 {{item.expireAt}}</text>
+    </view>
+
+    <view class="cloud-sub-title">云端钱包（余额 ¥{{cloudWallet.balance}}）</view>
+    <view class="wallet-record" wx:for="{{cloudWallet.transactions}}" wx:key="id">
+      <view class="wallet-record-left">
+        <text class="wallet-record-title">{{item.remark}}</text>
+        <text class="wallet-record-time">{{item.time}}</text>
+      </view>
+      <text class="wallet-record-delta {{item.delta >= 0 ? 'delta-in' : 'delta-out'}}">{{item.delta >= 0 ? '+' : ''}}{{item.delta}}</text>
+    </view>
+    <view class="wallet-empty" wx:if="{{cloudWallet.transactions.length === 0}}">暂无云端钱包流水</view>
+
+    <view class="cloud-sub-title">云端订单（只读）</view>
+    <view class="order-item" wx:for="{{cloudOrders}}" wx:key="id" data-id="{{item.id}}" bindtap="viewCloudOrder">
+      <view class="order-info">
+        <text class="order-name">{{item.orderNo}}</text>
+        <text class="order-meta">{{item.createdAt}}</text>
+      </view>
+      <view class="order-right">
+        <text class="order-total">¥{{item.amount}}</text>
+        <text class="order-status">{{item.statusText}}</text>
+      </view>
+    </view>
+    <view class="order-empty" wx:if="{{cloudOrders.length === 0}}">暂无云端订单</view>
+  </view>
+
+  <view class="bottom-actions">
+    <button class="btn-main" bindtap="goTask" data-url="/pages/blood/blood">去记录血糖</button>
+    <button class="btn-ghost" bindtap="goService">咨询专属客服</button>
+  </view>
+
+  <view class="vip-footer">会员权益仅用于健康管理激励，不构成医疗服务承诺</view>
+
+</view>

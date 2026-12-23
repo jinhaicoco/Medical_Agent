@@ -1,0 +1,240 @@
+<view class="container">
+  <!-- 日期选择：可翻动的日历条 -->
+  <view class="date-picker-section">
+    <view class="date-header">
+      <view class="date-arrow" bindtap="onPrevDay" hover-class="arrow-hover">‹</view>
+      <picker mode="date" value="{{selectedDate}}" bindchange="onDateChange">
+        <view class="current-date-btn">
+          <text class="date-text">{{selectedDateText}}</text>
+          <text class="arrow-down">▼</text>
+        </view>
+      </picker>
+      <view class="date-arrow" bindtap="onNextDay" hover-class="arrow-hover">›</view>
+    </view>
+
+    <scroll-view
+      class="calendar-scroll"
+      scroll-x
+      enable-flex
+      scroll-with-animation
+      scroll-into-view="{{scrollIntoId}}"
+    >
+      <view class="day-list">
+        <view
+          wx:for="{{days}}"
+          wx:key="key"
+          id="day-{{item.day}}"
+          class="day-item {{item.active ? 'day-active' : ''}} {{item.isToday ? 'day-today' : ''}}"
+          data-date="{{item.key}}"
+          bindtap="onDayTap"
+          hover-class="day-hover"
+        >
+          <text class="day-num">{{item.day}}</text>
+          <text class="day-week">{{item.weekday}}</text>
+          <view class="day-dot {{item.hasRecord ? 'day-dot-on' : ''}}"></view>
+        </view>
+      </view>
+    </scroll-view>
+  </view>
+
+  <!-- 中央看板与数据环 -->
+  <view class="dashboard-section">
+    <view class="side-stat">
+      <text class="stat-value">{{totals.sugarLoad}}</text>
+      <text class="stat-label">总升糖负载</text>
+      <text class="stat-sub">(GI×碳水×重量)</text>
+    </view>
+
+    <view class="center-circle-outer">
+      <view class="center-circle-inner">
+        <text class="circle-title">还可以吃</text>
+        <text class="circle-value">{{totals.caloriesLeft}}</text>
+        <text class="circle-unit">千卡</text>
+      </view>
+    </view>
+
+    <view class="side-stat">
+      <text class="stat-value">{{totals.purineLoad}}</text>
+      <text class="stat-label">总嘌呤负载</text>
+      <text class="stat-sub">(嘌呤×重量)</text>
+    </view>
+  </view>
+
+  <!-- 后端当日营养汇总（/diet/summary） -->
+  <view class="summary-strip" wx:if="{{remoteSummary}}">
+    <text class="summary-strip-title">后端汇总</text>
+    <text class="summary-strip-item">{{remoteSummary.mealCount}} 餐</text>
+    <text class="summary-strip-item">{{remoteSummary.calories}} 千卡</text>
+    <text class="summary-strip-item">碳水 {{remoteSummary.carbohydrate}}g</text>
+    <text class="summary-strip-item">蛋白质 {{remoteSummary.protein}}g</text>
+    <text class="summary-strip-item">脂肪 {{remoteSummary.fat}}g</text>
+  </view>
+
+  <!-- 餐别卡片列表 -->
+  <view class="meal-list">
+    <view
+      class="meal-card"
+      wx:for="{{meals}}"
+      wx:key="key"
+      data-meal="{{item.label}}"
+      bindtap="onPhotoUpload"
+      hover-class="meal-hover"
+    >
+      <view class="meal-info">
+        <view class="meal-icon-box">
+          <image class="meal-icon" src="{{item.icon}}" mode="aspectFit" />
+        </view>
+        <view class="meal-text">
+          <text class="meal-name">{{item.label}}</text>
+          <text class="meal-sub">{{item.summary || '还没有记录'}}</text>
+        </view>
+      </view>
+      <view class="add-btn" catchtap="onPhotoUpload" data-meal="{{item.label}}">+</view>
+    </view>
+  </view>
+
+  <!-- 当日记录列表 -->
+  <view class="records-section" wx:if="{{todayRecords.length > 0}}">
+    <view class="records-head">
+      <text class="records-title">当天记录</text>
+      <text class="records-count">{{todayRecords.length}} 项</text>
+    </view>
+    <view class="record-item" wx:for="{{todayRecords}}" wx:key="id">
+      <view class="record-top">
+        <text class="record-meal">{{item.meal}}</text>
+        <text class="record-gi gi-{{item.giLevel}}">升糖 {{item.giValue}}</text>
+      </view>
+      <text class="record-name">{{item.foodName}} · {{item.amount}}</text>
+      <text class="record-ingredients" wx:if="{{item.ingredients}}">配料：{{item.ingredients}}</text>
+      <text class="record-suggestion">{{item.suggestion}}</text>
+      <view class="record-actions">
+        <text class="record-action" data-id="{{item.id}}" catchtap="editDietRecord">编辑</text>
+        <text class="record-action record-action-del" data-id="{{item.id}}" catchtap="deleteDietRecord">删除</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="records-empty" wx:else>
+    {{selectedDateText}}还没有饮食记录，点右上角「+」或下方「拍摄上传」添加。
+  </view>
+
+  <!-- 拍照识别结果：可修改食物名称与分量后再保存 -->
+  <view class="analysis-result recognition-card" wx:if="{{photoReviewing && analysisResult}}">
+    <view class="analysis-title">
+      <text>{{analysisResult.mealIcon}} {{analysisResult.mealTime}} · 识别结果</text>
+      <text class="tag">请核对</text>
+    </view>
+
+    <view class="recognition-field">
+      <text class="analysis-label">食物名称</text>
+      <input
+        class="recognition-input"
+        value="{{analysisResult.foodName}}"
+        placeholder="识别不准确时可修改"
+        maxlength="50"
+        bindinput="onRecognitionFoodInput"
+      />
+      <view class="food-matches" wx:if="{{foodMatches.length > 0}}">
+        <view
+          class="food-match"
+          wx:for="{{foodMatches}}"
+          wx:key="id"
+          data-index="{{index}}"
+          bindtap="onPickFood"
+        >
+          <text class="food-match-name">{{item.food_name}}</text>
+          <text class="food-match-meta">GI {{item.gi}} · {{item.calorie}} 千卡/100g</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="recognition-field recognition-field-col">
+      <text class="analysis-label">详细配料</text>
+      <textarea
+        class="recognition-input recognition-textarea"
+        value="{{analysisResult.ingredients}}"
+        placeholder="如：米粉、红油汤、小葱、香菜、肉酱"
+        placeholder-class="recognition-placeholder"
+        maxlength="200"
+        auto-height
+        bindinput="onRecognitionIngredientsInput"
+      />
+    </view>
+
+    <view class="recognition-field">
+      <text class="analysis-label">估算分量</text>
+      <view class="recognition-amount">
+        <input
+          class="recognition-input recognition-amount-input"
+          type="digit"
+          value="{{analysisResult.amountValue}}"
+          placeholder="如 150"
+          maxlength="6"
+          bindinput="onRecognitionAmountInput"
+        />
+        <text class="recognition-unit">克</text>
+      </view>
+    </view>
+
+    <view class="analysis-row" wx:if="{{analysisResult.calories !== null}}">
+      <text class="analysis-label">估算热量</text>
+      <text class="analysis-value">{{analysisResult.calories}} 千卡</text>
+    </view>
+    <view class="analysis-row" wx:if="{{analysisResult.carbohydrate !== null}}">
+      <text class="analysis-label">碳水化合物</text>
+      <text class="analysis-value">{{analysisResult.carbohydrate}} 克</text>
+    </view>
+    <view class="analysis-row" wx:if="{{analysisResult.protein !== null}}">
+      <text class="analysis-label">蛋白质</text>
+      <text class="analysis-value">{{analysisResult.protein}} 克</text>
+    </view>
+    <view class="analysis-row" wx:if="{{analysisResult.fat !== null}}">
+      <text class="analysis-label">脂肪</text>
+      <text class="analysis-value">{{analysisResult.fat}} 克</text>
+    </view>
+    <view class="analysis-row">
+      <text class="analysis-label">升糖等级</text>
+      <text class="analysis-value gi-{{analysisResult.giLevel}}">{{analysisResult.giLevel}}（GI {{analysisResult.giValue}}）</text>
+    </view>
+
+    <text class="analysis-suggestion">{{analysisResult.suggestion}}</text>
+    <text class="recognition-tip">营养与分量由图片模型估算，可能因拍摄角度、餐具参照产生偏差，请按实际修改后再保存。</text>
+
+    <view class="recognition-actions">
+      <button class="recognition-btn recognition-btn-ghost" bindtap="onRetakePhoto">重新拍摄</button>
+      <button class="recognition-btn recognition-btn-primary" bindtap="confirmRecognition">确认保存</button>
+    </view>
+  </view>
+
+  <!-- 识别 / 分析结果（手动录入或已确认保存） -->
+  <view class="analysis-result" wx:if="{{analysisResult && !photoReviewing}}">
+    <view class="analysis-title">
+      <text>{{analysisResult.mealIcon}} {{analysisResult.mealTime}} · {{analysisResult.foodName}}</text>
+      <text class="tag">升糖 {{analysisResult.giValue}}</text>
+    </view>
+    <view class="analysis-row" wx:if="{{analysisResult.ingredients}}">
+      <text class="analysis-label">详细配料</text>
+      <text class="analysis-value">{{analysisResult.ingredients}}</text>
+    </view>
+    <view class="analysis-row">
+      <text class="analysis-label">估算分量</text>
+      <text class="analysis-value">{{analysisResult.amount}}</text>
+    </view>
+    <view class="analysis-row">
+      <text class="analysis-label">升糖等级</text>
+      <text class="analysis-value gi-{{analysisResult.giLevel}}">{{analysisResult.giLevel}}</text>
+    </view>
+    <text class="analysis-suggestion">{{analysisResult.suggestion}}</text>
+  </view>
+
+  <!-- 识别中提示 -->
+  <view class="recognizing-tip" wx:if="{{recognizing}}">正在识别图片中的食物…</view>
+
+  <!-- 最下方：拍照上传按钮 -->
+  <view class="bottom-action-section">
+    <button class="photo-upload-btn" bindtap="onPhotoUpload">
+      <image class="upload-btn-icon" src="/images/diet/capture.png" mode="aspectFit" />
+      <text class="upload-text">拍摄上传</text>
+    </button>
+  </view>
+</view>

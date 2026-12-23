@@ -1,5 +1,7 @@
-# Environment variables
+# Environment variables (keep the example template)
 .env
+.env.*
+!.env.example
 
 # IDE
 .idea/
@@ -21,21 +23,42 @@ build/
 venv/
 env/
 
-# Model weights and caches
-Agent/embedding_models/all-MiniLM-L6-v2/
-Agent/embedding_models/bge-base-zh-v1.5/
-Agent/embedding_models/flashrank_cache/
-Agent/embedding_models/reranker/
+# Model weights and caches (large model files are downloaded locally, not tracked)
+backend/app/agent/embedding_models/
+.cache/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
 
 # Vector database
-Agent/vector_db/
+backend/app/agent/vector_db/
 
 # Knowledge base documents (copyrighted medical guidelines)
-Agent/知识库文档/
+backend/app/agent/knowledge_base/
+
+# SQLite / checkpoint databases
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+
+# Backups
+backups/
+*.pre_restore_*
+
+# Uploaded files
+uploads/
+upload/
+static/uploads/
 
 # OS files
 .DS_Store
 Thumbs.db
 
+# Local editor / tool state
+.workbuddy/
+project.private.config.json
+
 # Logs
 *.log
+logs/

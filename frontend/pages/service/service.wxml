@@ -1,0 +1,82 @@
+<view class="subpage">
+
+  <view class="hero">
+    <view class="hero-title">需要帮助吗？</view>
+    <view class="hero-desc">无论是使用问题、数据异常，还是健康管理建议，我们都在这里。</view>
+    <view class="hero-badge">服务时间 {{serviceHours}}</view>
+  </view>
+
+  <!-- 在线客服 -->
+  <view class="section contact-section">
+    <view class="contact-header">
+      <view class="contact-avatar">💬</view>
+      <view class="contact-text">
+        <text class="contact-title">在线客服</text>
+        <text class="contact-desc">工作日平均 3 分钟内响应</text>
+      </view>
+      <view class="online-dot"></view>
+    </view>
+    <button class="contact-btn" open-type="contact">发起在线咨询</button>
+    <view class="contact-hint">在线客服由微信客服承接，可直接发送文字和图片。</view>
+  </view>
+
+  <!-- 电话客服 -->
+  <view class="section">
+    <view class="section-title">
+      <view class="section-title-text">电话客服</view>
+      <text class="section-sub">{{serviceHours}}</text>
+    </view>
+    <view class="phone-row">
+      <view class="phone-body">
+        <text class="phone-number">{{servicePhoneText}}</text>
+        <text class="phone-desc">老年人也可让家人代为拨打</text>
+      </view>
+      <view class="phone-call" bindtap="callService">拨打</view>
+    </view>
+    <view class="phone-copy" bindtap="copyPhone">复制客服电话</view>
+  </view>
+
+  <!-- 快捷入口 -->
+  <view class="section">
+    <view class="section-title">
+      <view class="section-title-text">自助服务</view>
+    </view>
+    <view
+      class="row"
+      wx:for="{{quickLinks}}"
+      wx:key="title"
+      bindtap="goLink"
+      data-url="{{item.url}}"
+    >
+      <view class="row-left">
+        <view class="row-icon">{{item.icon}}</view>
+        <view class="row-body">
+          <view class="row-title">{{item.title}}</view>
+          <view class="row-desc">{{item.desc}}</view>
+        </view>
+      </view>
+      <text class="chevron">›</text>
+    </view>
+  </view>
+
+  <!-- 常见问题 -->
+  <view class="section">
+    <view class="section-title">
+      <view class="section-title-text">大家常问</view>
+      <text class="section-sub" bindtap="goAI">问 AI ›</text>
+    </view>
+    <view
+      class="question-item"
+      wx:for="{{commonQuestions}}"
+      wx:key="*this"
+      data-question="{{item}}"
+      bindtap="askQuestion"
+    >
+      <text class="question-text">{{item}}</text>
+      <text class="question-arrow">›</text>
+    </view>
+  </view>
+
+  <view class="service-note">客服无法提供具体诊疗方案。如遇紧急健康情况，请立即拨打 120 或前往医院就诊。</view>
+
+</view>

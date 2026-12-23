@@ -1,0 +1,709 @@
+/**
+ * 糖康智护 - AI智能问答页面样式
+ * 聊天界面样式：左侧AI消息（白色气泡）、右侧用户消息（蓝色气泡）
+ * 适老化：大字体、大按钮
+ */
+
+/* ============ 顶部工具栏 ============ */
+.chat-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16rpx 24rpx;
+  background: #FFFFFF;
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.04);
+  flex-shrink: 0;
+  z-index: 20;
+}
+
+.toolbar-btn {
+  display: flex;
+  align-items: center;
+  gap: 6rpx;
+  padding: 12rpx 20rpx;
+  border-radius: 32rpx;
+  background: #F2F6FF;
+  color: #3A7BFF;
+  font-size: 26rpx;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.toolbar-icon {
+  font-size: 28rpx;
+  line-height: 1;
+}
+
+.toolbar-status {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  flex: 1;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.status-dot {
+  width: 14rpx;
+  height: 14rpx;
+  border-radius: 50%;
+  background: #C0C0C0;
+  flex-shrink: 0;
+}
+
+.status-dot-online {
+  background: #34C759;
+}
+
+.status-text {
+  font-size: 24rpx;
+  color: #666666;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ============ 未登录提示横幅 ============ */
+.login-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16rpx 28rpx;
+  background: #FFF8E6;
+  border-bottom: 2rpx solid #FFE9B8;
+  flex-shrink: 0;
+}
+
+.login-banner-text {
+  font-size: 26rpx;
+  color: #8A5A00;
+}
+
+.login-banner-link {
+  font-size: 26rpx;
+  color: #E6A23C;
+  font-weight: 600;
+  flex-shrink: 0;
+  margin-left: 16rpx;
+}
+
+/* ============ 容器 ============ */
+.container {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background-color: #F5F5F5;
+}
+
+/* ============ 聊天滚动区域 ============ */
+.chat-scroll {
+  flex: 1;
+  min-height: 0;
+  padding: 24rpx;
+  overflow-y: auto;
+}
+
+.chat-list {
+  display: flex;
+  flex-direction: column;
+}
+
+/* ============ 消息包装器 ============ */
+.message-wrapper {
+  margin-bottom: 28rpx;
+  animation: fadeInUp 0.3s ease-out;
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20rpx);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.message-row {
+  display: flex;
+  align-items: flex-start;
+}
+
+.msg-row-user {
+  flex-direction: row;
+  justify-content: flex-end;
+}
+
+/* ============ 头像 ============ */
+.msg-avatar {
+  width: 72rpx;
+  height: 72rpx;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.msg-avatar-ai {
+  background: linear-gradient(135deg, #4A90E2, #7B68EE);
+}
+
+.msg-avatar-icon {
+  font-size: 36rpx;
+}
+
+.msg-avatar-user {
+  background: #3A7BFF;
+}
+
+.msg-avatar-img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+
+/* ============ 消息气泡 ============ */
+.msg-bubble {
+  max-width: 70%;
+  padding: 20rpx 28rpx;
+  border-radius: 20rpx;
+  position: relative;
+  word-break: break-all;
+}
+
+/* AI 消息气泡（左侧） */
+.msg-bubble-ai {
+  margin-left: 16rpx;
+  background: #FFFFFF;
+  border-top-left-radius: 6rpx;
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.06);
+}
+
+/* 用户消息气泡（右侧） */
+.msg-bubble-user {
+  margin-right: 16rpx;
+  background: linear-gradient(135deg, #3A7BFF, #4A90E2);
+  color: #FFFFFF;
+  border-top-right-radius: 6rpx;
+  box-shadow: 0 4rpx 12rpx rgba(58, 123, 255, 0.25);
+}
+
+/* ============ 消息内容 ============ */
+.msg-content {
+  font-size: 30rpx;
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+
+.msg-time {
+  display: block;
+  font-size: 22rpx;
+  color: #999999;
+  margin-top: 8rpx;
+}
+
+.msg-time-user {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+/* ============ 加载动画（AI思考中） ============ */
+.msg-loading {
+  padding: 28rpx 36rpx;
+}
+
+.loading-dots {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+}
+
+.dot {
+  width: 16rpx;
+  height: 16rpx;
+  background: #C0C0C0;
+  border-radius: 50%;
+  animation: bounce 1.4s infinite ease-in-out both;
+}
+
+.dot-1 { animation-delay: -0.32s; }
+.dot-2 { animation-delay: -0.16s; }
+.dot-3 { animation-delay: 0s; }
+
+@keyframes bounce {
+  0%, 80%, 100% {
+    transform: scale(0.6);
+    opacity: 0.4;
+  }
+  40% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* ============ 底部留白 ============ */
+.chat-bottom-spacer {
+  height: 200rpx;
+}
+
+/* ============ 底部输入区域（固定） ============ */
+.input-area {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: #FFFFFF;
+  padding: 20rpx 24rpx;
+  padding-bottom: calc(20rpx + env(safe-area-inset-bottom));
+  box-shadow: 0 -2rpx 12rpx rgba(0, 0, 0, 0.04);
+  z-index: 100;
+}
+
+.input-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
+/* 输入框 */
+.chat-input {
+  flex: 1;
+  height: 80rpx;
+  background: #F5F5F5;
+  border-radius: 40rpx;
+  padding: 0 32rpx;
+  font-size: 30rpx;
+  color: #333333;
+  border: 2rpx solid #E8E8E8;
+}
+
+.chat-input:focus {
+  border-color: #3A7BFF;
+  background: #FFFFFF;
+}
+
+/* 输入框占位符 */
+.input-placeholder {
+  color: #BBBBBB;
+  font-size: 28rpx;
+}
+
+/* 发送按钮 */
+.send-btn {
+  width: 140rpx;
+  height: 80rpx;
+  border-radius: 40rpx;
+  background: #E0E0E0;
+  color: #999999;
+  font-size: 30rpx;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all 0.3s;
+  border: none;
+  padding: 0;
+  line-height: 80rpx;
+}
+
+.send-btn::after {
+  border: none;
+}
+
+.send-btn-active {
+  background: linear-gradient(135deg, #3A7BFF, #4A90E2);
+  color: #FFFFFF;
+  box-shadow: 0 4rpx 12rpx rgba(58, 123, 255, 0.35);
+}
+
+.send-btn[disabled] {
+  background: #E0E0E0;
+  color: #999999;
+}
+
+/* ============ 语音预留提示 ============ */
+.voice-hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 12rpx;
+  gap: 8rpx;
+}
+
+.voice-icon {
+  font-size: 24rpx;
+}
+
+.voice-text {
+  font-size: 22rpx;
+  color: #BBBBBB;
+}
+
+/* ============ 历史会话面板 ============ */
+.history-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.4);
+  z-index: 150;
+}
+
+.history-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 76%;
+  background: #FFFFFF;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  box-shadow: -4rpx 0 20rpx rgba(0, 0, 0, 0.1);
+}
+
+.history-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 32rpx 28rpx 20rpx;
+  border-bottom: 2rpx solid #F0F0F0;
+  flex-shrink: 0;
+}
+
+.history-title {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #333333;
+}
+
+.history-close {
+  font-size: 28rpx;
+  color: #3A7BFF;
+  padding: 8rpx 12rpx;
+}
+
+.history-scroll {
+  flex: 1;
+  min-height: 0;
+  padding: 12rpx 20rpx;
+  box-sizing: border-box;
+}
+
+.history-loading,
+.history-empty {
+  padding: 60rpx 20rpx;
+  text-align: center;
+  font-size: 26rpx;
+  color: #999999;
+  line-height: 1.8;
+}
+
+.history-item {
+  display: flex;
+  align-items: center;
+  padding: 22rpx 20rpx;
+  border-radius: 16rpx;
+  margin-bottom: 12rpx;
+  background: #F7F8FA;
+}
+
+.history-item-active {
+  background: #EAF2FF;
+}
+
+.history-item-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.history-item-title {
+  font-size: 28rpx;
+  color: #333333;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.history-item-meta {
+  margin-top: 8rpx;
+  font-size: 22rpx;
+  color: #999999;
+}
+
+.history-item-delete {
+  flex-shrink: 0;
+  margin-left: 16rpx;
+  padding: 10rpx 16rpx;
+  font-size: 24rpx;
+  color: #E64340;
+  border-radius: 12rpx;
+  background: #FFF0EF;
+}
+
+/* ============ 老年关怀模式覆盖 ============ */
+.container.elder-mode .chat-input {
+  height: 96rpx;
+  font-size: 34rpx;
+}
+
+.container.elder-mode .send-btn {
+  width: 160rpx;
+  height: 96rpx;
+  font-size: 34rpx;
+  line-height: 96rpx;
+}
+
+.container.elder-mode .msg-content {
+  font-size: 36rpx;
+}
+
+.container.elder-mode .msg-avatar {
+  width: 88rpx;
+  height: 88rpx;
+}
+
+/* ============ 回复反馈按钮 ============ */
+.msg-bubble-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: 70%;
+}
+
+.msg-bubble-wrap .msg-bubble {
+  max-width: 100%;
+}
+
+.msg-feedback {
+  display: flex;
+  align-items: center;
+  margin: 10rpx 0 0 16rpx;
+}
+
+.feedback-btn {
+  display: flex;
+  align-items: center;
+  margin-right: 16rpx;
+  padding: 6rpx 18rpx;
+  font-size: 22rpx;
+  color: #8A94A6;
+  background: #F4F6FA;
+  border-radius: 999rpx;
+  border: 1rpx solid transparent;
+}
+
+.feedback-btn text:first-child {
+  margin-right: 6rpx;
+}
+
+.feedback-btn-active-up {
+  color: #2F9E44;
+  background: rgba(47, 158, 68, 0.12);
+  border-color: rgba(47, 158, 68, 0.4);
+}
+
+.feedback-btn-active-down {
+  color: #E5484D;
+  background: rgba(229, 72, 77, 0.12);
+  border-color: rgba(229, 72, 77, 0.4);
+}
+
+/* ============ 推荐问题 ============ */
+.quick-panel {
+  margin: 8rpx 0 24rpx;
+  padding: 24rpx;
+  background: #FFFFFF;
+  border-radius: 20rpx;
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.04);
+}
+
+.quick-title {
+  display: block;
+  margin-bottom: 16rpx;
+  font-size: 24rpx;
+  color: #8A94A6;
+}
+
+.quick-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx;
+}
+
+.quick-chip {
+  padding: 12rpx 24rpx;
+  font-size: 26rpx;
+  color: #3A7BFF;
+  background: #F2F6FF;
+  border: 1rpx solid rgba(58, 123, 255, 0.25);
+  border-radius: 999rpx;
+}
+
+.quick-chip:active {
+  background: #E2ECFF;
+}
+
+/* ============ 失败提示与重试 ============ */
+.msg-bubble-error {
+  background: #FFF5F5;
+  border: 1rpx solid rgba(229, 72, 77, 0.25);
+}
+
+.msg-retry-row {
+  margin: 10rpx 0 0 16rpx;
+}
+
+.retry-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 8rpx 24rpx;
+  font-size: 24rpx;
+  color: #E5484D;
+  background: rgba(229, 72, 77, 0.1);
+  border-radius: 999rpx;
+}
+
+.retry-btn text:first-child {
+  margin-right: 8rpx;
+}
+
+.loading-text {
+  margin-left: 16rpx;
+  font-size: 24rpx;
+  color: #8A94A6;
+}
+
+.msg-loading {
+  display: flex;
+  align-items: center;
+}
+
+.msg-feedback {
+  flex-wrap: wrap;
+}
+
+/* ============ 历史会话搜索 / 操作 ============ */
+.history-search-wrap {
+  display: flex;
+  align-items: center;
+  margin: 16rpx 20rpx 4rpx;
+  padding: 0 20rpx;
+  height: 72rpx;
+  background: #F5F7FA;
+  border-radius: 36rpx;
+  flex-shrink: 0;
+}
+
+.history-search-icon {
+  margin-right: 12rpx;
+  font-size: 24rpx;
+}
+
+.history-search-input {
+  flex: 1;
+  min-width: 0;
+  height: 72rpx;
+  font-size: 26rpx;
+  color: #333333;
+}
+
+.history-search-placeholder {
+  color: #A3ACBB;
+  font-size: 26rpx;
+}
+
+.history-search-clear {
+  padding: 8rpx 12rpx;
+  font-size: 24rpx;
+  color: #999999;
+}
+
+.history-item-preview {
+  margin-top: 6rpx;
+  font-size: 22rpx;
+  color: #8A94A6;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.history-item-actions {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  margin-left: 12rpx;
+}
+
+.history-item-rename {
+  padding: 8rpx 16rpx;
+  font-size: 22rpx;
+  color: #3A7BFF;
+  border-radius: 12rpx;
+  background: #EAF2FF;
+  margin-bottom: 8rpx;
+}
+
+.history-item-actions .history-item-delete {
+  margin-left: 0;
+  padding: 8rpx 16rpx;
+  font-size: 22rpx;
+}
+
+.history-more {
+  padding: 24rpx 0;
+  text-align: center;
+  font-size: 26rpx;
+  color: #3A7BFF;
+}
+
+.history-no-more {
+  padding: 24rpx 0;
+  text-align: center;
+  font-size: 22rpx;
+  color: #A3ACBB;
+}
+
+.history-footer {
+  flex-shrink: 0;
+  padding: 16rpx 28rpx;
+  padding-bottom: calc(16rpx + env(safe-area-inset-bottom));
+  border-top: 2rpx solid #F0F0F0;
+}
+
+.history-clear {
+  text-align: center;
+  padding: 14rpx 0;
+  font-size: 26rpx;
+  color: #E64340;
+  background: #FFF0EF;
+  border-radius: 16rpx;
+}
+
+/* 老年模式适配推荐问题 */
+.container.elder-mode .quick-chip {
+  font-size: 30rpx;
+  padding: 16rpx 28rpx;
+}
+
+/* ============ Markdown 富文本回复 ============ */
+.msg-rich {
+  display: block;
+  white-space: normal;
+  font-size: 30rpx;
+  line-height: 1.7;
+  color: #24324A;
+  word-break: break-word;
+}
+
+.container.elder-mode .msg-rich {
+  font-size: 36rpx;
+}

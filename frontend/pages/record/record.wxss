@@ -1,0 +1,95 @@
+@import "../../styles/subpage.wxss";
+
+.bmi-row {
+  display: flex;
+  align-items: center;
+  gap: 28rpx;
+}
+
+.bmi-circle {
+  width: 180rpx;
+  height: 180rpx;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: linear-gradient(135deg, #EAF1FF, #F4F9FF);
+  border: 6rpx solid #D7E6FF;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.bmi-value {
+  font-size: 48rpx;
+  font-weight: 700;
+  color: #2B5FCC;
+  line-height: 1.2;
+}
+
+.bmi-label {
+  font-size: 21rpx;
+  color: #8A94A6;
+}
+
+.bmi-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.bmi-status {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: #18A058;
+}
+
+.bmi-high {
+  color: #E8862E;
+}
+
+.bmi-danger {
+  color: #E5484D;
+}
+
+.bmi-low {
+  color: #3A7BFF;
+}
+
+.bmi-desc {
+  display: block;
+  font-size: 22rpx;
+  color: #8A94A6;
+  line-height: 1.7;
+  margin-top: 10rpx;
+}
+
+.two-col {
+  display: flex;
+  gap: 18rpx;
+}
+
+.col-item {
+  flex: 1;
+  min-width: 0;
+}
+
+.record-links {
+  background: #FFFFFF;
+  border-radius: 26rpx;
+  padding: 6rpx 30rpx;
+  margin-top: 24rpx;
+  box-shadow: 0 6rpx 22rpx rgba(28, 66, 128, 0.05);
+}
+
+.record-note {
+  text-align: center;
+  font-size: 21rpx;
+  color: #A3ACBB;
+  line-height: 1.8;
+  padding: 22rpx 30rpx 0;
+}
+
+/* 页面整体留白：让蓝色头卡与白色卡片都落在内容区内部，不贴手机边缘 */
+.subpage {
+  padding-left: 44rpx;
+  padding-right: 44rpx;
+}

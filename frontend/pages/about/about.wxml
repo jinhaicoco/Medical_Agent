@@ -1,0 +1,100 @@
+<view class="subpage">
+
+  <!-- 品牌信息 -->
+  <view class="about-hero">
+    <image class="about-logo" src="/images/login/logo.jpg" mode="aspectFill" />
+    <text class="about-name">糖康智护</text>
+    <text class="about-slogan">让每一次控糖，都有迹可循</text>
+    <view class="about-version">v{{version}} · {{buildDate}}</view>
+  </view>
+
+  <!-- 简介 -->
+  <view class="section">
+    <view class="section-title">
+      <view class="section-title-text">关于我们</view>
+    </view>
+    <text class="about-text">
+      糖康智护是一款面向糖尿病患者及家属的健康管理小程序。我们把血糖记录、用药提醒、饮食分析、运动管理和健康报告放在一起，帮助您更轻松地坚持日常管理。
+    </text>
+    <text class="about-text">
+      我们相信，控糖不是一个人的战斗。通过亲友关怀和糖宝 AI，家人和工具都可以成为您的支持者。
+    </text>
+  </view>
+
+  <!-- 功能 -->
+  <view class="section">
+    <view class="section-title">
+      <view class="section-title-text">我们能做什么</view>
+    </view>
+    <view class="feature-grid">
+      <view class="feature-item" wx:for="{{features}}" wx:key="title">
+        <view class="feature-icon">{{item.icon}}</view>
+        <text class="feature-title">{{item.title}}</text>
+        <text class="feature-desc">{{item.desc}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 协议与支持 -->
+  <view class="section about-links">
+    <view class="row" bindtap="goAgreement" data-type="user">
+      <view class="row-left">
+        <view class="row-icon">📄</view>
+        <view class="row-body"><view class="row-title">用户服务协议</view></view>
+      </view>
+      <text class="chevron">›</text>
+    </view>
+    <view class="row" bindtap="goAgreement" data-type="privacy">
+      <view class="row-left">
+        <view class="row-icon">🛡️</view>
+        <view class="row-body"><view class="row-title">隐私政策</view></view>
+      </view>
+      <text class="chevron">›</text>
+    </view>
+    <view class="row" bindtap="goHelp">
+      <view class="row-left">
+        <view class="row-icon">❓</view>
+        <view class="row-body"><view class="row-title">帮助中心</view></view>
+      </view>
+      <text class="chevron">›</text>
+    </view>
+    <view class="row" bindtap="goFeedback">
+      <view class="row-left">
+        <view class="row-icon">✍️</view>
+        <view class="row-body"><view class="row-title">意见反馈</view></view>
+      </view>
+      <text class="chevron">›</text>
+    </view>
+    <view class="row" bindtap="goService">
+      <view class="row-left">
+        <view class="row-icon">💬</view>
+        <view class="row-body"><view class="row-title">联系我们</view></view>
+      </view>
+      <text class="chevron">›</text>
+    </view>
+  </view>
+
+  <!-- 更新记录 -->
+  <view class="section">
+    <view class="section-title">
+      <view class="section-title-text">更新记录</view>
+    </view>
+    <view class="milestone" wx:for="{{milestones}}" wx:key="version">
+      <view class="milestone-dot"></view>
+      <view class="milestone-body">
+        <view class="milestone-head">
+          <text class="milestone-version">{{item.version}}</text>
+          <text class="milestone-date">{{item.date}}</text>
+        </view>
+        <text class="milestone-desc">{{item.desc}}</text>
+      </view>
+    </view>
+    <button class="btn-ghost update-btn" bindtap="checkUpdate">检查更新</button>
+  </view>
+
+  <view class="copyright" bindtap="copyCopyright">
+    <text>© 2026 糖康智护</text>
+    <text>仅供健康管理参考，不替代医生诊疗</text>
+  </view>
+
+</view>
