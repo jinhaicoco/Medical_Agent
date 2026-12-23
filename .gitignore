@@ -51,6 +51,10 @@ uploads/
 upload/
 static/uploads/
 
+# Local runtime data (points, invite codes, contacts etc.) and local export packages
+backend/data/
+exports/
+
 # OS files
 .DS_Store
 Thumbs.db
