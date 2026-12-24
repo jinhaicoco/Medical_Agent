@@ -175,13 +175,20 @@ def main() -> None:
         # “N changes detected” 噪声；热重载本身只关心 .py（uvicorn 默认过滤），这里静默该日志。
         logging.getLogger("watchfiles").setLevel(logging.WARNING)
 
+    uvicorn_kwargs = {
+        "host": host,
+        "port": args.port,
+        "reload": reload_enabled,
+        "access_log": settings.ACCESS_LOG,
+    }
+    if reload_enabled:
+        # 显式指定监听目录为 backend，避免 PyCharm 工作目录不同导致热重载失效
+        uvicorn_kwargs["reload_dirs"] = [str(BACKEND_DIR)]
+        uvicorn_kwargs["reload_excludes"] = ["__pycache__", "*.pyc"]
     uvicorn.run(
         "app.main:app",
-        host=host,
-        port=args.port,
-        reload=reload_enabled,
-        access_log=settings.ACCESS_LOG,
         app_dir=str(BACKEND_DIR),
+        **uvicorn_kwargs,
     )
 
 

@@ -77,7 +77,13 @@ Page({
     wx.hideLoading();
     wx.showToast({ title, icon: 'success' });
     setTimeout(() => {
-      wx.navigateBack({ delta: 1 });
+      const pages = typeof getCurrentPages === 'function' ? getCurrentPages() : [];
+      if (pages && pages.length > 1) {
+        wx.navigateBack({ delta: 1 });
+      } else {
+        // 直接以登录页作为启动页时没有上一页，返回首页
+        wx.switchTab({ url: '/pages/index/index' });
+      }
     }, 1200);
   },
 

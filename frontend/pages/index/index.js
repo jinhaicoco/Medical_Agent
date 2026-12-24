@@ -4,7 +4,6 @@
  */
 const app = getApp();
 const util = require('../../utils/util');
-const localDb = require('../../utils/local-db');
 const api = require('../../utils/api');
 
 Page({
@@ -181,6 +180,16 @@ Page({
     const that = this;
     const today = util.getCurrentDate();
 
+    // 未登录：不读取本机演示数据/缓存，首页血糖数值保持“--”
+    if (!api.isLoggedIn()) {
+      this.setData({
+        latestBloodSugar: null,
+        glucoseStatusText: '今日尚未记录',
+        glucoseStatusLevel: 'empty',
+      });
+      return;
+    }
+
     // 展示一条血糖记录（后端与本地字段结构一致）
     const applyRecord = (record) => {
       const evaluation = util.evaluateBloodSugar(record.value, record.period);
@@ -203,6 +212,7 @@ Page({
 
     // 无记录时回退到本地缓存
     const applyCached = () => {
+      if (!api.isLoggedIn()) return false;
       const cached = wx.getStorageSync('latestBloodSugar');
       if (cached && cached.value) {
         const glucoseStatus = that.getGlucoseStatus(cached.level);
@@ -216,60 +226,35 @@ Page({
       return false;
     };
 
+    const applyEmpty = () => {
+      that.setData({
+        latestBloodSugar: null,
+        glucoseStatusText: '今日尚未记录',
+        glucoseStatusLevel: 'empty',
+      });
+    };
+
     try {
-      if (api.isLoggedIn()) {
-        // 已登录：读取后端最新一条血糖记录
-        const res = await api.listGlucose({ page: 1, page_size: 1 });
-        const items = (res.items || res.data || []).map(api.toBloodRecord);
-        if (items.length > 0) {
-          applyRecord(items[0]);
-          return;
-        }
-      } else {
-        // 未登录：使用本地示例数据
-        const db = localDb.database();
-        // 先查询今日最新记录
-        let result = await db
-          .collection('blood_sugar')
-          .where({
-            date: today,
-          })
-          .orderBy('createTime', 'desc')
-          .limit(1)
-          .get();
-
-        // 今日尚未记录时，展示最近一次测量值，避免首页一直是“--”
-        if (!result.data || result.data.length === 0) {
-          result = await db
-            .collection('blood_sugar')
-            .orderBy('createTime', 'desc')
-            .limit(1)
-            .get();
-        }
-
-        if (result.data && result.data.length > 0) {
-          applyRecord(result.data[0]);
-          return;
-        }
+      // 已登录：读取后端最新一条血糖记录
+      const res = await api.listGlucose({ page: 1, page_size: 1 });
+      // 请求期间若已退出登录，丢弃结果，避免未登录仍显示数字
+      if (!api.isLoggedIn()) {
+        applyEmpty();
+        return;
+      }
+      const items = (res.items || res.data || []).map(api.toBloodRecord);
+      if (items.length > 0) {
+        applyRecord(items[0]);
+        return;
       }
 
-      // 没有任何记录时再尝试本地缓存
-      if (!applyCached()) {
-        that.setData({
-          latestBloodSugar: null,
-          glucoseStatusText: '今日尚未记录',
-          glucoseStatusLevel: 'empty',
-        });
-      }
+      // 没有任何记录时显示空状态（不再用本机示例缓存冒充真实记录）
+      applyEmpty();
     } catch (error) {
       console.error('加载血糖数据失败:', error);
       // 网络错误时，尝试从本地缓存读取
       if (!applyCached()) {
-        that.setData({
-          latestBloodSugar: null,
-          glucoseStatusText: '今日尚未记录',
-          glucoseStatusLevel: 'empty',
-        });
+        applyEmpty();
       }
     }
   },

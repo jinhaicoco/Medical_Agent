@@ -46,14 +46,7 @@ const seedDemoData = () => {
       });
     });
 
-    // 最新一条同步缓存给首页兜底使用
-    wx.setStorageSync('latestBloodSugar', {
-      value: 6.1,
-      period: '空腹',
-      time: '07:20',
-      level: 'normal',
-      label: '正常',
-    });
+    // 不再写入首页血糖缓存：未登录首页不显示血糖数字，缓存可能被新账号误读
     wx.setStorageSync(SEED_FLAG, true);
   } catch (error) {
     console.warn('写入示例数据失败:', error);

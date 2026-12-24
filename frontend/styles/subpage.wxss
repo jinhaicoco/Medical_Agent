@@ -15,16 +15,16 @@ page {
   color: #2B3648;
 }
 
-/* 顶部主视觉 */
+/* 顶部主视觉：通栏铺满屏幕，直角无边框无投影 */
 .hero {
   position: relative;
   overflow: hidden;
   background: linear-gradient(135deg, #3A7BFF 0%, #5FA8FF 60%, #8FD3FF 100%);
-  border-radius: 32rpx;
-  padding: 38rpx 32rpx;
+  border-radius: 0;
+  padding: 44rpx 32rpx 40rpx;
   color: #FFFFFF;
-  margin-bottom: 24rpx;
-  box-shadow: 0 12rpx 28rpx rgba(58, 123, 255, 0.22);
+  margin: -24rpx -32rpx 24rpx;
+  box-shadow: none;
 }
 
 .hero::after {

@@ -100,6 +100,12 @@ const syncLocalBloodRecords = async () => {
   for (let i = 0; i < candidates.length; i += 1) {
     const { record, source } = candidates[i];
     const key = buildKey(record);
+    // 首次启动写入的演示血糖仅用于未登录本地展示，不上传到真实账号
+    if (record.remark === '示例记录') {
+      result.skipped += 1;
+      await removeSynced(source);
+      continue;
+    }
     if (existing[key]) {
       result.skipped += 1;
       await removeSynced(source);
