@@ -106,8 +106,9 @@ async def refresh_tangkang_articles(
 ):
     """抓取并更新最近与血糖相关的科普文章（接口 POST /articles/refresh）。
 
-    从公开 RSS 资讯源采集最新血糖/糖尿病相关文章，按标题去重后写入
-    ``tk_article``，返回本次新增数量与新增文章摘要列表。
+    从中国疾控中心、健康报、人民网健康等权威网站抓取糖尿病/血糖科普文章正文，
+    清洗排版后按标题和原文链接去重写入 ``tk_article``，返回本次新增数量与
+    新增文章摘要列表。
     """
     await enforce_limit(article_refresh_rate_limiter, f"user:{current_user.id}")
     result = await refresh_articles()

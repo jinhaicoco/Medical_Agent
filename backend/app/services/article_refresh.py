@@ -1,11 +1,17 @@
-"""科普文章自动更新服务。
+"""科普文章自动抓取与更新服务。
 
-从公开 RSS 源（必应搜索 RSS、中国新闻网健康 RSS）采集最近与血糖/糖尿病相关的
-文章摘要，仅保留国家卫生健康部门、疾控中心、医学会、公立医院及官方媒体等
-权威来源，写入 ``tk_article`` 表供小程序「科普专区」展示。
+直接从国内权威卫生健康机构及官方媒体网站（中国疾病预防控制中心、健康报、
+人民网健康等）抓取公开的糖尿病/血糖科普文章正文，清洗排版后写入
+``tk_article`` 表，供小程序「科普专区」展示。
 
-只保存标题、摘要、来源和原文链接，不抓取受版权保护或需要登录的完整正文；
-入库时按标题去重，重复刷新不会产生重复文章。
+抓取策略：
+1. 从来源网站的科普栏目列表页、首页发现与血糖/糖尿病相关的新文章链接；
+2. 同时保留一批已核实的权威文章地址作为种子，保证首次入库即有真实内容；
+3. 逐篇抓取详情页 HTML，按站点结构提取标题、发布时间、正文段落和来源；
+4. 按标题与原文链接双重去重，历史文章只增不删。
+
+不依赖 RSS 摘要，也不使用本地知识库改写生成内容；所有入库文章正文均来自
+来源网站公开页面，并在文末保留原文链接与版权说明。
 """
 from __future__ import annotations
 
@@ -14,60 +20,46 @@ import html
 import json
 import logging
 import re
-import zipfile
 from datetime import datetime, timedelta, timezone
-from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import Optional
-from urllib.parse import quote, urlparse
-from xml.etree import ElementTree as ET
+from urllib.parse import urljoin, urlparse
 
 import httpx
+from bs4 import BeautifulSoup
 
-from app.config.config import APP_DIR, BACKEND_DIR, settings
+from app.config.config import BACKEND_DIR, settings
 from app.db import tangkang
 
 
 logger = logging.getLogger(__name__)
 
-BING_RSS_URL = (
-    "https://www.bing.com/search?q={query}&format=rss&setlang=zh-cn&cc=cn"
-)
-BING_QUERIES = (
-    "血糖 糖尿病",
-    "控糖 饮食",
-    "血糖监测 最新",
-    "糖尿病 用药",
-    "糖尿病 运动",
-)
-CHINANEWS_HEALTH_RSS = "https://www.chinanews.com.cn/rss/health.xml"
-
-# 每日自动整理文章使用的本地权威资料（只读取 docx 正文，不修改原文档）。
-# 外部权威源当天没有新文章时，从这些指南轮换选取片段整理科普文章。
-KNOWLEDGE_BASE_DIR = APP_DIR / "agent" / "knowledge_base"
-DAILY_SOURCE_DOCS = (
-    ("中国糖尿病防治指南（2024年版）.docx", "中国糖尿病防治指南（2024年版）"),
-    ("中国糖尿病医学营养治疗指南.docx", "中国糖尿病医学营养治疗指南"),
-    ("中国1型糖尿病诊治指南.docx", "中国1型糖尿病诊治指南"),
-    ("中国持续葡萄糖监测临床应用指南.docx", "中国持续葡萄糖监测临床应用指南"),
-    ("中国妊娠期糖尿病母儿共同管理指南.docx", "中国妊娠期糖尿病母儿共同管理指南"),
-    ("2型糖尿病患者体重管理专家共识.docx", "2型糖尿病患者体重管理专家共识"),
-    ("糖尿病的三级预防.docx", "糖尿病的三级预防"),
-    ("糖尿病的分类.docx", "糖尿病的分类"),
-)
-DAILY_ARTICLE_CATEGORIES = (
-    "血糖监测",
-    "饮食",
-    "运动",
-    "用药",
-    "急救",
-    "老年关怀",
-    "基础知识",
-    "并发症",
-    "预防",
+# 中国疾控中心科普栏目列表页：每天检查一次，发现新的糖尿病/血糖科普文章
+CHINACDC_LIST_URLS = (
+    "https://www.chinacdc.cn/jkkp/yyjk/jbyy/",
+    "https://www.chinacdc.cn/jkkp/mxfcrb/fpdx/",
 )
 
-# 与血糖、糖尿病相关的关键词；标题或摘要至少命中一个才会收录
+# 健康报：首页用于发现新文章，种子地址为已核实的糖尿病相关权威报道/科普
+JKB_LIST_URLS = ("https://www.jkb.com.cn/",)
+JKB_SEED_URLS = (
+    "https://www.jkb.com.cn/technology/2026/1209/516110.html",
+    "https://www.jkb.com.cn/industryNews/2026/1116/515494.html",
+    "https://www.jkb.com.cn/depth/2026/1126/515788.html",
+    "https://jkb.com.cn/science/2026/0810/512997.html",
+)
+
+# 人民网健康：首页用于发现新文章，种子地址为已核实的糖尿病相关科普/服务信息
+PEOPLE_LIST_URLS = ("http://health.people.com.cn/",)
+PEOPLE_SEED_URLS = (
+    "http://health.people.com.cn/n1/2026/0112/c14739-40643389.html",
+    "http://health.people.com.cn/n1/2025/1114/c14739-40604191.html",
+    "http://health.people.com.cn/n1/2025/1206/c14739-40618686.html",
+    "http://health.people.com.cn/n1/2025/1115/c14739-40604377.html",
+    "http://health.people.com.cn/n1/2023/0519/c14739-32689753.html",
+)
+
+# 与血糖、糖尿病相关的关键词；标题或正文至少命中一个才会收录
 KEYWORDS = (
     "血糖",
     "糖尿病",
@@ -100,7 +92,7 @@ SOURCE_NAMES = {
     "jkb.com.cn": "健康报",
     "jksb.com.cn": "健康时报",
     "chinanews.com.cn": "中国新闻网",
-    "people.com.cn": "人民网",
+    "people.com.cn": "人民网健康",
     "xinhuanet.com": "新华网",
     "news.cn": "新华网",
     "cctv.com": "央视网",
@@ -118,6 +110,23 @@ BLOCKED_TITLE_WORDS = (
     "直播预告",
 )
 
+# 正文抽取时需要剔除的页面噪声段落
+BOILERPLATE_PARTS = (
+    "责任编辑",
+    "责编：",
+    "点击播报本文",
+    "分享到：",
+    "扫一扫",
+    "字体：",
+    "打印本页",
+    "关闭窗口",
+    "相关阅读",
+    "上一篇",
+    "下一篇",
+    "（本报记者",
+    "(本报记者",
+)
+
 # 固定东八区，避免 Windows 缺少 tzdata 时 zoneinfo 报错
 _TZ_CST = timezone(timedelta(hours=8))
 
@@ -133,38 +142,19 @@ def _get_lock() -> asyncio.Lock:
 
 
 def _clean_text(value: Optional[str]) -> str:
-    """去除 HTML 标签、反转义实体并压缩空白，得到纯文本摘要。"""
+    """去除 HTML 标签、反转义实体并压缩空白，得到纯文本。"""
     if not value:
         return ""
     text = re.sub(r"<[^>]+>", " ", str(value))
     text = html.unescape(text)
+    text = text.replace("\xa0", " ").replace("\u3000", " ")
     text = re.sub(r"\s+", " ", text).strip()
     return text
 
 
 def _normalize_title(title: str) -> str:
     """生成标题去重键：忽略大小写、空白与标点差异。"""
-    # 去掉空白与标点，统一大小写，避免“标题稍作改动”导致重复入库
     return re.sub(r"[\W_]+", "", (title or "").lower())
-
-
-def _parse_pub_date(value: Optional[str], fallback: datetime) -> datetime:
-    """解析 RSS 发布时间并转成东八区本地时间；缺失/异常/未来时间回退到 ``fallback``。"""
-    text = (value or "").strip()
-    if not text:
-        return fallback
-    try:
-        dt = parsedate_to_datetime(text)
-    except (TypeError, ValueError, IndexError):
-        return fallback
-    if dt is None:
-        return fallback
-    if dt.tzinfo is not None:
-        dt = dt.astimezone(_TZ_CST).replace(tzinfo=None)
-    now = datetime.now()
-    if dt.year < 2000 or dt > now + timedelta(days=1):
-        return fallback
-    return min(dt, now)
 
 
 def _source_name(url: str) -> Optional[str]:
@@ -179,13 +169,13 @@ def _source_name(url: str) -> Optional[str]:
 
 
 def _is_relevant(text: str) -> bool:
-    """判断标题+摘要文本是否命中血糖/糖尿病相关关键词（忽略大小写）。"""
+    """判断标题/正文文本是否命中血糖或糖尿病相关关键词（忽略大小写）。"""
     lowered = text.lower()
     return any(keyword.lower() in lowered for keyword in KEYWORDS)
 
 
 def _categorize(text: str) -> str:
-    """按标题/摘要关键词归类到现有科普分类。"""
+    """按标题/正文关键词归类到现有科普分类。"""
     if any(
         word in text
         for word in (
@@ -196,12 +186,14 @@ def _categorize(text: str) -> str:
             "蔬菜",
             "膳食",
             "营养",
+            "食养",
             "升糖",
             "GI",
             "怎么吃",
             "吃什么",
             "能吃",
             "控糖餐",
+            "补水",
         )
     ):
         return "饮食"
@@ -219,6 +211,7 @@ def _categorize(text: str) -> str:
             "司美格鲁肽",
             "GLP-1",
             "治疗",
+            "新药",
         )
     ):
         return "用药"
@@ -235,6 +228,7 @@ def _categorize(text: str) -> str:
             "瑜伽",
             "步数",
             "走路",
+            "活动",
         )
     ):
         return "运动"
@@ -253,6 +247,8 @@ def _categorize(text: str) -> str:
             "指标",
             "自测",
             "复查",
+            "筛查",
+            "诊断",
         )
     ):
         return "血糖监测"
@@ -264,104 +260,91 @@ def _categorize(text: str) -> str:
             "酮症",
             "并发症",
             "足部",
+            "糖尿病足",
+            "眼底",
+            "视网膜",
+            "肾病",
             "护理",
             "老年",
             "睡眠",
             "情绪",
             "戒烟",
             "疫苗",
+            "体重",
         )
     ):
         return "生活"
-    return "血糖监测"
+    if any(word in text for word in ("预防", "高危人群", "早发现", "早行动")):
+        return "预防"
+    return "基础知识"
 
 
-def _parse_rss_items(content: bytes, fallback_time: datetime) -> list[dict]:
-    """解析 RSS XML，返回 title/link/summary/published_at 列表。"""
-    try:
-        root = ET.fromstring(content)
-    except ET.ParseError as exc:
-        logger.warning("RSS 解析失败: %s", exc)
-        return []
+def _parse_datetime_text(value: Optional[str], fallback: Optional[datetime] = None) -> datetime:
+    """从常见中文/数字日期文本中解析发布时间（东八区、无时区 info）。
 
-    result: list[dict] = []
-    for item in root.iter():
-        if item.tag.split("}")[-1] != "item":
+    依次尝试 ``YYYY-MM-DD HH:MM:SS``、``YYYY-MM-DD``、``YYYY年M月D日 HH:MM``；
+    缺失、异常或未来时间回退到 ``fallback``，未提供 fallback 时使用当前时间。
+    """
+    text = (value or "").strip()
+    fallback = fallback or datetime.now()
+    patterns = (
+        (r"(20\d{2})-(\d{1,2})-(\d{1,2})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?", "dash"),
+        (r"(20\d{2})/(\d{1,2})/(\d{1,2})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?", "dash"),
+        (r"(20\d{2})年(\d{1,2})月(\d{1,2})日\s*(\d{1,2}):(\d{2})(?::(\d{2}))?", "cn"),
+        (r"(20\d{2})-(\d{1,2})-(\d{1,2})", "dash"),
+        (r"(20\d{2})年(\d{1,2})月(\d{1,2})日", "cn"),
+    )
+    for pattern, _kind in patterns:
+        match = re.search(pattern, text)
+        if not match:
             continue
-        fields: dict[str, str] = {}
-        for child in item:
-            tag = child.tag.split("}")[-1]
-            if tag in ("title", "link", "description", "pubDate", "published", "updated"):
-                fields[tag] = child.text or ""
-        title = _clean_text(fields.get("title"))
-        link = (fields.get("link") or "").strip()
-        summary = _clean_text(fields.get("description"))
-        if not title or not link:
+        groups = list(match.groups())
+        year, month, day = int(groups[0]), int(groups[1]), int(groups[2])
+        hour = int(groups[3]) if len(groups) > 3 and groups[3] is not None else 8
+        minute = int(groups[4]) if len(groups) > 4 and groups[4] is not None else 0
+        second = int(groups[5]) if len(groups) > 5 and groups[5] is not None else 0
+        try:
+            dt = datetime(year, month, day, hour, minute, second)
+        except ValueError:
             continue
-        pub_date = (
-            fields.get("pubDate")
-            or fields.get("published")
-            or fields.get("updated")
-        )
-        result.append(
-            {
-                "title": title,
-                "link": link,
-                "summary": summary,
-                "published_at": _parse_pub_date(pub_date, fallback_time),
-            }
-        )
-    return result
+        now = datetime.now()
+        if dt.year < 2000 or dt > now + timedelta(days=1):
+            return min(fallback, now)
+        return min(dt, now)
+    return min(fallback, now)
 
 
-async def _fetch_rss(url: str) -> Optional[bytes]:
-    """以浏览器 UA 抓取 RSS 原始字节；HTTP 错误由 ``raise_for_status`` 抛出。"""
-    headers = {
-        "User-Agent": (
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-            "(KHTML, like Gecko) Chrome/120.0 Safari/537.36"
-        ),
-        "Accept": "application/rss+xml, application/xml, text/xml, */*",
-        "Accept-Language": "zh-CN,zh;q=0.9",
-    }
-    async with httpx.AsyncClient(
-        timeout=settings.ARTICLE_REFRESH_TIMEOUT_SECONDS,
-        follow_redirects=True,
-        headers=headers,
-    ) as client:
-        response = await client.get(url)
-    response.raise_for_status()
-    return response.content
+def _parse_pub_date(value: Optional[str], fallback: datetime) -> datetime:
+    """解析 RSS 等来源的日期字符串并转成东八区本地时间。
 
+    兼容 RFC2822（RSS pubDate）与常见中文日期；解析失败时返回 ``fallback``。
+    """
+    text = (value or "").strip()
+    if not text:
+        return fallback
+    parsed = _parse_datetime_text(text, fallback=fallback) if re.search(r"20\d{2}[-年/]", text) else fallback
+    if parsed != fallback or re.search(r"20\d{2}[-年/]\d{1,2}[-月/]", text):
+        return parsed
+    from email.utils import parsedate_to_datetime
 
-async def _fetch_bing(query: str, now: datetime) -> tuple[list[dict], bool]:
-    """抓取并解析一个必应搜索 RSS 查询，返回（条目列表, 是否成功）。"""
-    url = BING_RSS_URL.format(query=quote(query))
     try:
-        content = await _fetch_rss(url)
-    except Exception as exc:
-        logger.warning("抓取必应 RSS 失败（%s）: %s", query, exc)
-        return [], False
-    return _parse_rss_items(content or b"", now), True
-
-
-async def _fetch_chinanews(now: datetime) -> tuple[list[dict], bool]:
-    """抓取中新网健康 RSS，并只保留最近 21 天的条目。"""
-    try:
-        content = await _fetch_rss(CHINANEWS_HEALTH_RSS)
-    except Exception as exc:
-        logger.warning("抓取中新网健康 RSS 失败: %s", exc)
-        return [], False
-    items = _parse_rss_items(content or b"", now)
-    cutoff = now - timedelta(days=21)
-    recent = [item for item in items if item["published_at"] >= cutoff]
-    return recent, True
+        dt = parsedate_to_datetime(text)
+    except (TypeError, ValueError, IndexError):
+        return fallback
+    if dt is None:
+        return fallback
+    if dt.tzinfo is not None:
+        dt = dt.astimezone(_TZ_CST).replace(tzinfo=None)
+    now = datetime.now()
+    if dt.year < 2000 or dt > now + timedelta(days=1):
+        return fallback
+    return min(dt, now)
 
 
 def _build_candidate(
     raw: dict, source_override: Optional[str] = None
 ) -> Optional[dict]:
-    """把原始 RSS 条目清洗为可入库的文章字典。
+    """把原始条目清洗为可入库的文章字典（兼容旧版 RSS 采集与单元测试）。
 
     过滤条件：缺标题/链接、标题含广告招聘噪声、与血糖主题无关、来源不在白名单。
     通过后截断标题(150)/摘要(480)/标签(255)并按关键词归类。
@@ -378,7 +361,6 @@ def _build_candidate(
 
     source_name = _source_name(link) or source_override
     if not source_name:
-        # 不在白名单内的站点（百科、问答、小型营销站等）不收录
         return None
 
     title = title[:150]
@@ -408,34 +390,381 @@ def _build_candidate(
     }
 
 
-async def _collect_candidates() -> tuple[list[dict], int, list[str]]:
-    """并发抓取所有文章源，返回（候选文章、成功源数量、失败信息）。"""
-    now = datetime.now()
-    tasks = [_fetch_bing(query, now) for query in BING_QUERIES]
-    tasks.append(_fetch_chinanews(now))
-    results = await asyncio.gather(*tasks, return_exceptions=True)
+def _decode_html(response: httpx.Response) -> str:
+    """按响应头/meta 声明的编码解码 HTML 字节，失败时回退 UTF-8/GB18030。
 
-    raws: list[dict] = []
-    ok_sources = 0
-    errors: list[str] = []
-    for index, result in enumerate(results):
-        if isinstance(result, Exception):
-            errors.append(f"source-{index}: {result}")
+    参数：
+        response (httpx.Response)：已经完成请求的响应对象。
+
+    返回：
+        str：解码后的 HTML 文本；无法可靠解码时返回空字符串。
+    """
+    content = response.content or b""
+    if not content:
+        return ""
+    match = re.search(rb"charset=['\"]?\s*([\w-]+)", content[:4096], re.I)
+    encodings: list[str] = []
+    if match:
+        encodings.append(match.group(1).decode("ascii", errors="ignore"))
+    if response.charset_encoding:
+        encodings.append(response.charset_encoding)
+    encodings.extend(["utf-8", "gb18030"])
+    for encoding in dict.fromkeys(encodings):
+        try:
+            text = content.decode(encoding)
+        except (LookupError, UnicodeDecodeError):
             continue
-        items, ok = result
-        if ok:
-            ok_sources += 1
-        else:
-            errors.append(f"source-{index}: fetch failed")
-        raws.extend(items)
+        if text.count("\ufffd") <= 10:
+            return text
+    return content.decode("utf-8", errors="ignore")
+
+
+def _extract_paragraphs(container) -> list[str]:
+    """从正文容器中提取干净段落列表。
+
+    优先读取 ``p``/``h1``-``h5``/``li`` 等块级节点；若页面只用 ``<br>`` 分段，
+    则按换行拆分文本。自动剔除脚本、分享栏、责任编辑和重复段落。
+
+    参数：
+        container (bs4.Tag)：正文所在的 DOM 容器。
+
+    返回：
+        list[str]：按原文顺序排列的正文段落，最多 80 段。
+    """
+    if container is None:
+        return []
+    for selector in ("script", "style", "noscript", "iframe", "form", ".editor", ".share"):
+        for node in container.select(selector):
+            node.decompose()
+
+    blocks = container.find_all(["p", "h1", "h2", "h3", "h4", "h5", "li"])
+    if blocks:
+        raw_lines = [block.get_text(" ", strip=True) for block in blocks]
+    else:
+        raw_lines = container.get_text("\n").split("\n")
+
+    paragraphs: list[str] = []
+    seen: set[str] = set()
+    for raw in raw_lines:
+        line = _clean_text(raw)
+        if len(line) < 4:
+            continue
+        if any(part in line for part in BOILERPLATE_PARTS):
+            continue
+        key = re.sub(r"[\W_]+", "", line)
+        if not key or key in seen:
+            continue
+        seen.add(key)
+        paragraphs.append(line)
+        if len(paragraphs) >= 80:
+            break
+    return paragraphs
+
+
+def _build_summary(paragraphs: list[str], max_length: int = 140) -> str:
+    """从正文前几段中截取一段适合列表/详情页展示的摘要。"""
+    for paragraph in paragraphs[:3]:
+        if len(paragraph) >= 30:
+            text = paragraph.strip()
+            return text[:max_length] + ("…" if len(text) > max_length else "")
+    joined = " ".join(paragraphs[:2]).strip()
+    return joined[:max_length] + ("…" if len(joined) > max_length else "")
+
+
+def _extract_key_points(paragraphs: list[str], max_points: int = 3) -> list[str]:
+    """从正文中提取 2～3 条可操作的健康要点，供详情页「记住这几个要点」展示。
+
+    优先选择含“建议/应/要/注意/避免/及时”等建议语气且长度适中的句子；
+    去除逗号等分隔符，避免前端按标点拆分成碎片。
+    """
+    cues = ("建议", "应", "要", "注意", "避免", "不要", "及时", "坚持", "需要", "警惕", "如果", "可以")
+    points: list[str] = []
+    seen: set[str] = set()
+    for paragraph in paragraphs[1:] or paragraphs:
+        for sentence in re.split(r"[。！？!?；;]", paragraph):
+            sentence = _clean_text(sentence)
+            if len(sentence) < 10 or len(sentence) > 70:
+                continue
+            if re.match(r"^[一二三四五六七八九十0-9]+[、.．\s]", sentence):
+                continue
+            if not any(cue in sentence for cue in cues):
+                continue
+            point = re.sub(r"[,，、]", " ", sentence)
+            point = re.sub(r"\s+", " ", point).strip(" ：:")[:36]
+            key = re.sub(r"[\W_]+", "", point)
+            if len(point) < 8 or not key or key in seen:
+                continue
+            seen.add(key)
+            points.append(point)
+            if len(points) >= max_points:
+                return points
+    if not points:
+        for paragraph in paragraphs[1:4]:
+            point = re.sub(r"[,，、]", " ", paragraph)[:30]
+            key = re.sub(r"[\W_]+", "", point)
+            if len(point) >= 8 and key and key not in seen:
+                seen.add(key)
+                points.append(point)
+            if len(points) >= max_points:
+                break
+    return points
+
+
+def _parse_article_page(url: str, html_text: str) -> Optional[dict]:
+    """解析单篇权威网站文章详情页，返回可入库的候选文章字典。
+
+    支持中国疾控中心、健康报、人民网健康三种页面结构，并提供通用兜底选择器。
+    若页面缺少标题、正文不足 120 字、非血糖/糖尿病主题或来源不在白名单，
+    返回 ``None``。
+
+    参数：
+        url (str)：文章详情页地址。
+        html_text (str)：已解码的详情页 HTML。
+
+    返回：
+        Optional[dict]：包含 title/category/summary/content/author/tags/link/
+        published_at/source 的候选字典；不符合收录条件时返回 None。
+    """
+    source_name = _source_name(url)
+    if not source_name:
+        return None
+    soup = BeautifulSoup(html_text or "", "lxml")
+    host = (urlparse(url).hostname or "").lower()
+    title = ""
+    date_text = ""
+    paragraphs: list[str] = []
+    page_source = source_name
+
+    if host.endswith("chinacdc.cn"):
+        left = soup.select_one(".containerBox .left")
+        if left:
+            h5 = left.find("h5")
+            title = _clean_text(h5.get_text(" ", strip=True)) if h5 else ""
+            xq = left.select_one(".xqCon")
+            date_text = _clean_text(xq.get_text(" ", strip=True)) if xq else ""
+            paragraphs = _extract_paragraphs(left.select_one("#articleCon") or left.select_one(".content"))
+    elif host.endswith("jkb.com.cn"):
+        info_node = soup.select_one("#ttde_info")
+        if info_node:
+            try:
+                info = json.loads(info_node.get_text(strip=True))
+                title = _clean_text(str(info.get("title") or ""))
+                date_text = _clean_text(str(info.get("crtime") or ""))
+            except Exception:
+                logger.debug("解析健康报文章元信息失败: %s", url, exc_info=True)
+        paragraphs = _extract_paragraphs(soup.select_one("#ttde_con"))
+    elif host.endswith("people.com.cn"):
+        article_node = soup.select_one(".articleCont") or soup
+        title_node = soup.select_one(".articleCont .title") or article_node.find("h2")
+        if title_node:
+            raw_title = title_node.get_text("\n", strip=True).split("\n")[0]
+            title = _clean_text(raw_title)
+        meta_node = soup.select_one(".articleCont .artOri")
+        meta_text = _clean_text(meta_node.get_text(" ", strip=True)) if meta_node else ""
+        date_text = meta_text
+        source_match = re.search(r"来源[：:]\s*([^\s]+)", meta_text)
+        if source_match:
+            page_source = source_match.group(1)[:30]
+        paragraphs = _extract_paragraphs(soup.select_one(".articleCont .artDet"))
+
+    if not paragraphs:
+        generic = (
+            soup.select_one("article")
+            or soup.select_one(".TRS_Editor")
+            or soup.select_one(".content")
+            or soup.select_one("#content")
+        )
+        paragraphs = _extract_paragraphs(generic)
+    if not title:
+        heading = soup.find("h1") or soup.find("h2")
+        title = _clean_text(heading.get_text(" ", strip=True)) if heading else ""
+        if title and " - " in title:
+            title = title.split(" - ", 1)[0]
+    if not title:
+        og = soup.find("meta", attrs={"property": "og:title"})
+        title = _clean_text(og.get("content") if og else "")
+    if not date_text:
+        date_match = re.search(r"20\d{2}[-年/]\d{1,2}[-月/]\d{1,2}日?", soup.get_text(" ", strip=True))
+        date_text = date_match.group(0) if date_match else ""
+
+    # 去掉标题里常见的站点尾巴
+    title = re.sub(r"(?:[-－—|｜].*(?:健康报|人民网|中国疾病预防控制中心).*)$", "", title).strip()
+    title = title[:150]
+    body_text = "\n".join(paragraphs).strip()
+    if not title or len(body_text) < 120:
+        return None
+    if any(word in title for word in BLOCKED_TITLE_WORDS):
+        return None
+    if not _is_relevant(f"{title} {body_text[:2000]}"):
+        return None
+
+    published_at = _parse_datetime_text(date_text)
+    summary = _build_summary(paragraphs)
+    key_points = _extract_key_points(paragraphs)
+    # 优先按标题归类，标题无法判断时再看摘要，避免正文里的通用词把分类带偏
+    category = _categorize(title)
+    if category == "基础知识":
+        category = _categorize(summary)
+    display_source = page_source if page_source and page_source != source_name else source_name
+    if len(display_source) > 20:
+        display_source = source_name
+
+    content_lines = list(paragraphs[:60])
+    content_lines.append(f"来源：{display_source}")
+    content_lines.append(f"原文链接：{url}")
+    content_lines.append(
+        f"温馨提示：本文自动采集自{display_source}公开文章，版权归原作者及原发布平台所有；"
+        "内容仅供健康科普参考，具体诊疗请遵医嘱。"
+    )
+    content = "\n".join(content_lines)[:12000]
+    tags = ",".join(key_points[:3]) if key_points else f"血糖,{category},{source_name}"
+    return {
+        "title": title,
+        "category": category,
+        "summary": summary[:500],
+        "content": content,
+        "author": display_source[:50],
+        "tags": tags[:255],
+        "link": url,
+        "published_at": published_at,
+        "source": source_name,
+        "paragraph_count": len(paragraphs),
+    }
+
+
+def _is_article_link(url: str, source: str) -> bool:
+    """判断链接是否像来源网站的详情页文章地址（排除栏目首页与文件下载）。"""
+    lower = url.lower()
+    if not lower.startswith(("http://", "https://")):
+        return False
+    if any(ext in lower for ext in (".pdf", ".jpg", ".png", ".zip", ".doc")):
+        return False
+    host = (urlparse(url).hostname or "").lower()
+    if source == "chinacdc":
+        return host.endswith("chinacdc.cn") and bool(re.search(r"/t\d{8}_\d+\.html?$", lower))
+    if source == "jkb":
+        return host.endswith("jkb.com.cn") and bool(re.search(r"/20\d{2}/\d{4}/\d+\.html?$", lower))
+    if source == "people":
+        return host.endswith("people.com.cn") and bool(re.search(r"/n1/20\d{2}/\d{4}/c\d+-\d+\.html?$", lower))
+    return False
+
+
+async def _discover_article_links(client: httpx.AsyncClient) -> list[str]:
+    """访问来源栏目列表页/首页，发现标题命中关键词的文章详情页链接。
+
+    参数：
+        client (httpx.AsyncClient)：复用的异步 HTTP 客户端。
+
+    返回：
+        list[str]：去重后的候选文章详情页 URL 列表（含固定种子地址）。
+    """
+    discovered: list[str] = []
+
+    async def scan_list(url: str, source: str) -> None:
+        try:
+            response = await client.get(url)
+            response.raise_for_status()
+            soup = BeautifulSoup(_decode_html(response), "lxml")
+            for anchor in soup.find_all("a", href=True):
+                text = _clean_text(anchor.get_text(" ", strip=True))
+                if not text or not _is_relevant(text):
+                    continue
+                link = urljoin(url, anchor["href"].strip())
+                link = link.split("#", 1)[0]
+                if _is_article_link(link, source):
+                    discovered.append(link)
+        except Exception as exc:
+            logger.warning("扫描栏目列表失败（%s）: %s", url, exc)
+
+    tasks: list = []
+    for url in CHINACDC_LIST_URLS:
+        tasks.append(scan_list(url, "chinacdc"))
+    for url in JKB_LIST_URLS:
+        tasks.append(scan_list(url, "jkb"))
+    for url in PEOPLE_LIST_URLS:
+        tasks.append(scan_list(url, "people"))
+    await asyncio.gather(*tasks, return_exceptions=True)
+
+    # 固定种子放在最前面，保证首次运行即使列表页改版也能抓取到已核实的文章
+    seeds = list(JKB_SEED_URLS) + list(PEOPLE_SEED_URLS)
+    # 补充疾控栏目中已核实但可能因翻页/改版漏掉的常见文章
+    seeds.extend(
+        [
+            "https://www.chinacdc.cn/jkkp/yyjk/jbyy/202611/t20261120_1843114.html",
+            "https://www.chinacdc.cn/jkkp/mxfcrb/fpdx/202612/t20261202_1843319.html",
+            "https://www.chinacdc.cn/jkkp/mxfcrb/fpdx/202601/t20260119_314732.html",
+        ]
+    )
+    ordered: list[str] = []
+    seen: set[str] = set()
+    for link in seeds + discovered:
+        key = link.split("#", 1)[0]
+        if key not in seen:
+            seen.add(key)
+            ordered.append(key)
+    return ordered
+
+
+async def _fetch_and_parse(
+    client: httpx.AsyncClient, url: str, semaphore: asyncio.Semaphore
+) -> tuple[Optional[dict], Optional[str]]:
+    """抓取并解析一篇文章详情页，返回（候选文章, 错误信息）。"""
+    async with semaphore:
+        try:
+            response = await client.get(url)
+            response.raise_for_status()
+            html_text = _decode_html(response)
+            candidate = _parse_article_page(url, html_text)
+            if candidate is None:
+                return None, None
+            return candidate, None
+        except Exception as exc:
+            logger.warning("抓取文章详情失败（%s）: %s", url, exc)
+            return None, f"{url}: {exc}"
+
+
+async def _collect_candidates() -> tuple[list[dict], int, list[str]]:
+    """发现并抓取所有权威来源文章，返回（候选文章、成功抓取页数、错误信息）。
+
+    并发抓取详情页，按标题和原文链接去重，并按发布时间从新到旧排序。
+
+    返回：
+        tuple[list[dict], int, list[str]]：候选文章列表、成功解析的页面数量、
+        失败信息列表。
+    """
+    headers = {
+        "User-Agent": (
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+            "(KHTML, like Gecko) Chrome/120.0 Safari/537.36"
+        ),
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": "zh-CN,zh;q=0.9",
+    }
+    timeout = max(10, int(settings.ARTICLE_REFRESH_TIMEOUT_SECONDS))
+    async with httpx.AsyncClient(
+        timeout=timeout,
+        follow_redirects=True,
+        headers=headers,
+        verify=False,
+    ) as client:
+        links = await _discover_article_links(client)
+        semaphore = asyncio.Semaphore(5)
+        results = await asyncio.gather(
+            *[_fetch_and_parse(client, link, semaphore) for link in links]
+        )
 
     candidates: list[dict] = []
+    errors: list[str] = []
+    ok_pages = 0
     seen_titles: set[str] = set()
     seen_links: set[str] = set()
-    for raw in raws:
-        candidate = _build_candidate(raw)
+    for candidate, error in results:
+        if error:
+            errors.append(error)
+            continue
         if candidate is None:
             continue
+        ok_pages += 1
         title_key = _normalize_title(candidate["title"])
         link_key = candidate["link"].split("#", 1)[0]
         if not title_key or title_key in seen_titles or link_key in seen_links:
@@ -444,9 +773,8 @@ async def _collect_candidates() -> tuple[list[dict], int, list[str]]:
         seen_links.add(link_key)
         candidates.append(candidate)
 
-    # 新的在前；同一时间按标题稳定排序，避免每次刷新顺序漂移
     candidates.sort(key=lambda item: (item["published_at"], item["title"]), reverse=True)
-    return candidates, ok_sources, errors
+    return candidates, ok_pages, errors
 
 
 async def audit_untrusted_articles() -> dict:
@@ -475,17 +803,19 @@ async def audit_untrusted_articles() -> dict:
 
 
 async def refresh_articles() -> dict:
-    """抓取并入库最新血糖相关科普文章（按标题去重）。
+    """抓取并入库最新血糖相关科普文章（按标题和原文链接双重去重）。
 
-    历史推送文章全部保留；仅新增白名单内权威来源的文章。
+    历史推送文章全部保留；本次抓取到的新文章正文全部来自权威网站公开页面，
+    按原始发布时间倒序入库，供科普专区列表展示。
 
-    返回包含 added / skipped / scanned / removed / retained_history /
-    fetched_sources / errors / items 的字典。
+    返回：
+        dict：包含 added / skipped / scanned / removed / retained_history /
+        fetched_sources / errors / items 的刷新结果。
     """
     async with _get_lock():
         audit_result = await audit_untrusted_articles()
-        candidates, ok_sources, errors = await _collect_candidates()
-        if ok_sources == 0:
+        candidates, ok_pages, errors = await _collect_candidates()
+        if ok_pages == 0:
             return {
                 "added": 0,
                 "skipped": 0,
@@ -510,7 +840,7 @@ async def refresh_articles() -> dict:
         added = 0
         skipped = 0
         added_items: list[dict] = []
-        max_add = max(1, settings.ARTICLE_REFRESH_MAX_ADD)
+        max_add = max(20, int(settings.ARTICLE_REFRESH_MAX_ADD))
         for candidate in candidates:
             title_key = _normalize_title(candidate["title"])
             link_key = candidate["link"].split("#", 1)[0]
@@ -533,7 +863,7 @@ async def refresh_articles() -> dict:
                         candidate["content"],
                         candidate["author"],
                         candidate["tags"],
-                        candidate["published_at"],
+                        candidate["published_at"].strftime("%Y-%m-%d %H:%M:%S"),
                     ),
                 )
             except Exception:
@@ -547,6 +877,7 @@ async def refresh_articles() -> dict:
                     "title": candidate["title"],
                     "category": candidate["category"],
                     "source": candidate["source"],
+                    "author": candidate["author"],
                     "published_at": candidate["published_at"].strftime(
                         "%Y-%m-%d %H:%M:%S"
                     ),
@@ -559,7 +890,7 @@ async def refresh_articles() -> dict:
             "scanned": len(candidates),
             "removed": 0,
             "retained_history": audit_result["retained"],
-            "fetched_sources": ok_sources,
+            "fetched_sources": ok_pages,
             "errors": errors,
             "items": added_items,
         }
@@ -599,270 +930,14 @@ def _write_auto_refresh_state(state: dict) -> None:
         logger.warning("写入科普文章自动刷新状态失败", exc_info=True)
 
 
-def _read_docx_text(path: Path) -> str:
-    """读取 docx 文档正文并返回纯文本。
-
-    使用标准库 ``zipfile`` 解析 ``word/document.xml``，按段落拼接文本，
-    不依赖 python-docx；文件缺失或解析失败时返回空字符串。
-    """
-    try:
-        with zipfile.ZipFile(path) as archive:
-            xml_content = archive.read("word/document.xml")
-        root = ET.fromstring(xml_content)
-        namespace = {"w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main"}
-        paragraphs: list[str] = []
-        for paragraph in root.findall(".//w:p", namespace):
-            text = "".join(
-                node.text or "" for node in paragraph.findall(".//w:t", namespace)
-            ).strip()
-            if len(text) >= 8:
-                paragraphs.append(text)
-        return "\n".join(paragraphs)
-    except Exception:
-        logger.warning("读取知识库文档失败: %s", path.name, exc_info=True)
-        return ""
-
-
-def _split_text_chunks(text: str, chunk_size: int = 2400) -> list[str]:
-    """把长文档按段落切分为约 ``chunk_size`` 字的片段，便于每天轮换选段。"""
-    chunks: list[str] = []
-    current: list[str] = []
-    current_len = 0
-    for paragraph in text.split("\n"):
-        paragraph = paragraph.strip()
-        if not paragraph:
-            continue
-        if current and current_len + len(paragraph) > chunk_size:
-            chunks.append("\n".join(current))
-            current = []
-            current_len = 0
-        current.append(paragraph)
-        current_len += len(paragraph)
-    if current:
-        chunks.append("\n".join(current))
-    return chunks
-
-
-def _select_daily_source_text(day_of_year: int) -> tuple[str, str]:
-    """按日期轮换选择一份知识库指南及其中一段正文。
-
-    返回 ``(资料标题, 片段文本)``；当天所有候选文档都不存在时返回空字符串对。
-    """
-    if not DAILY_SOURCE_DOCS:
-        return "", ""
-    start_index = day_of_year % len(DAILY_SOURCE_DOCS)
-    for offset in range(len(DAILY_SOURCE_DOCS)):
-        index = (start_index + offset) % len(DAILY_SOURCE_DOCS)
-        filename, title = DAILY_SOURCE_DOCS[index]
-        path = KNOWLEDGE_BASE_DIR / filename
-        if not path.exists():
-            continue
-        chunks = _split_text_chunks(_read_docx_text(path))
-        if not chunks:
-            continue
-        chunk_index = (day_of_year // len(DAILY_SOURCE_DOCS)) % len(chunks)
-        return title, chunks[chunk_index]
-    return "", ""
-
-
-def _extract_json_object(text: str) -> dict:
-    """从模型返回文本中提取 JSON 对象；解析失败返回空字典。"""
-    cleaned = (text or "").strip()
-    if cleaned.startswith("```"):
-        cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned)
-        cleaned = re.sub(r"\s*```$", "", cleaned)
-    start = cleaned.find("{")
-    end = cleaned.rfind("}")
-    if start == -1 or end == -1 or end <= start:
-        return {}
-    try:
-        data = json.loads(cleaned[start : end + 1])
-        return data if isinstance(data, dict) else {}
-    except Exception:
-        return {}
-
-
-async def generate_daily_article_from_knowledge(
-    publish_date: Optional[datetime] = None,
-) -> Optional[dict]:
-    """从本地知识库指南片段整理生成一篇每日科普文章并入库。
-
-    仅在外部权威源当天没有新增文章、且当天没有预排库存文章时作为兜底使用。
-    模型只被要求改写给定资料片段，不补充原文没有的医学事实；生成结果会经过
-    标题去重、分类白名单、长度与作者来源校验后再写入 ``tk_article``。
-
-    参数：
-        publish_date (Optional[datetime])：指定发布时间；传未来日期可用于提前
-            生成库存文章，小程序列表只展示 ``published_at <= NOW()`` 的文章。
-            省略时使用当前东八区时间。
-
-    返回：
-        成功时返回新增文章摘要字典；未配置模型、知识库缺失、模型输出
-        不合规或写入失败时返回 ``None``。
-    """
-    if not settings.ARTICLE_AUTO_GENERATE_ENABLED:
-        return None
-    providers: list[tuple[str, str, str, int]] = []
-    if settings.MIMO_API_KEY.strip() and settings.MIMO_BASE_URL.strip():
-        providers.append(
-            (
-                "mimo",
-                settings.MIMO_BASE_URL.strip(),
-                settings.MIMO_API_KEY.strip(),
-                1800,
-            )
-        )
-    if settings.DEEPSEEK_API_KEY.strip() and settings.DEEPSEEK_BASE_URL.strip():
-        providers.append(
-            (
-                "deepseek",
-                settings.DEEPSEEK_BASE_URL.strip(),
-                settings.DEEPSEEK_API_KEY.strip(),
-                6000,
-            )
-        )
-    if not providers:
-        logger.warning("未配置可用的模型 API Key，跳过知识库每日文章整理")
-        return None
-
-    existing_rows = await tangkang.fetch_all("SELECT title FROM tk_article")
-    existing_titles = {
-        _normalize_title(str(row.get("title") or "")) for row in existing_rows
-    }
-    now = publish_date or datetime.now(_TZ_CST)
-    day_of_year = now.timetuple().tm_yday
-    source_title, excerpt = _select_daily_source_text(day_of_year)
-    if not source_title or not excerpt:
-        logger.warning("知识库中没有可用的每日文章资料")
-        return None
-
-    prompt = (
-        "你是医疗健康科普编辑。只能依据下面提供的资料片段进行改写，"
-        "不得补充片段中没有的医学事实、药物剂量、诊断结论或治疗建议。\n"
-        f"资料标题：《{source_title}》\n"
-        f"已有文章标题：{'、'.join(list(existing_titles)[:60])}\n"
-        f"资料片段：\n{excerpt}\n\n"
-        "请写一篇面向糖尿病患者的科普短文，并只返回一个 JSON 对象，字段如下：\n"
-        '{"title":"不超过30字的标题","category":"从 血糖监测/饮食/运动/用药/急救/老年关怀/基础知识/并发症/预防 中选择一个","summary":"不超过80字的摘要","content":"250到400字的正文，分3到4段，只用中文，不加参考资料和提示语"}\n'
-        "如果资料片段信息不足、与糖尿病无关或无法成文，请返回 {\"title\":\"\"}。"
-    )
-    data: dict = {}
-    for provider_name, base_url, api_key, max_tokens in providers:
-        model_name = (
-            settings.MIMO_MODEL if provider_name == "mimo" else settings.DEEPSEEK_MODEL
-        )
-        endpoint = f"{base_url.rstrip('/')}/chat/completions"
-        try:
-            async with httpx.AsyncClient(timeout=90) as client:
-                response = await client.post(
-                    endpoint,
-                    headers={
-                        "Authorization": f"Bearer {api_key}",
-                        "Content-Type": "application/json",
-                    },
-                    json={
-                        "model": model_name,
-                        "messages": [
-                            {
-                                "role": "system",
-                                "content": "你只做资料改写，不编造医学事实，只输出合法的 JSON。",
-                            },
-                            {"role": "user", "content": prompt},
-                        ],
-                        "temperature": 0.3,
-                        "max_tokens": max_tokens,
-                        "response_format": {"type": "json_object"},
-                    },
-                )
-                response.raise_for_status()
-                payload = response.json()
-            content_text = (
-                payload.get("choices", [{}])[0]
-                .get("message", {})
-                .get("content", "")
-            )
-            parsed = _extract_json_object(str(content_text))
-            if parsed:
-                data = parsed
-                break
-            logger.warning("模型 %s 返回的每日文章为空或不是合法 JSON", provider_name)
-        except Exception:
-            logger.exception("模型 %s 生成每日文章失败", provider_name)
-            continue
-
-    title = str(data.get("title") or "").strip()[:150]
-    summary = str(data.get("summary") or "").strip()[:500]
-    body = str(data.get("content") or "").strip()
-    category = str(data.get("category") or "").strip()
-    if not title or len(body) < 100:
-        logger.warning("模型生成的每日文章不符合要求，已跳过")
-        return None
-    if _normalize_title(title) in existing_titles:
-        logger.info("模型生成的每日文章标题已存在，已跳过: %s", title)
-        return None
-    if category not in DAILY_ARTICLE_CATEGORIES:
-        category = "基础知识"
-    if not summary:
-        summary = body[:120]
-
-    author = f"糖康智护科普组（据《{source_title}》整理）"[:50]
-    tags = f"血糖,知识库整理,{category}"[:255]
-    content = (
-        f"{body}\n\n参考资料：《{source_title}》\n"
-        "温馨提示：本文由糖康智护知识库整理，仅供健康科普参考，具体诊疗请遵医嘱。"
-    )
-    published_at = now.strftime("%Y-%m-%d %H:%M:%S")
-    try:
-        await tangkang.execute(
-            """
-            INSERT INTO tk_article
-                (title, category, cover_url, summary, content, author, tags, status, published_at)
-            VALUES (%s, %s, NULL, %s, %s, %s, %s, 1, %s)
-            """,
-            (title, category, summary, content, author, tags, published_at),
-        )
-    except Exception:
-        logger.exception("写入每日整理文章失败: %s", title)
-        return None
-
-    return {
-        "title": title,
-        "category": category,
-        "source": source_title,
-        "published_at": published_at,
-        "generated": True,
-    }
-
-
-async def _has_scheduled_article_on(day: datetime) -> bool:
-    """判断指定日期是否已有已发布的库存/外部文章（用于避免当天重复生成）。
-
-    参数：
-        day (datetime)：要检查的日期（只取年月日，按东八区自然日计算）。
-
-    返回：
-        bool：当天 00:00 到次日 00:00 之间存在 ``status=1`` 文章时返回 ``True``。
-    """
-    start = day.replace(hour=0, minute=0, second=0, microsecond=0)
-    end = start + timedelta(days=1)
-    row = await tangkang.fetch_one(
-        "SELECT COUNT(*) AS total FROM tk_article "
-        "WHERE status=1 AND published_at >= %s AND published_at < %s",
-        (start.strftime("%Y-%m-%d %H:%M:%S"), end.strftime("%Y-%m-%d %H:%M:%S")),
-    )
-    return bool(row and int(row.get("total") or 0) > 0)
-
-
 async def run_daily_article_refresh_if_due() -> Optional[dict]:
-    """每天在设定时间之后自动执行一次科普文章刷新。
+    """每天在设定时间之后自动执行一次权威网站科普文章抓取。
 
     判断逻辑：
     1. 使用东八区时间，未到 ``ARTICLE_AUTO_REFRESH_HOUR`` 时直接跳过；
     2. 读取本地状态文件，若当天已经尝试过则不再重复执行；
-    3. 未执行时先调用 ``refresh_articles()`` 抓取权威外部源；
-    4. 若外部源当天新增 0 篇，则调用 ``generate_daily_article_from_knowledge()``
-       从本地知识库指南整理一篇，尽量保证每天都有新内容；
-    5. 无论成功或异常都会记录当天尝试日期，避免上游故障时短时间内
+    3. 未执行时调用 ``refresh_articles()`` 抓取权威网站公开文章；
+    4. 无论成功或异常都会记录当天尝试日期，避免上游故障时短时间内
        反复请求外部来源。
 
     返回：
@@ -880,14 +955,6 @@ async def run_daily_article_refresh_if_due() -> Optional[dict]:
 
     try:
         result = await refresh_articles()
-        if int(result.get("added", 0)) == 0 and not await _has_scheduled_article_on(now):
-            generated = await generate_daily_article_from_knowledge()
-            if generated:
-                result["added"] = int(result.get("added", 0)) + 1
-                result["generated"] = 1
-                result_items = list(result.get("items") or [])
-                result_items.append(generated)
-                result["items"] = result_items
     except Exception as exc:
         _write_auto_refresh_state(
             {
@@ -907,7 +974,6 @@ async def run_daily_article_refresh_if_due() -> Optional[dict]:
             "last_status": "success",
             "last_result": {
                 "added": int(result.get("added", 0)),
-                "generated": int(result.get("generated", 0)),
                 "scanned": int(result.get("scanned", 0)),
                 "fetched_sources": int(result.get("fetched_sources", 0)),
                 "retained_history": int(result.get("retained_history", 0)),

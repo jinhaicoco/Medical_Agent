@@ -12,7 +12,7 @@
         <text class="hero-mini-tag">{{article.readTime}}</text>
       </view>
       <text class="article-hero-title">{{article.title}}</text>
-      <text class="article-hero-meta">{{article.updatedAt}} · {{article.readCount}} 次阅读</text>
+      <text class="article-hero-meta">{{article.author ? article.author + ' · ' : ''}}{{article.updatedAt}} · {{article.readCount}} 次阅读</text>
     </view>
   </view>
 

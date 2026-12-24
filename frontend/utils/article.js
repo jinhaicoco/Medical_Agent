@@ -43,7 +43,8 @@ const resolveImage = (coverUrl, tab) => {
 /**
  * 把后端纯文本正文拆成适合小程序渲染的段落数组。
  *
- * 先按换行分句，再按中英文句末标点切句，最后每两句合成一段；
+ * 优先保留后端按换行给出的原始段落（爬取文章每个自然段一行），
+ * 仅对超过 120 字的长段落按句末标点拆成小段，避免整屏一大段文字；
  * 正文为空时退回摘要，摘要也为空则返回空数组。
  *
  * @param {string} content 正文纯文本
@@ -55,23 +56,18 @@ const splitParagraphs = (content, summary) => {
   if (!text) return summary ? [summary] : [];
 
   const lines = text.split(/\n+/).map((line) => line.trim()).filter(Boolean);
-  const sentences = [];
+  const paragraphs = [];
   lines.forEach((line) => {
-    const matched = line.match(/[^。！？!?]+[。！？!?]?/g);
-    if (matched && matched.length) {
-      matched.forEach((item) => {
-        const value = item.trim();
-        if (value) sentences.push(value);
-      });
-    } else {
-      sentences.push(line);
+    if (line.length <= 120) {
+      paragraphs.push(line);
+      return;
+    }
+    const matched = line.match(/[^。！？!?]+[。！？!?]?/g) || [line];
+    const sentences = matched.map((item) => item.trim()).filter(Boolean);
+    for (let i = 0; i < sentences.length; i += 2) {
+      paragraphs.push(sentences.slice(i, i + 2).join(''));
     }
   });
-
-  const paragraphs = [];
-  for (let i = 0; i < sentences.length; i += 2) {
-    paragraphs.push(sentences.slice(i, i + 2).join(''));
-  }
   return paragraphs.length ? paragraphs : [text];
 };
 
