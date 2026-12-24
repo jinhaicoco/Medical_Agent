@@ -32,10 +32,10 @@ let refreshPromise = null;
 let lastAuthRedirectAt = 0;
 
 /**
- * 读取本地缓存
+ * 读取本地缓存（读取异常时按空值处理）
  *
- * @param {string} key 键名
- * @returns {string} 处理后的字符串
+ * @param {string} key 缓存键名
+ * @returns {*} 缓存值；不存在或读取异常时返回空串
  */
 const getStorage = (key) => {
   try {
@@ -46,11 +46,11 @@ const getStorage = (key) => {
 };
 
 /**
- * 写入本地缓存
+ * 写入本地缓存（失败只告警，不阻断业务）
  *
  * @param {string} key 键名
- * @param {*} value 数值或取值
- * @returns {*} 函数处理结果
+ * @param {*} value 待写入的值
+ * @returns {void}
  */
 const setStorage = (key, value) => {
   try {
@@ -61,10 +61,10 @@ const setStorage = (key, value) => {
 };
 
 /**
- * 移除本地缓存
+ * 移除本地缓存项（失败只告警）
  *
  * @param {string} key 键名
- * @returns {*} 函数处理结果
+ * @returns {void}
  */
 const removeStorage = (key) => {
   try {
@@ -75,21 +75,21 @@ const removeStorage = (key) => {
 };
 
 /**
- * 获取令牌
+ * 获取访问令牌
  *
- * @returns {*} 函数处理结果
+ * @returns {string} access_token；未登录时返回空串
  */
 const getToken = () => getStorage(TOKEN_KEY) || '';
 /**
  * 获取刷新令牌
  *
- * @returns {*} 函数处理结果
+ * @returns {string} refresh_token；未登录时返回空串
  */
 const getRefreshToken = () => getStorage(REFRESH_TOKEN_KEY) || '';
 /**
- * 判断是否已登录
+ * 判断是否已登录（以本地是否存在访问令牌为准）
  *
- * @returns {boolean} 判断结果（true / false）
+ * @returns {boolean} 存在 access_token 时返回 true
  */
 const isLoggedIn = () => !!getToken();
 
@@ -185,10 +185,10 @@ const clearAuth = () => {
 };
 
 /**
- * 构建地址
+ * 拼接完整请求地址：绝对地址原样返回，相对路径补齐 BASE_URL 与斜杠
  *
- * @param {string} url 地址
- * @returns {string} 处理后的字符串
+ * @param {string} url 接口路径或完整 URL
+ * @returns {string} 可直接传给 wx.request 的地址
  */
 const buildUrl = (url) => {
   if (!url) return BASE_URL;
@@ -222,10 +222,10 @@ const extractErrorMessage = (data, statusCode) => {
 };
 
 /**
- * 显示提示Safe
+ * 安全弹出轻提示（标题为空时忽略）
  *
  * @param {string} title 标题
- * @returns {Promise<*>} 异步处理结果
+ * @returns {void} 无返回值
  */
 const showToastSafe = (title) => {
   if (!title) return;
@@ -237,11 +237,11 @@ const showToastSafe = (title) => {
 };
 
 /**
- * 创建错误
+ * 创建带状态码与响应体的错误对象
  *
  * @param {string} message 消息内容
  * @param {Object} extra 配置或数据对象
- * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+ * @returns {Error} 附带 status/body 及自定义字段的错误对象
  */
 const createError = (message, extra = {}) => {
   const error = new Error(message);
@@ -250,9 +250,33 @@ const createError = (message, extra = {}) => {
 };
 
 /**
+ * 判断刷新令牌失败是否意味着登录态确实失效（4xx 才清理登录态，
+ * 网络中断/超时等临时错误保留令牌，避免断网时被误登出）
+ */
+const isAuthRejected = (error) => {
+  const status = error && error.statusCode;
+  return typeof status === 'number' && status >= 400 && status < 500;
+};
+
+/**
+ * 清理 GET 查询参数中的空值（undefined / null / 空字符串），
+ * 避免被序列化成 "undefined" 传给后端
+ */
+const sanitizeParams = (data) => {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return data;
+  const cleaned = {};
+  Object.keys(data).forEach((key) => {
+    const value = data[key];
+    if (value === undefined || value === null || value === '') return;
+    cleaned[key] = value;
+  });
+  return cleaned;
+};
+
+/**
  * 跳转到登录页面
  *
- * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+ * @returns {void} 无返回值（2 秒内重复触发只跳转一次）
  */
 const redirectToLogin = () => {
   const now = Date.now();
@@ -383,17 +407,23 @@ const request = async (options = {}) => {
       try {
         await refreshAccessToken();
       } catch (refreshError) {
-        if (notifyAuthError) {
-          clearAuth();
-          redirectToLogin();
-        }
-        throw createError(
-          extractErrorMessage(refreshError && refreshError.data, (refreshError && refreshError.statusCode) || 401),
-          {
-            statusCode: (refreshError && refreshError.statusCode) || 401,
-            authExpired: true,
+        if (isAuthRejected(refreshError)) {
+          if (notifyAuthError) {
+            clearAuth();
+            redirectToLogin();
           }
-        );
+          throw createError(
+            extractErrorMessage(refreshError && refreshError.data, refreshError.statusCode || 401),
+            {
+              statusCode: refreshError.statusCode || 401,
+              authExpired: true,
+            }
+          );
+        }
+        // 网络异常等临时错误：保留登录态，提示稍后重试
+        const message = '网络异常，请稍后重试';
+        if (!silent) showToastSafe(message);
+        throw createError(message, { cause: refreshError, isNetworkError: true });
       }
     } else if (Date.now() >= getTokenExpiresAt()) {
       // 令牌已过期且没有 refresh token，不再发送必然 401 的请求
@@ -417,9 +447,18 @@ const request = async (options = {}) => {
   try {
     res = await rawRequest({ url, method, data, header: finalHeader, timeout });
   } catch (err) {
-    const message = `网络请求失败，请确认后端已启动（${BASE_URL}）`;
-    if (!silent) showToastSafe('网络异常，请检查后端服务');
-    throw createError(message, { cause: err, isNetworkError: true });
+    const errMsg = (err && err.errMsg) || '';
+    const isTimeout = /timeout|超时/i.test(errMsg);
+    const message = isTimeout
+      ? '请求超时，请稍后重试'
+      : '网络异常，请检查网络连接后重试';
+    if (!silent) showToastSafe(message);
+    throw createError(message, {
+      cause: err,
+      isNetworkError: true,
+      isTimeout,
+      baseUrl: BASE_URL,
+    });
   }
 
   const statusCode = res.statusCode;
@@ -442,7 +481,13 @@ const request = async (options = {}) => {
         await refreshAccessToken();
         return request({ ...options, _retried: true });
       } catch (refreshError) {
-        // 刷新失败，走登录失效流程
+        if (!isAuthRejected(refreshError)) {
+          // 刷新失败源于网络等临时错误，不清除登录态
+          const message = '网络异常，请稍后重试';
+          if (!silent) showToastSafe(message);
+          throw createError(message, { cause: refreshError, isNetworkError: true });
+        }
+        // 令牌确实失效，走登录失效流程
       }
     }
     if (notifyAuthError) {
@@ -467,10 +512,10 @@ const request = async (options = {}) => {
  * @param {string} url 地址
  * @param {Object} data 业务数据
  * @param {Object} options 配置选项或页面参数
- * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+ * @returns {Promise<*>} 后端响应的 data 字段
  */
 const get = (url, data, options = {}) =>
-  request({ ...options, url, method: 'GET', data });
+  request({ ...options, url, method: 'GET', data: sanitizeParams(data) });
 
 /**
  * 帖子
@@ -478,7 +523,7 @@ const get = (url, data, options = {}) =>
  * @param {string} url 地址
  * @param {Object} data 业务数据
  * @param {Object} options 配置选项或页面参数
- * @returns {Promise<*>} 异步处理结果
+ * @returns {Promise<*>} 后端响应的 data 字段
  */
 const post = (url, data, options = {}) =>
   request({ ...options, url, method: 'POST', data });
@@ -489,7 +534,7 @@ const post = (url, data, options = {}) =>
  * @param {string} url 地址
  * @param {Object} data 业务数据
  * @param {Object} options 配置选项或页面参数
- * @returns {Promise<*>} 异步处理结果
+ * @returns {Promise<*>} 后端响应的 data 字段
  */
 const put = (url, data, options = {}) =>
   request({ ...options, url, method: 'PUT', data });
@@ -500,7 +545,7 @@ const put = (url, data, options = {}) =>
  * @param {string} url 地址
  * @param {Object} data 业务数据
  * @param {Object} options 配置选项或页面参数
- * @returns {Promise<*>} 异步处理结果
+ * @returns {Promise<*>} 后端响应的 data 字段
  */
 const del = (url, data, options = {}) =>
   request({ ...options, url, method: 'DELETE', data });
@@ -529,14 +574,19 @@ const upload = async (url, filePath, options = {}) => {
       try {
         await refreshAccessToken();
       } catch (refreshError) {
-        if (notifyAuthError) {
-          clearAuth();
-          redirectToLogin();
+        if (isAuthRejected(refreshError)) {
+          if (notifyAuthError) {
+            clearAuth();
+            redirectToLogin();
+          }
+          throw createError(
+            extractErrorMessage(refreshError && refreshError.data, refreshError.statusCode || 401),
+            { statusCode: refreshError.statusCode || 401, authExpired: true }
+          );
         }
-        throw createError(
-          extractErrorMessage(refreshError && refreshError.data, (refreshError && refreshError.statusCode) || 401),
-          { statusCode: (refreshError && refreshError.statusCode) || 401, authExpired: true }
-        );
+        const message = '网络异常，请稍后重试';
+        if (!silent) showToastSafe(message);
+        throw createError(message, { cause: refreshError, isNetworkError: true });
       }
     } else if (Date.now() >= getTokenExpiresAt()) {
       if (notifyAuthError) {
@@ -550,7 +600,7 @@ const upload = async (url, filePath, options = {}) => {
   /**
    * 发送上传
    *
-   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   * @returns {Promise<Object>} 解析后的上传响应体
    */
   const sendUpload = () => {
     return new Promise((resolve, reject) => {
@@ -584,7 +634,7 @@ const upload = async (url, filePath, options = {}) => {
         /**
          * 接口调用失败的回调函数
          *
-         * @param {*} err 传入的 err
+         * @param {Error|Object} err 请求失败时返回的错误对象（含 errMsg）
          * @returns {void} 无返回值
          */
         fail(err) {
@@ -601,7 +651,7 @@ const upload = async (url, filePath, options = {}) => {
    * 执行
    *
    * @param {boolean} retried 布尔标志
-   * @returns {Promise<*>} 异步处理结果
+   * @returns {Promise<Object>} 请求成功返回响应体；401 时刷新令牌并重试一次
    */
   const run = async (retried = false) => {
     const res = await sendUpload();
@@ -613,7 +663,12 @@ const upload = async (url, filePath, options = {}) => {
           await refreshAccessToken();
           return run(true);
         } catch (refreshError) {
-          // 刷新失败，走登录失效流程
+          if (!isAuthRejected(refreshError)) {
+            const message = '网络异常，请稍后重试';
+            if (!silent) showToastSafe(message);
+            throw createError(message, { cause: refreshError, isNetworkError: true });
+          }
+          // 令牌确实失效，走登录失效流程
         }
       }
       if (notifyAuthError) {

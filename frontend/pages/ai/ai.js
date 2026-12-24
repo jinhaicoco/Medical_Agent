@@ -166,10 +166,10 @@ Page({
   },
 
   /**
-   * 新建会话
+ * 新建会话（重置当前对话并切换到新会话）
    *
-   * @param {*} showToast 显示提示
-   * @returns {Promise<*>} 异步处理结果
+   * @param {boolean} showToast 是否弹出「已新建会话」提示
+   * @returns {void} 无返回值
    */
   newChat: function (showToast) {
     this.setData({
@@ -215,9 +215,9 @@ Page({
   },
 
   /**
-   * 处理会话关键词确认事件
+ * 确认关键词筛选：清空防抖定时器并立即搜索
    *
-   * @returns {Promise<*>} 异步处理结果
+   * @returns {void} 无返回值
    */
   onSessionKeywordConfirm: function () {
     if (this._keywordTimer) clearTimeout(this._keywordTimer);
@@ -225,9 +225,9 @@ Page({
   },
 
   /**
-   * 清空会话关键词
+ * 清空关键词输入并取消未执行的防抖搜索
    *
-   * @returns {Promise<*>} 异步处理结果
+   * @returns {void} 无返回值
    */
   clearSessionKeyword: function () {
     if (this._keywordTimer) clearTimeout(this._keywordTimer);
@@ -236,9 +236,9 @@ Page({
   },
 
   /**
-   * 搜索会话
+ * 搜索历史会话（防抖后拉取远程列表）
    *
-   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   * @returns {void} 无返回值；内部异步拉取会话列表后更新页面
    */
   searchSessions: function () {
     this.setData({ historyLoading: true });
@@ -354,7 +354,7 @@ Page({
   /**
    * 关闭会话
    *
-   * @returns {Promise<*>} 异步处理结果
+   * @returns {void} 无返回值
    */
   closeSessions: function () {
     this.setData({ showSessions: false });

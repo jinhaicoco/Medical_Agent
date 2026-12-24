@@ -133,6 +133,7 @@ Page({
    */
   saveRecord: async function () {
     const that = this;
+    if (this.data.saving) return;
     const { value, date, time, period, remark } = this.data.formData;
 
     // ===== 表单校验 =====
@@ -254,7 +255,7 @@ Page({
      * 设置记录
      *
      * @param {Array} records 记录列表
-     * @returns {Promise<*>} 异步处理结果
+     * @returns {void} 无返回值；写入页面记录并联动刷新统计
      */
     const setRecords = (records) => {
       that.setData({

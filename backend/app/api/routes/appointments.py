@@ -35,16 +35,17 @@ async def add_appointment(
     item: AppointmentCreate,
     current_user: User = Depends(get_current_user),
 ):
-    """新增预约（接口 POST /appointments）。
-
-    功能说明：后端接口 POST /appointments 的处理函数，新增预约并返回结果。
+    """新增预约（POST /appointments）。
 
     参数：
-        item（AppointmentCreate，预约创建）：单条数据对象。
-        current_user（User，用户）：当前登录用户。
+        item (AppointmentCreate)：已通过 Pydantic 校验的请求体。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        返回处理结果。
+        返回函数处理后的结果。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     return await create_appointment(current_user.username, item.model_dump())
 
@@ -57,19 +58,20 @@ async def get_appointments(
     status: Optional[str] = Query(None, pattern=r"^(scheduled|completed|cancelled)$"),
     limit: int = Query(100, ge=1, le=500),
 ):
-    """获取预约（接口 GET /appointments）。
-
-    功能说明：后端接口 GET /appointments 的处理函数，获取预约并返回结果。
+    """获取预约（GET /appointments）。
 
     参数：
-        current_user（User，用户）：当前登录用户。
-        start（Optional[date]，date）：开始。
-        end（Optional[date]，date）：结束。
-        status（Optional[str]，str）：状态值。
-        limit（int）：数量上限。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
+        start (Optional[date])：开始日期（含）。
+        end (Optional[date])：结束日期（含）。
+        status (Optional[str])：状态值。
+        limit (int)：数量上限。
 
     返回：
-        dict：包含 items 字段的响应字典。
+        dict：包含 items 字段的字典。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     start_dt, end_dt = optional_date_range(start, end, max_days=366 * 5)
     return {
@@ -85,15 +87,16 @@ async def get_appointments(
 
 @router.get("/appointments/reminders/due")
 async def get_due_appointment_reminders(current_user: User = Depends(get_current_user)):
-    """获取到期预约提醒（接口 GET /appointments/reminders/due）。
-
-    功能说明：后端接口 GET /appointments/reminders/due 的处理函数，获取到期预约提醒并返回结果。
+    """获取到期预约提醒（GET /appointments/reminders/due）。
 
     参数：
-        current_user（User，用户）：当前登录用户。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 items、delivery、message 字段的响应字典。
+        dict：包含 items、delivery、message 字段的字典。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     items = await due_appointment_reminders(current_user.username)
     return {
@@ -108,19 +111,19 @@ async def acknowledge_reminder(
     appointment_id: int,
     current_user: User = Depends(get_current_user),
 ):
-    """确认提醒（接口 POST /appointments/{appointment_id}/reminder/ack）。
-
-    功能说明：后端接口 POST /appointments/{appointment_id}/reminder/ack 的处理函数，确认提醒并返回结果。
+    """确认提醒（POST /appointments/{appointment_id}/reminder/ack）。
 
     参数：
-        appointment_id（int）：记录 ID。
-        current_user（User，用户）：当前登录用户。
+        appointment_id (int)：记录 ID。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 msg、appointment 字段的响应字典。
+        dict：包含 msg、appointment 字段的字典。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(409)：透传底层异常信息（exc）。
+        HTTPException(404)：复诊安排不存在或已取消。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     try:
         item = await acknowledge_appointment_reminder(
@@ -140,20 +143,19 @@ async def edit_appointment(
     item: AppointmentUpdate,
     current_user: User = Depends(get_current_user),
 ):
-    """编辑预约（接口 PUT /appointments/{appointment_id}）。
-
-    功能说明：后端接口 PUT /appointments/{appointment_id} 的处理函数，编辑预约并返回结果。
+    """编辑预约（PUT /appointments/{appointment_id}）。
 
     参数：
-        appointment_id（int）：记录 ID。
-        item（AppointmentUpdate，预约更新）：单条数据对象。
-        current_user（User，用户）：当前登录用户。
+        appointment_id (int)：记录 ID。
+        item (AppointmentUpdate)：已通过 Pydantic 校验的请求体。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        返回处理结果。
+        结果：处理后的 result（编辑预约（PUT /appointments/{appointment_id}） 的结果）。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(404)：复诊安排不存在或无权操作。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     result = await update_appointment(
         current_user.username,
@@ -170,19 +172,18 @@ async def remove_appointment(
     appointment_id: int,
     current_user: User = Depends(get_current_user),
 ):
-    """移除预约（接口 DELETE /appointments/{appointment_id}）。
-
-    功能说明：后端接口 DELETE /appointments/{appointment_id} 的处理函数，移除预约并返回结果。
+    """移除预约（DELETE /appointments/{appointment_id}）。
 
     参数：
-        appointment_id（int）：记录 ID。
-        current_user（User，用户）：当前登录用户。
+        appointment_id (int)：记录 ID。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 msg 字段的响应字典。
+        dict：包含 msg 字段的字典。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(404)：复诊安排不存在或无权删除。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     if not await delete_appointment(current_user.username, appointment_id):
         raise HTTPException(status_code=404, detail="复诊安排不存在或无权删除")

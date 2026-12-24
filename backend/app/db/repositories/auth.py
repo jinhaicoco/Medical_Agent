@@ -19,13 +19,11 @@ from app.db.models import AsyncSessionLocal, AuthSession, TokenBlacklist, User
 def _naive_utc(value: datetime) -> datetime:
     """naiveutc。
 
-    功能说明：naiveutc。
-
     参数：
-        value（datetime）：数值。
+        value (datetime)：字段值。
 
     返回：
-        datetime：函数处理结果。
+        datetime：`replace` 的返回结果。
     """
     if value.tzinfo is None:
         return value
@@ -35,18 +33,17 @@ def _naive_utc(value: datetime) -> datetime:
 async def issue_token_pair(session, user: User, user_agent: Optional[str], ip_address: Optional[str]) -> dict:
     """问题令牌配对。
 
-    功能说明：问题令牌配对。
-
     参数：
         session：数据库会话对象。
-        user（User，用户）：当前用户对象。
-        user_agent（Optional[str]，str）：当前用户对象。
-        ip_address（Optional[str]，str）：IP地址。
+        user (User)：当前用户对象。
+        user_agent (Optional[str])：当前用户对象。
+        ip_address (Optional[str])：IP地址。
 
     返回：
-        dict：函数处理结果。
+        dict：包含 access_token、refresh_token、token_type 字段的字典。
 
     异常：
+        RuntimeError：刷新令牌签发失败。
         RuntimeError：运行环境或状态异常时抛出。
     """
     access = create_access_token(data={"sub": user.username}, token_version=user.token_version)
@@ -71,15 +68,13 @@ async def issue_token_pair(session, user: User, user_agent: Optional[str], ip_ad
 async def rotate_refresh_token(refresh_token: str, user_agent: Optional[str], ip_address: Optional[str]) -> Optional[dict]:
     """轮换刷新令牌。
 
-    功能说明：轮换刷新令牌。
-
     参数：
-        refresh_token（str）：刷新令牌。
-        user_agent（Optional[str]，str）：当前用户对象。
-        ip_address（Optional[str]，str）：IP地址。
+        refresh_token (str)：刷新令牌。
+        user_agent (Optional[str])：当前用户对象。
+        ip_address (Optional[str])：IP地址。
 
     返回：
-        Optional[dict]（dict）：函数处理结果。
+        Optional[dict]：轮换刷新令牌的结果。
     """
     token_data = verify_token(refresh_token, expected_type="refresh")
     if token_data is None or not token_data.jti:
@@ -106,13 +101,11 @@ async def rotate_refresh_token(refresh_token: str, user_agent: Optional[str], ip
 async def revoke_refresh_token(refresh_token: Optional[str]) -> None:
     """撤销刷新令牌。
 
-    功能说明：撤销刷新令牌。
-
     参数：
-        refresh_token（Optional[str]，str）：刷新令牌。
+        refresh_token (Optional[str])：刷新令牌。
 
     返回：
-        无返回值（None）。
+        无返回值。
     """
     if not refresh_token:
         return
@@ -131,13 +124,11 @@ async def revoke_refresh_token(refresh_token: Optional[str]) -> None:
 async def blacklist_access_token(token_data: TokenData) -> None:
     """黑名单访问令牌。
 
-    功能说明：黑名单访问令牌。
-
     参数：
-        token_data（TokenData，令牌数据）：请求数据。
+        token_data (TokenData)：请求数据。
 
     返回：
-        无返回值（None）。
+        无返回值。
     """
     if not token_data.jti:
         return
@@ -155,14 +146,12 @@ async def blacklist_access_token(token_data: TokenData) -> None:
 async def is_access_token_revoked(session, token_data: TokenData) -> bool:
     """判断是否访问令牌已撤销。
 
-    功能说明：判断是否访问令牌已撤销。
-
     参数：
         session：数据库会话对象。
-        token_data（TokenData，令牌数据）：请求数据。
+        token_data (TokenData)：请求数据。
 
     返回：
-        bool：函数处理结果。
+        bool：固定返回的布尔结果。
     """
     if not token_data.jti:
         return False
@@ -172,14 +161,12 @@ async def is_access_token_revoked(session, token_data: TokenData) -> bool:
 async def invalidate_user_tokens(session, user: User) -> None:
     """使失效用户令牌。
 
-    功能说明：使失效用户令牌。
-
     参数：
         session：数据库会话对象。
-        user（User，用户）：当前用户对象。
+        user (User)：当前用户对象。
 
     返回：
-        无返回值（None）。
+        无返回值。
     """
     user.token_version += 1
     await session.execute(delete(AuthSession).where(AuthSession.username == user.username))

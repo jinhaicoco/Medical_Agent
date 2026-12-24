@@ -13,16 +13,14 @@ from app.db.models import AsyncSessionLocal, FamilyBinding, FamilyContact
 async def add_contact(username: str, relation: str, name: str, phone: str) -> int:
     """新增联系人。
 
-    功能说明：新增联系人。
-
     参数：
-        username（str）：用户名。
-        relation（str）：入参 relation。
-        name（str）：名称。
-        phone（str）：手机号。
+        username (str)：用户名。
+        relation (str)：参数 relation。
+        name (str)：名称。
+        phone (str)：手机号。
 
     返回：
-        int：函数处理结果。
+        int：新建或目标记录的主键 ID。
     """
     async with AsyncSessionLocal() as session:
         record = FamilyContact(username=username, relation=relation, name=name, phone=phone)
@@ -35,13 +33,11 @@ async def add_contact(username: str, relation: str, name: str, phone: str) -> in
 async def query_contacts(username: str):
     """查询联系人。
 
-    功能说明：查询联系人。
-
     参数：
-        username（str）：用户名。
+        username (str)：用户名。
 
     返回：
-        返回处理结果（结构见调用处）。
+        list：由可迭代对象转换得到的列表。
     """
     async with AsyncSessionLocal() as session:
         result = await session.execute(
@@ -59,17 +55,15 @@ async def update_contact(
 ) -> bool:
     """更新联系人。
 
-    功能说明：更新联系人。
-
     参数：
-        username（str）：用户名。
-        contact_id（int）：记录 ID。
-        relation（Optional[str]，str）：入参 relation。
-        name（Optional[str]，str）：名称。
-        phone（Optional[str]，str）：手机号。
+        username (str)：用户名。
+        contact_id (int)：记录 ID。
+        relation (Optional[str])：参数 relation。
+        name (Optional[str])：名称。
+        phone (Optional[str])：手机号。
 
     返回：
-        bool：函数处理结果。
+        bool：固定返回的布尔结果。
     """
     async with AsyncSessionLocal() as session:
         record = await session.scalar(
@@ -94,14 +88,12 @@ async def update_contact(
 async def delete_contact(username: str, contact_id: int) -> bool:
     """删除联系人。
 
-    功能说明：删除联系人。
-
     参数：
-        username（str）：用户名。
-        contact_id（int）：记录 ID。
+        username (str)：用户名。
+        contact_id (int)：记录 ID。
 
     返回：
-        bool：函数处理结果。
+        bool：固定返回的布尔结果。
     """
     async with AsyncSessionLocal() as session:
         record = await session.scalar(
@@ -120,13 +112,11 @@ async def delete_contact(username: str, contact_id: int) -> bool:
 async def create_binding(owner_username: str) -> str:
     """创建绑定。
 
-    功能说明：创建绑定。
-
     参数：
-        owner_username（str）：所有者用户名。
+        owner_username (str)：所有者用户名。
 
     返回：
-        str：函数处理结果。
+        str：变量 code 的值。
     """
     async with AsyncSessionLocal() as session:
         now = datetime.now()
@@ -166,14 +156,12 @@ async def create_binding(owner_username: str) -> str:
 async def accept_binding(family_username: str, invite_code: str) -> str:
     """接受绑定。
 
-    功能说明：接受绑定。
-
     参数：
-        family_username（str）：家庭用户名。
-        invite_code（str）：验证码/授权码。
+        family_username (str)：家庭用户名。
+        invite_code (str)：验证码/授权码。
 
     返回：
-        str：函数处理结果。
+        str：状态标识（取值为 'not_found' / 'already_used' / 'expired' / 'self_bind' / 'already_bound' / 'ok' 之一）。
     """
     async with AsyncSessionLocal() as session:
         record = await session.scalar(
@@ -209,13 +197,11 @@ async def accept_binding(family_username: str, invite_code: str) -> str:
 async def query_owner_bindings(owner_username: str):
     """查询所有者绑定。
 
-    功能说明：查询所有者绑定。
-
     参数：
-        owner_username（str）：所有者用户名。
+        owner_username (str)：所有者用户名。
 
     返回：
-        返回处理结果（结构见调用处）。
+        list：由可迭代对象转换得到的列表。
     """
     async with AsyncSessionLocal() as session:
         result = await session.execute(
@@ -229,13 +215,11 @@ async def query_owner_bindings(owner_username: str):
 async def query_family_bindings(family_username: str):
     """查询家庭绑定。
 
-    功能说明：查询家庭绑定。
-
     参数：
-        family_username（str）：家庭用户名。
+        family_username (str)：家庭用户名。
 
     返回：
-        返回处理结果（结构见调用处）。
+        list：由可迭代对象转换得到的列表。
     """
     async with AsyncSessionLocal() as session:
         result = await session.execute(
@@ -252,14 +236,12 @@ async def query_family_bindings(family_username: str):
 async def check_binding(family_username: str, owner_username: str) -> bool:
     """校验绑定。
 
-    功能说明：校验绑定。
-
     参数：
-        family_username（str）：家庭用户名。
-        owner_username（str）：所有者用户名。
+        family_username (str)：家庭用户名。
+        owner_username (str)：所有者用户名。
 
     返回：
-        bool：函数处理结果。
+        bool：条件成立返回 True，否则返回 False。
     """
     async with AsyncSessionLocal() as session:
         record = await session.scalar(
@@ -280,14 +262,12 @@ async def get_binding_permissions(
 ) -> Optional[dict]:
     """获取绑定权限。
 
-    功能说明：获取绑定权限。
-
     参数：
-        family_username（str）：家庭用户名。
-        owner_username（str）：所有者用户名。
+        family_username (str)：家庭用户名。
+        owner_username (str)：所有者用户名。
 
     返回：
-        Optional[dict]（dict）：函数处理结果。
+        dict：包含 binding_id、permissions、expires_at 字段的字典。
     """
     async with AsyncSessionLocal() as session:
         record = await session.scalar(
@@ -316,16 +296,14 @@ async def update_binding_permissions(
 ) -> Optional[dict]:
     """更新绑定权限。
 
-    功能说明：更新绑定权限。
-
     参数：
-        owner_username（str）：所有者用户名。
-        binding_id（int）：记录 ID。
-        permissions（list[str]，列表）：权限。
-        expires_at（Optional[datetime]，datetime）：过期时间at。
+        owner_username (str)：所有者用户名。
+        binding_id (int)：记录 ID。
+        permissions (list[str])：权限。
+        expires_at (Optional[datetime])：过期时间at。
 
     返回：
-        Optional[dict]（dict）：函数处理结果。
+        dict：包含 binding_id、family_username、permissions、expires_at 字段的字典。
     """
     async with AsyncSessionLocal() as session:
         record = await session.scalar(
@@ -352,14 +330,12 @@ async def update_binding_permissions(
 async def delete_binding(username: str, binding_id: int) -> bool:
     """删除绑定。
 
-    功能说明：删除绑定。
-
     参数：
-        username（str）：用户名。
-        binding_id（int）：记录 ID。
+        username (str)：用户名。
+        binding_id (int)：记录 ID。
 
     返回：
-        bool：函数处理结果。
+        bool：固定返回的布尔结果。
     """
     async with AsyncSessionLocal() as session:
         record = await session.scalar(select(FamilyBinding).where(FamilyBinding.id == binding_id))

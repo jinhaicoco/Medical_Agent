@@ -58,13 +58,11 @@ class AdminBannerCreate(BaseModel):
     def validate_window(self):
         """校验窗口。
 
-        功能说明：校验窗口。
-
         返回：
-            返回处理结果。
+            校验通过返回模型实例自身，不合法时抛出 ValueError。
 
         异常：
-            ValueError：参数取值不合法时抛出。
+            ValueError：结束时间不能早于开始时间。
         """
         if self.start_at and self.end_at and self.end_at < self.start_at:
             raise ValueError("结束时间不能早于开始时间")
@@ -157,13 +155,13 @@ class AdminCouponTemplateCreate(BaseModel):
     def validate_template(self):
         """校验模板。
 
-        功能说明：校验模板。
-
         返回：
-            返回处理结果。
+            校验通过返回模型实例自身，不合法时抛出 ValueError。
 
         异常：
-            ValueError：参数取值不合法时抛出。
+            ValueError：优惠券结束时间不能早于开始时间。
+            ValueError：折扣券需要 discount_rate。
+            ValueError：满减/立减券需要 discount_amount。
         """
         if self.end_at < self.start_at:
             raise ValueError("优惠券结束时间不能早于开始时间")
@@ -199,16 +197,14 @@ class AdminFeedbackReply(BaseModel):
     def strip_reply(cls, value):
         """去除回复。
 
-        功能说明：去除回复。
-
         参数：
-            value：数值。
+            value：字段值。
 
         返回：
-            返回处理结果。
+            返回规范化后的字段值（可为 None），不合法时抛出 ValueError。
 
         异常：
-            ValueError：参数取值不合法时抛出。
+            ValueError：回复内容不能为空。
         """
         value = value.strip()
         if not value:

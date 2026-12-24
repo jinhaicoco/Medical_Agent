@@ -1,4 +1,7 @@
-"""API 公共工具模块：提供统一响应结构、分页参数解析、时间处理等路由层通用辅助函数。
+"""API 公共工具：客户端识别、LIKE 转义、日期区间解析与用户资料序列化。
+
+这里只放与具体业务无关的纯函数，供各路由复用；需要数据库访问的逻辑放在
+``app.db.repositories`` 中。
 """
 from datetime import date, datetime, time, timedelta
 from typing import Optional
@@ -10,21 +13,32 @@ from app.db.models import Gender, User
 
 
 def get_client_ip(request: Request) -> str:
-    """获取客户端IP。
+    """获取用于限流和审计日志的客户端 IP。
 
-    功能说明：获取客户端IP。
-
-    参数：
-        request（Request，请求）：请求对象。
-
-    返回：
-        str：函数处理结果。
+    仅当 ``TRUST_PROXY_HEADERS=true`` 时采信 ``X-Forwarded-For`` 的第一段，
+    避免客户端伪造该请求头绕过限流；IPv6 地址会被截断到 45 个字符以适配
+    数据库字段长度。取不到连接信息时返回 ``"unknown"``。
     """
     if settings.TRUST_PROXY_HEADERS:
+        # 多级代理时第一段是最初的客户端地址；格式不合法时不采信。
         forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
         if forwarded:
             return forwarded[:45]
     return request.client.host if request.client else "unknown"
+
+
+def like_contains(keyword: Optional[str]) -> str:
+    """构造安全的 LIKE 包含匹配模式。
+
+    去掉首尾空白并转义 MySQL LIKE 通配符（``\\``、``%``、``_``），返回
+    ``%keyword%``，避免用户输入被当作通配符导致全表匹配或绕过去重。
+    调用方 SQL 需使用 ``LIKE ... ESCAPE '\\\\'``（或 MySQL 默认转义符）。
+    """
+    text = (keyword or "").strip()
+    escaped = (
+        text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    )
+    return f"%{escaped}%"
 
 
 def parse_date_range(
@@ -33,21 +47,21 @@ def parse_date_range(
     default_days: int = 7,
     max_days: int = 366,
 ) -> tuple[datetime, datetime]:
-    """解析日期范围。
+    """把可选的起止日期补齐为查询区间 ``[start_dt, end_dt)``。
 
-    功能说明：解析日期范围。
+    补齐规则：
+    - 两端都为空：取最近 ``default_days`` 天（含今天）；
+    - 只传 ``start``：以 ``start`` 为起点向后推 ``default_days`` 天；
+    - 只传 ``end``：以 ``end`` 为终点向前推 ``default_days`` 天；
+    - 两端都传：按原值使用，不做额外补齐。
 
-    参数：
-        start（Optional[date]，date）：开始。
-        end（Optional[date]，date）：结束。
-        default_days（int）：天数。
-        max_days（int）：天数。
-
-    返回：
-        tuple[datetime, datetime]（tupledatetimedatetime）：函数处理结果。
+    返回的结束时间是「结束日期次日 00:00」，因此数据库查询可直接使用
+    ``record_time < end_dt``，既包含结束日当天全部记录，也避免 ``BETWEEN``
+    对时间部分敏感的问题。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(422)：起始日期晚于结束日期。
+        HTTPException(422)：区间跨度超过 ``max_days`` 天。
     """
     if start is None and end is None:
         end_date = date.today()
@@ -73,17 +87,12 @@ def parse_date_range(
 def optional_date_range(
     start: Optional[date], end: Optional[date], max_days: int = 3660
 ) -> tuple[Optional[datetime], Optional[datetime]]:
-    """可选日期范围。
+    """解析「可选」日期区间；两端都未提供时返回 ``(None, None)``。
 
-    功能说明：可选日期范围。
-
-    参数：
-        start（Optional[date]，date）：开始。
-        end（Optional[date]，date）：结束。
-        max_days（int）：天数。
-
-    返回：
-        tuple[Optional[datetime], Optional[datetime]]（tuple可选datetime可选datetime）：函数处理结果。
+    与 :func:`parse_date_range` 的差别是允许调用方不筛选时间范围：
+    - 只传 ``start``：结束日期默认取今天；
+    - 只传 ``end``：起始日期默认取 ``end`` 往前 6 天；
+    - 两端都为空：不做任何时间过滤。
     """
     if start is None and end is None:
         return None, None
@@ -95,15 +104,14 @@ def optional_date_range(
 
 
 def user_payload(user: User) -> dict:
-    """用户数据。
+    """把 ``User`` ORM 对象序列化为接口返回的用户资料字典。
 
-    功能说明：用户数据。
+    两个历史字段需要特殊处理：
+    - ``gender`` 仅在 ``gender_known`` 为真时输出，且映射为旧版小程序的
+      1=男 / 0=女，避免把未采集默认值误当成真实性别；
+    - ``age`` 仅在 ``age_known`` 为真且有值时输出，兼容未填年龄的账号。
 
-    参数：
-        user（User，用户）：当前用户对象。
-
-    返回：
-        dict：函数处理结果。
+    BMI 由身高（cm）/体重（kg）实时计算并保留 1 位小数，缺任一项时为 None。
     """
     gender = None
     if getattr(user, "gender_known", False):

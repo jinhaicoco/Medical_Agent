@@ -132,7 +132,7 @@ Page({
       /**
        * 接口调用失败的回调函数
        *
-       * @param {*} err 传入的 err
+       * @param {Error|Object} err 请求失败时返回的错误对象（含 errMsg）
        * @returns {void} 无返回值
        */
       fail: (err) => {

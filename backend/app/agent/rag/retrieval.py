@@ -1,22 +1,24 @@
 """检索编排模块：整合向量检索、BM25 与重排，对外提供统一的知识检索入口。
 """
+import logging
+
 from app.agent.state.langgraph_state import State
 from app.agent.model.llm import rewrite_llm
 from langchain_core.prompts import MessagesPlaceholder,ChatPromptTemplate
 from app.agent.rag.cross_encoder import preprocess_retriever
 from app.config.config import settings
 
+logger = logging.getLogger(__name__)
+
 def rewrite(state: State):
     # 取出除当前用户消息外的历史消息，最多保留10条
     """改写。
 
-    功能说明：改写。
-
     参数：
-        state（State，状态）：状态。
+        state (State)：状态。
 
     返回：
-        dict：包含 rewrite_content 字段的响应字典。
+        dict：包含 rewrite_content 字段的字典。
     """
     llm_memory = state["messages"][:-1][-10:]
     user_input=state['messages'][-1]
@@ -39,20 +41,18 @@ def rewrite(state: State):
     lst_pmt = rewrite_prompt.format_messages(user_input=user_input,llm_memory=llm_memory)
     resp = rewrite_llm.invoke(lst_pmt)
     result = resp.content.strip()
-    print(f"重构后的问题：{result}\n\n")
+    logger.debug("查询改写结果：%s", result)
     return {"rewrite_content": result}
 
 def knowledge_retrieval(state:State):
     # 使用get兜底，rewrite_content不存在时自动取原始用户query，避免KeyError
     """知识库检索。
 
-    功能说明：知识库检索。
-
     参数：
-        state（State，状态）：状态。
+        state (State)：状态。
 
     返回：
-        dict：包含 knowledge_content 字段的响应字典。
+        dict：包含 knowledge_content 字段的字典。
     """
     lst_message = state.get('rewrite_content', state["messages"][-1].content)
     retrieval=preprocess_retriever(rerank_path=settings.rerank_path)

@@ -59,15 +59,16 @@ router = APIRouter(tags=["亲友绑定与共享"])
 
 @router.get("/family/care/people")
 async def care_people(current_user: User = Depends(get_current_user)):
-    """照护人（接口 GET /family/care/people）。
-
-    功能说明：后端接口 GET /family/care/people 的处理函数，照护人并返回结果。
+    """照护人（GET /family/care/people）。
 
     参数：
-        current_user（User，用户）：当前登录用户。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 items 字段的响应字典。
+        dict：包含 items 字段的字典。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     owner_user = aliased(User)
     now = datetime.now()
@@ -108,16 +109,17 @@ async def care_people(current_user: User = Depends(get_current_user)):
 
 @router.post("/family/contact/add")
 async def add_contact_route(item: ContactAdd, current_user: User = Depends(get_current_user)):
-    """新增联系人路由（接口 POST /family/contact/add）。
-
-    功能说明：后端接口 POST /family/contact/add 的处理函数，新增联系人路由并返回结果。
+    """新增联系人路由（POST /family/contact/add）。
 
     参数：
-        item（ContactAdd，Contact新增）：单条数据对象。
-        current_user（User，用户）：当前登录用户。
+        item (ContactAdd)：已通过 Pydantic 校验的请求体。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 msg、id 字段的响应字典。
+        dict：包含 msg、id 字段的字典。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     contact_id = await add_contact(current_user.username, item.relation, item.name, item.phone)
     return {"msg": "联系人新增成功", "id": contact_id}
@@ -125,15 +127,16 @@ async def add_contact_route(item: ContactAdd, current_user: User = Depends(get_c
 
 @router.get("/family/contact/list")
 async def list_contact_route(current_user: User = Depends(get_current_user)):
-    """列出联系人路由（接口 GET /family/contact/list）。
-
-    功能说明：后端接口 GET /family/contact/list 的处理函数，列出联系人路由并返回结果。
+    """列出联系人路由（GET /family/contact/list）。
 
     参数：
-        current_user（User，用户）：当前登录用户。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 data 字段的响应字典。
+        dict：包含 data 字段的字典。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     records = await query_contacts(current_user.username)
     return {
@@ -150,20 +153,19 @@ async def update_contact_route(
     item: ContactUpdate,
     current_user: User = Depends(get_current_user),
 ):
-    """更新联系人路由（接口 PUT /family/contact/update/{contact_id}）。
-
-    功能说明：后端接口 PUT /family/contact/update/{contact_id} 的处理函数，更新联系人路由并返回结果。
+    """更新联系人路由（PUT /family/contact/update/{contact_id}）。
 
     参数：
-        contact_id（int）：记录 ID。
-        item（ContactUpdate，Contact更新）：单条数据对象。
-        current_user（User，用户）：当前登录用户。
+        contact_id (int)：记录 ID。
+        item (ContactUpdate)：已通过 Pydantic 校验的请求体。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 msg 字段的响应字典。
+        dict：包含 msg 字段的字典。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(404)：联系人不存在或无权更新。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     ok = await update_contact(
         current_user.username,
@@ -179,19 +181,18 @@ async def update_contact_route(
 
 @router.delete("/family/contact/delete/{contact_id}")
 async def delete_contact_route(contact_id: int, current_user: User = Depends(get_current_user)):
-    """删除联系人路由（接口 DELETE /family/contact/delete/{contact_id}）。
-
-    功能说明：后端接口 DELETE /family/contact/delete/{contact_id} 的处理函数，删除联系人路由并返回结果。
+    """删除联系人路由（DELETE /family/contact/delete/{contact_id}）。
 
     参数：
-        contact_id（int）：记录 ID。
-        current_user（User，用户）：当前登录用户。
+        contact_id (int)：记录 ID。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 msg 字段的响应字典。
+        dict：包含 msg 字段的字典。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(404)：联系人不存在或无权删除。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     if not await delete_contact(current_user.username, contact_id):
         raise HTTPException(status_code=404, detail="联系人不存在或无权删除")
@@ -200,34 +201,34 @@ async def delete_contact_route(contact_id: int, current_user: User = Depends(get
 
 @router.post("/family/bind/create")
 async def create_binding_route(current_user: User = Depends(get_current_user)):
-    """创建绑定路由（接口 POST /family/bind/create）。
-
-    功能说明：后端接口 POST /family/bind/create 的处理函数，创建绑定路由并返回结果。
+    """创建绑定路由（POST /family/bind/create）。
 
     参数：
-        current_user（User，用户）：当前登录用户。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 invite_code 字段的响应字典。
+        dict：包含 invite_code 字段的字典。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     return {"invite_code": await create_binding(current_user.username)}
 
 
 @router.post("/family/bind/accept")
 async def accept_binding_route(item: BindAccept, current_user: User = Depends(get_current_user)):
-    """接受绑定路由（接口 POST /family/bind/accept）。
-
-    功能说明：后端接口 POST /family/bind/accept 的处理函数，接受绑定路由并返回结果。
+    """接受绑定路由（POST /family/bind/accept）。
 
     参数：
-        item（BindAccept）：单条数据对象。
-        current_user（User，用户）：当前登录用户。
+        item (BindAccept)：已通过 Pydantic 校验的请求体。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 msg 字段的响应字典。
+        dict：包含 msg 字段的字典。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(status_code)：message。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     result = await accept_binding(current_user.username, item.invite_code)
     messages = {
@@ -246,15 +247,16 @@ async def accept_binding_route(item: BindAccept, current_user: User = Depends(ge
 
 @router.get("/family/bind/list")
 async def list_binding_route(current_user: User = Depends(get_current_user)):
-    """列出绑定路由（接口 GET /family/bind/list）。
-
-    功能说明：后端接口 GET /family/bind/list 的处理函数，列出绑定路由并返回结果。
+    """列出绑定路由（GET /family/bind/list）。
 
     参数：
-        current_user（User，用户）：当前登录用户。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 owners、families 字段的响应字典。
+        dict：包含 owners、families 字段的字典。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     owners = await query_owner_bindings(current_user.username)
     families = await query_family_bindings(current_user.username)
@@ -291,21 +293,20 @@ async def update_binding_permissions_route(
     request: Request,
     current_user: User = Depends(get_current_user),
 ):
-    """更新绑定权限路由（接口 PUT /family/bind/{binding_id}/permissions）。
-
-    功能说明：后端接口 PUT /family/bind/{binding_id}/permissions 的处理函数，更新绑定权限路由并返回结果。
+    """更新绑定权限路由（PUT /family/bind/{binding_id}/permissions）。
 
     参数：
-        binding_id（int）：记录 ID。
-        item（FamilyPermissionUpdate，家庭Permission更新）：单条数据对象。
-        request（Request，请求）：请求对象。
-        current_user（User，用户）：当前登录用户。
+        binding_id (int)：记录 ID。
+        item (FamilyPermissionUpdate)：已通过 Pydantic 校验的请求体。
+        request (Request)：当前 HTTP 请求对象。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        返回处理结果。
+        结果：变量 updated 的值。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(404)：绑定不存在或只有被关注者可管理权限。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     expires_at = item.expires_at
     if item.permissions and expires_at is None:
@@ -336,23 +337,168 @@ async def update_binding_permissions_route(
 
 @router.delete("/family/bind/delete/{binding_id}")
 async def delete_binding_route(binding_id: int, current_user: User = Depends(get_current_user)):
-    """删除绑定路由（接口 DELETE /family/bind/delete/{binding_id}）。
-
-    功能说明：后端接口 DELETE /family/bind/delete/{binding_id} 的处理函数，删除绑定路由并返回结果。
+    """删除绑定路由（DELETE /family/bind/delete/{binding_id}）。
 
     参数：
-        binding_id（int）：记录 ID。
-        current_user（User，用户）：当前登录用户。
+        binding_id (int)：记录 ID。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 msg 字段的响应字典。
+        dict：包含 msg 字段的字典。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(404)：绑定不存在或无权操作。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     if not await delete_binding(current_user.username, binding_id):
         raise HTTPException(status_code=404, detail="绑定不存在或无权操作")
     return {"msg": "已解除绑定"}
+
+
+async def _shared_access(actor_username: str, owner_username: str) -> dict:
+    """校验当前用户对目标用户的共享绑定是否有效，返回绑定访问信息。
+
+    异常：
+        HTTPException(403)：未绑定或共享权限已过期。
+    """
+    access = await get_binding_permissions(actor_username, owner_username)
+    if access is None:
+        raise HTTPException(status_code=403, detail="未绑定或共享权限已过期")
+    return access
+
+
+async def _audit_shared_access(
+    actor_username: str,
+    owner_username: str,
+    request: Request,
+    action: str,
+    resource_type: str,
+    detail: dict,
+) -> None:
+    """记录一次亲友共享数据的查看审计（谁、看了谁的什么数据、时间范围）。"""
+    await write_audit(
+        actor_username=actor_username,
+        action=action,
+        resource_type=resource_type,
+        resource_id=owner_username,
+        owner_username=owner_username,
+        ip_address=get_client_ip(request),
+        detail=detail,
+    )
+
+
+async def _attach_glucose_summary(
+    result: dict, owner_username: str, start_dt: datetime, end_dt: datetime
+) -> None:
+    """补充血糖摘要：最新值、平均值、条数，以及超出目标范围的前 5 条异常记录。"""
+    glucose = await query_glucose(owner_username, start_dt, end_dt, page=None)
+    async with AsyncSessionLocal() as session:
+        owner = await session.scalar(select(User).where(User.username == owner_username))
+    target_min = owner.target_glucose_min if owner else 3.9
+    target_max = owner.target_glucose_max if owner else 7.0
+    values = [item.glucose_value for item in glucose]
+    latest = glucose[0] if glucose else None
+    result.update(
+        {
+            "latest_glucose": {
+                "value": latest.glucose_value,
+                "period": latest.measure_period,
+                "time": latest.record_time,
+            } if latest else None,
+            "avg_glucose": round(sum(values) / len(values), 1) if values else None,
+            "glucose_count": len(values),
+            "abnormal_glucose": [
+                {
+                    "value": item.glucose_value,
+                    "period": item.measure_period,
+                    "time": item.record_time,
+                }
+                for item in glucose
+                if item.glucose_value < target_min or item.glucose_value > target_max
+            ][:5],
+        }
+    )
+
+
+async def _attach_sport_summary(
+    result: dict, owner_username: str, start_dt: datetime, end_dt: datetime
+) -> None:
+    """补充运动摘要：总消耗热量与记录条数。"""
+    sport = await query_sport(owner_username, start_dt, end_dt, page=None)
+    result.update(
+        {
+            "total_sport_calories": round(sum(item.calories or 0 for item in sport), 1),
+            "sport_count": len(sport),
+        }
+    )
+
+
+async def _attach_diet_summary(
+    result: dict, owner_username: str, start_dt: datetime, end_dt: datetime
+) -> None:
+    """补充饮食摘要：记录条数、总热量与总碳水。"""
+    diet = await query_diet(owner_username, start_dt, end_dt, page=None)
+    result.update(
+        {
+            "diet_count": len(diet),
+            "total_diet_calories": round(sum(item.calories or 0 for item in diet), 1),
+            "total_diet_carbohydrate": round(sum(item.carbohydrate or 0 for item in diet), 1),
+        }
+    )
+
+
+async def _attach_medicine_summary(
+    result: dict, owner_username: str, start_dt: datetime, end_dt: datetime
+) -> None:
+    """补充用药摘要：依从率与漏服次数。"""
+    adherence = await medicine_stats(owner_username, start_dt, end_dt)
+    result.update(
+        {
+            "medicine_adherence": adherence["adherence_rate"],
+            "missed_medicine_count": adherence["missed_count"],
+        }
+    )
+
+
+async def _attach_observation_summary(
+    result: dict, owner_username: str, start_dt: datetime, end_dt: datetime
+) -> None:
+    """补充最近 20 条健康观察记录（体重、血压等）。"""
+    async with AsyncSessionLocal() as session:
+        observations = (
+            await session.execute(
+                select(HealthObservation)
+                .where(
+                    HealthObservation.username == owner_username,
+                    HealthObservation.observed_at >= start_dt,
+                    HealthObservation.observed_at < end_dt,
+                )
+                .order_by(HealthObservation.observed_at.desc())
+                .limit(20)
+            )
+        ).scalars().all()
+    result["health_observations"] = [
+        {
+            "kind": item.kind,
+            "value": item.value,
+            "systolic": item.systolic,
+            "diastolic": item.diastolic,
+            "text": item.value_text,
+            "unit": item.unit,
+            "observed_at": item.observed_at,
+        }
+        for item in observations
+    ]
+
+
+# 权限名 -> 摘要补充函数：只有被授权的数据域才查询并返回给亲友。
+_SUMMARY_BUILDERS = {
+    "glucose": _attach_glucose_summary,
+    "sport": _attach_sport_summary,
+    "diet": _attach_diet_summary,
+    "medicine": _attach_medicine_summary,
+    "observations": _attach_observation_summary,
+}
 
 
 @router.get("/family/shared/{owner_username}/summary")
@@ -365,39 +511,27 @@ async def shared_summary_route(
     end: Optional[date] = Query(None),
     days: int = Query(7, ge=1, le=90),
 ):
-    """共享摘要路由（接口 GET /family/shared/{owner_username}/summary）。
+    """查看被授权亲友的健康摘要（GET /family/shared/{owner_username}/summary）。
 
-    功能说明：后端接口 GET /family/shared/{owner_username}/summary 的处理函数，共享摘要路由并返回结果。
-
-    参数：
-        owner_username（str）：所有者用户名。
-        request（Request，请求）：请求对象。
-        current_user（User，用户）：当前登录用户。
-        start（Optional[date]，date）：开始。
-        end（Optional[date]，date）：结束。
-        days（int）：天数。
-
-    返回：
-        返回处理结果。
+    先校验绑定与授权范围并写审计日志，再按已授权数据域（血糖/运动/饮食/
+    用药/观察记录）逐项补充摘要；未授权的数据不会查询也不会返回。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(403)：未绑定、共享权限已过期或尚未授予任何查看权限。
+        HTTPException(401)：未登录、令牌无效/过期或账号失效。
     """
-    access = await get_binding_permissions(current_user.username, owner_username)
-    if access is None:
-        raise HTTPException(status_code=403, detail="未绑定或共享权限已过期")
+    access = await _shared_access(current_user.username, owner_username)
     permissions = set(access["permissions"])
     if not permissions:
         raise HTTPException(status_code=403, detail="该绑定尚未获得健康数据查看授权")
 
     start_dt, end_dt = parse_date_range(start, end, default_days=days, max_days=90)
-    await write_audit(
-        actor_username=current_user.username,
+    await _audit_shared_access(
+        current_user.username,
+        owner_username,
+        request,
         action="view_shared_health",
         resource_type="family_summary",
-        resource_id=owner_username,
-        owner_username=owner_username,
-        ip_address=get_client_ip(request),
         detail={
             "start": start_dt.date().isoformat(),
             "end": (end_dt - timedelta(days=1)).date().isoformat(),
@@ -411,76 +545,86 @@ async def shared_summary_route(
         "permissions": sorted(permissions),
         "permission_expires_at": access["expires_at"],
     }
+    for permission, builder in _SUMMARY_BUILDERS.items():
+        if permission in permissions:
+            await builder(result, owner_username, start_dt, end_dt)
+    return result
 
-    if "glucose" in permissions:
-        glucose = await query_glucose(owner_username, start_dt, end_dt, page=None)
-        async with AsyncSessionLocal() as session:
-            owner = await session.scalar(select(User).where(User.username == owner_username))
-        target_min = owner.target_glucose_min if owner else 3.9
-        target_max = owner.target_glucose_max if owner else 7.0
-        values = [item.glucose_value for item in glucose]
-        latest = glucose[0] if glucose else None
-        result.update(
-            {
-                "latest_glucose": {
-                    "value": latest.glucose_value,
-                    "period": latest.measure_period,
-                    "time": latest.record_time,
-                } if latest else None,
-                "avg_glucose": round(sum(values) / len(values), 1) if values else None,
-                "glucose_count": len(values),
-                "abnormal_glucose": [
-                    {
-                        "value": item.glucose_value,
-                        "period": item.measure_period,
-                        "time": item.record_time,
-                    }
-                    for item in glucose
-                    if item.glucose_value < target_min or item.glucose_value > target_max
-                ][:5],
-            }
+
+def _serialize_shared_glucose(result) -> list[dict]:
+    """把待共享的血糖分页结果转换为字段白名单（不暴露内部备注以外信息）。"""
+    return [
+        {
+            "id": item.id,
+            "record_time": item.record_time,
+            "glucose_value": item.glucose_value,
+            "measure_period": item.measure_period,
+            "source": item.source,
+            "remark": item.remark,
+        }
+        for item in result.items
+    ]
+
+
+def _serialize_shared_diet(result) -> list[dict]:
+    """把待共享的饮食分页结果转换为字段白名单。"""
+    return [
+        {
+            "id": item.id,
+            "meal_time": item.meal_time,
+            "meal_type": item.meal_type,
+            "food_content": item.food_content,
+            "calories": item.calories,
+            "carbohydrate": item.carbohydrate,
+            "protein": item.protein,
+            "fat": item.fat,
+            "fiber": item.fiber,
+            "sugar": item.sugar,
+            "remark": item.remark,
+        }
+        for item in result.items
+    ]
+
+
+def _serialize_shared_sport(result) -> list[dict]:
+    """把待共享的运动分页结果转换为字段白名单。"""
+    return [
+        {
+            "id": item.id,
+            "sport_time": item.sport_time,
+            "sport_type": item.sport_type,
+            "duration": item.duration,
+            "intensity": item.intensity,
+            "calories": item.calories,
+            "remark": item.remark,
+        }
+        for item in result.items
+    ]
+
+
+async def _shared_observation_page(
+    owner_username: str, start_dt: datetime, end_dt: datetime, page: int, page_size: int
+) -> dict:
+    """分页查询被授权亲友的健康观察记录。"""
+    conditions = [
+        HealthObservation.username == owner_username,
+        HealthObservation.observed_at >= start_dt,
+        HealthObservation.observed_at < end_dt,
+    ]
+    async with AsyncSessionLocal() as session:
+        total = await session.scalar(
+            select(func.count()).select_from(HealthObservation).where(*conditions)
         )
-    if "sport" in permissions:
-        sport = await query_sport(owner_username, start_dt, end_dt, page=None)
-        result.update(
-            {
-                "total_sport_calories": round(sum(item.calories or 0 for item in sport), 1),
-                "sport_count": len(sport),
-            }
+        result = await session.execute(
+            select(HealthObservation)
+            .where(*conditions)
+            .order_by(HealthObservation.observed_at.desc())
+            .offset((page - 1) * page_size)
+            .limit(page_size)
         )
-    if "diet" in permissions:
-        diet = await query_diet(owner_username, start_dt, end_dt, page=None)
-        result.update(
+        items = [
             {
-                "diet_count": len(diet),
-                "total_diet_calories": round(sum(item.calories or 0 for item in diet), 1),
-                "total_diet_carbohydrate": round(sum(item.carbohydrate or 0 for item in diet), 1),
-            }
-        )
-    if "medicine" in permissions:
-        adherence = await medicine_stats(owner_username, start_dt, end_dt)
-        result.update(
-            {
-                "medicine_adherence": adherence["adherence_rate"],
-                "missed_medicine_count": adherence["missed_count"],
-            }
-        )
-    if "observations" in permissions:
-        async with AsyncSessionLocal() as session:
-            observations = (
-                await session.execute(
-                    select(HealthObservation)
-                    .where(
-                        HealthObservation.username == owner_username,
-                        HealthObservation.observed_at >= start_dt,
-                        HealthObservation.observed_at < end_dt,
-                    )
-                    .order_by(HealthObservation.observed_at.desc())
-                    .limit(20)
-                )
-            ).scalars().all()
-        result["health_observations"] = [
-            {
+                "id": item.id,
                 "kind": item.kind,
                 "value": item.value,
                 "systolic": item.systolic,
@@ -488,148 +632,17 @@ async def shared_summary_route(
                 "text": item.value_text,
                 "unit": item.unit,
                 "observed_at": item.observed_at,
-            }
-            for item in observations
-        ]
-    return result
-
-
-@router.get("/family/care/{owner_username}/records/{kind}")
-async def shared_records_route(
-    owner_username: str,
-    kind: Literal["glucose", "diet", "sport", "medicine", "observations"],
-    request: Request,
-    current_user: User = Depends(get_current_user),
-    start: Optional[date] = Query(None),
-    end: Optional[date] = Query(None),
-    page: int = Query(1, ge=1, le=1000),
-    page_size: int = Query(20, ge=1, le=100),
-):
-    """共享记录路由（接口 GET /family/care/{owner_username}/records/{kind}）。
-
-    功能说明：后端接口 GET /family/care/{owner_username}/records/{kind} 的处理函数，共享记录路由并返回结果。
-
-    参数：
-        owner_username（str）：所有者用户名。
-        kind（Literal['glucose', 'diet', 'sport', 'medicine', 'observations']，Literalglucosedietsportmedicineobservations）：入参 kind。
-        request（Request，请求）：请求对象。
-        current_user（User，用户）：当前登录用户。
-        start（Optional[date]，date）：开始。
-        end（Optional[date]，date）：结束。
-        page（int）：页码。
-        page_size（int）：每页数量。
-
-    返回：
-        dict：包含 legacy_record_count、legacy_items、note 字段的响应字典。
-
-    异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
-    """
-    access = await get_binding_permissions(current_user.username, owner_username)
-    if access is None:
-        raise HTTPException(status_code=403, detail="未绑定或共享权限已过期")
-    if kind not in set(access["permissions"]):
-        raise HTTPException(status_code=403, detail="该绑定未授权查看此类健康数据")
-    start_dt, end_dt = parse_date_range(start, end, default_days=30, max_days=90)
-    await write_audit(
-        actor_username=current_user.username,
-        action="view_shared_records",
-        resource_type=kind,
-        resource_id=owner_username,
-        owner_username=owner_username,
-        ip_address=get_client_ip(request),
-        detail={
-            "start": start_dt.date().isoformat(),
-            "end": (end_dt - timedelta(days=1)).date().isoformat(),
-            "page": page,
-            "page_size": page_size,
-        },
-    )
-
-    if kind == "glucose":
-        result = await query_glucose(owner_username, start_dt, end_dt, page, page_size)
-        items = [
-            {
-                "id": item.id,
-                "record_time": item.record_time,
-                "glucose_value": item.glucose_value,
-                "measure_period": item.measure_period,
-                "source": item.source,
                 "remark": item.remark,
             }
-            for item in result.items
+            for item in result.scalars().all()
         ]
-        return page_payload(PageResult(items, result.total, result.page, result.page_size))
+    return page_payload(PageResult(items, int(total or 0), page, page_size))
 
-    if kind == "diet":
-        result = await query_diet(owner_username, start_dt, end_dt, page, page_size)
-        items = [
-            {
-                "id": item.id,
-                "meal_time": item.meal_time,
-                "meal_type": item.meal_type,
-                "food_content": item.food_content,
-                "calories": item.calories,
-                "carbohydrate": item.carbohydrate,
-                "protein": item.protein,
-                "fat": item.fat,
-                "fiber": item.fiber,
-                "sugar": item.sugar,
-                "remark": item.remark,
-            }
-            for item in result.items
-        ]
-        return page_payload(PageResult(items, result.total, result.page, result.page_size))
 
-    if kind == "sport":
-        result = await query_sport(owner_username, start_dt, end_dt, page, page_size)
-        items = [
-            {
-                "id": item.id,
-                "sport_time": item.sport_time,
-                "sport_type": item.sport_type,
-                "duration": item.duration,
-                "intensity": item.intensity,
-                "calories": item.calories,
-                "remark": item.remark,
-            }
-            for item in result.items
-        ]
-        return page_payload(PageResult(items, result.total, result.page, result.page_size))
-
-    if kind == "observations":
-        conditions = [
-            HealthObservation.username == owner_username,
-            HealthObservation.observed_at >= start_dt,
-            HealthObservation.observed_at < end_dt,
-        ]
-        async with AsyncSessionLocal() as session:
-            total = await session.scalar(
-                select(func.count()).select_from(HealthObservation).where(*conditions)
-            )
-            result = await session.execute(
-                select(HealthObservation)
-                .where(*conditions)
-                .order_by(HealthObservation.observed_at.desc())
-                .offset((page - 1) * page_size)
-                .limit(page_size)
-            )
-            items = [
-                {
-                    "id": item.id,
-                    "kind": item.kind,
-                    "value": item.value,
-                    "systolic": item.systolic,
-                    "diastolic": item.diastolic,
-                    "text": item.value_text,
-                    "unit": item.unit,
-                    "observed_at": item.observed_at,
-                    "remark": item.remark,
-                }
-                for item in result.scalars().all()
-            ]
-        return page_payload(PageResult(items, int(total or 0), page, page_size))
-
+async def _shared_medicine_page(
+    owner_username: str, start_dt: datetime, end_dt: datetime, page: int, page_size: int
+) -> dict:
+    """分页查询被授权亲友的服药流水，并附带旧版用药记录（只读兼容字段）。"""
     async with AsyncSessionLocal() as session:
         conditions = [
             MedicineIntakeLog.username == owner_username,
@@ -659,20 +672,18 @@ async def shared_records_route(
             }
             for log, name, dosage in result.all()
         ]
+        # 旧版用药记录仅有“是否已服”，与计划流水口径不同，单独返回供前端提示。
+        legacy_conditions = (
+            MedicineRecord.username == owner_username,
+            MedicineRecord.take_time >= start_dt,
+            MedicineRecord.take_time < end_dt,
+        )
         legacy_count = await session.scalar(
-            select(func.count()).select_from(MedicineRecord).where(
-                MedicineRecord.username == owner_username,
-                MedicineRecord.take_time >= start_dt,
-                MedicineRecord.take_time < end_dt,
-            )
+            select(func.count()).select_from(MedicineRecord).where(*legacy_conditions)
         )
         legacy_result = await session.execute(
             select(MedicineRecord)
-            .where(
-                MedicineRecord.username == owner_username,
-                MedicineRecord.take_time >= start_dt,
-                MedicineRecord.take_time < end_dt,
-            )
+            .where(*legacy_conditions)
             .order_by(MedicineRecord.take_time.desc(), MedicineRecord.id.desc())
             .limit(page_size)
         )
@@ -689,10 +700,66 @@ async def shared_records_route(
             for item in legacy_result.scalars().all()
         ]
     return {
-        **page_payload(
-            PageResult(items, int(count or 0), page, page_size)
-        ),
+        **page_payload(PageResult(items, int(count or 0), page, page_size)),
         "legacy_record_count": int(legacy_count or 0),
         "legacy_items": legacy_items,
         "note": "legacy_record_count 是旧版用药记录数量；旧记录不等同于计划服药流水。",
     }
+
+
+@router.get("/family/care/{owner_username}/records/{kind}")
+async def shared_records_route(
+    owner_username: str,
+    kind: Literal["glucose", "diet", "sport", "medicine", "observations"],
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    start: Optional[date] = Query(None),
+    end: Optional[date] = Query(None),
+    page: int = Query(1, ge=1, le=1000),
+    page_size: int = Query(20, ge=1, le=100),
+):
+    """查看被授权亲友的某类健康记录（GET /family/care/{owner_username}/records/{kind}）。
+
+    ``kind`` 必须在该绑定的授权权限内，否则 403；返回结构统一为分页字段，
+    用药记录额外附带旧版记录数量与列表。
+
+    异常：
+        HTTPException(403)：未绑定、共享权限已过期或未授权查看此类数据。
+        HTTPException(401)：未登录、令牌无效/过期或账号失效。
+    """
+    access = await _shared_access(current_user.username, owner_username)
+    if kind not in set(access["permissions"]):
+        raise HTTPException(status_code=403, detail="该绑定未授权查看此类健康数据")
+    start_dt, end_dt = parse_date_range(start, end, default_days=30, max_days=90)
+    await _audit_shared_access(
+        current_user.username,
+        owner_username,
+        request,
+        action="view_shared_records",
+        resource_type=kind,
+        detail={
+            "start": start_dt.date().isoformat(),
+            "end": (end_dt - timedelta(days=1)).date().isoformat(),
+            "page": page,
+            "page_size": page_size,
+        },
+    )
+
+    if kind == "glucose":
+        result = await query_glucose(owner_username, start_dt, end_dt, page, page_size)
+        return page_payload(
+            PageResult(_serialize_shared_glucose(result), result.total, result.page, result.page_size)
+        )
+    if kind == "diet":
+        result = await query_diet(owner_username, start_dt, end_dt, page, page_size)
+        return page_payload(
+            PageResult(_serialize_shared_diet(result), result.total, result.page, result.page_size)
+        )
+    if kind == "sport":
+        result = await query_sport(owner_username, start_dt, end_dt, page, page_size)
+        return page_payload(
+            PageResult(_serialize_shared_sport(result), result.total, result.page, result.page_size)
+        )
+    if kind == "observations":
+        return await _shared_observation_page(owner_username, start_dt, end_dt, page, page_size)
+    return await _shared_medicine_page(owner_username, start_dt, end_dt, page, page_size)

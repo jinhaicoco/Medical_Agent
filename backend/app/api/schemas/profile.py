@@ -33,13 +33,11 @@ class TkUserRegister(BaseModel):
     def strip_nickname(cls, value):
         """去除昵称。
 
-        功能说明：去除昵称。
-
         参数：
-            value：数值。
+            value：字段值。
 
         返回：
-            返回处理结果。
+            返回规范化后的字段值（可为 None），不合法时抛出 ValueError。
         """
         return value.strip() or None if value is not None else None
 
@@ -69,13 +67,11 @@ class TkProfileUpdate(BaseModel):
     def validate_targets(self):
         """校验目标。
 
-        功能说明：校验目标。
-
         返回：
-            返回处理结果。
+            校验通过返回模型实例自身，不合法时抛出 ValueError。
 
         异常：
-            ValueError：参数取值不合法时抛出。
+            ValueError：血糖目标下限必须小于上限。
         """
         if (
             self.target_glucose_min is not None
@@ -107,13 +103,11 @@ class UpdateProfile(BaseModel):
     def normalize_age(cls, value):
         """规范化年龄。
 
-        功能说明：规范化年龄。
-
         参数：
-            value：数值。
+            value：字段值。
 
         返回：
-            返回处理结果。
+            返回规范化后的字段值（可为 None），不合法时抛出 ValueError。
         """
         return value if value and value > 0 else None
 
@@ -122,13 +116,11 @@ class UpdateProfile(BaseModel):
     def empty_to_none(cls, value):
         """空为。
 
-        功能说明：空为。
-
         参数：
-            value：数值。
+            value：字段值。
 
         返回：
-            返回处理结果。
+            返回规范化后的字段值（可为 None），不合法时抛出 ValueError。
         """
         if isinstance(value, str) and not value.strip():
             return None
@@ -139,16 +131,15 @@ class UpdateProfile(BaseModel):
     def validate_avatar_url(cls, value):
         """校验头像地址。
 
-        功能说明：校验头像地址。
-
         参数：
-            value：数值。
+            value：字段值。
 
         返回：
-            返回处理结果。
+            返回规范化后的字段值（可为 None），不合法时抛出 ValueError。
 
         异常：
-            ValueError：参数取值不合法时抛出。
+            ValueError：头像路径无效。
+            ValueError：头像需为 HTTP(S) 地址或 /uploads/avatars/ 下的文件。
         """
         if value is None:
             return value
@@ -164,13 +155,11 @@ class UpdateProfile(BaseModel):
     def validate_targets(self):
         """校验目标。
 
-        功能说明：校验目标。
-
         返回：
-            返回处理结果。
+            校验通过返回模型实例自身，不合法时抛出 ValueError。
 
         异常：
-            ValueError：参数取值不合法时抛出。
+            ValueError：血糖目标下限必须小于上限。
         """
         if self.target_glucose_min is not None and self.target_glucose_max is not None:
             if self.target_glucose_min >= self.target_glucose_max:

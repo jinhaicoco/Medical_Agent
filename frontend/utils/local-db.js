@@ -15,10 +15,10 @@
 const PREFIX = 'tk_db_';
 
 /**
- * 深拷贝对象
+ * 深拷贝任意可序列化值（原始值直接返回，数组/普通对象递归复制）
  *
- * @param {*} value 数值或取值
- * @returns {string} 处理后的字符串
+ * @param {*} value 待拷贝的值
+ * @returns {*} 与输入结构相同但互不引用共享内存的新值
  */
 const clone = (value) => {
   if (value === null || value === undefined) return value;
@@ -34,10 +34,10 @@ const clone = (value) => {
 };
 
 /**
- * 读取集合
+ * 读取本地集合的全部记录
  *
- * @param {string} name 名称
- * @returns {string} 处理后的字符串
+ * @param {string} name 集合名（不含 PREFIX）
+ * @returns {Array<Object>} 记录数组；缓存为空、非数组或读取异常时返回空数组
  */
 const readCollection = (name) => {
   try {
@@ -49,11 +49,11 @@ const readCollection = (name) => {
 };
 
 /**
- * 写入集合数据
+ * 将集合的全部记录整体写回本地 Storage
  *
- * @param {string} name 名称
- * @param {Array} list 数据列表
- * @returns {string} 处理后的字符串
+ * @param {string} name 集合名（不含 PREFIX）
+ * @param {Array} list 待写入的记录数组
+ * @returns {void} 无返回值；写入失败仅打印告警，不向调用方抛出
  */
 const writeCollection = (name, list) => {
   try {
@@ -64,10 +64,10 @@ const writeCollection = (name, list) => {
 };
 
 /**
- * 创建ID
+ * 生成带集合前缀的唯一记录 ID
  *
- * @param {string} name 名称
- * @returns {string} 处理后的字符串
+ * @param {string} name 集合名
+ * @returns {string} 形如 `${name}_${时间戳36进制}${6位随机串}` 的 ID
  */
 const createId = (name) => {
   return `${name}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
@@ -81,9 +81,9 @@ const COMMAND = '__tk_cmd__';
 /**
  * 生成命令
  *
- * @param {*} op 传入的 op
- * @param {*} value 数值或取值
- * @returns {*} 函数处理结果
+ * @param {string} op 比较操作符（eq/neq/gt/gte/lt/lte/in）
+ * @param {*} value 比较目标值
+ * @returns {Object} 内部命令对象（带 COMMAND 标记，支持链式 and）
  */
 const makeCommand = (op, value) => ({
   [COMMAND]: true,
@@ -92,8 +92,8 @@ const makeCommand = (op, value) => ({
   /**
    * and
    *
-   * @param {*} other 其他
-   * @returns {*} 函数处理结果
+   * @param {Object} other 另一个命令对象
+   * @returns {Object} 表示两个条件同时成立的组合命令
    */
   and(other) {
     return makeCommand('and', [this, other]);
@@ -102,70 +102,70 @@ const makeCommand = (op, value) => ({
 
 const command = {
   /**
-   * eq
+   * 相等条件：字段值 === value
    *
-   * @param {*} value 数值或取值
-   * @returns {boolean} 判断结果（true / false）
+   * @param {*} value 目标值
+   * @returns {Object} 内部命令对象
    */
   eq: (value) => makeCommand('eq', value),
   /**
-   * neq
+   * 不等条件：字段值 !== value
    *
-   * @param {*} value 数值或取值
-   * @returns {boolean} 判断结果（true / false）
+   * @param {*} value 目标值
+   * @returns {Object} 内部命令对象
    */
   neq: (value) => makeCommand('neq', value),
   /**
-   * gt
+   * 大于条件：字段值 > value
    *
-   * @param {*} value 数值或取值
-   * @returns {boolean} 判断结果（true / false）
+   * @param {number} value 目标值
+   * @returns {Object} 内部命令对象
    */
   gt: (value) => makeCommand('gt', value),
   /**
-   * gte
+   * 大于等于条件：字段值 >= value
    *
-   * @param {*} value 数值或取值
-   * @returns {boolean} 判断结果（true / false）
+   * @param {number} value 目标值
+   * @returns {Object} 内部命令对象
    */
   gte: (value) => makeCommand('gte', value),
   /**
-   * lt
+   * 小于条件：字段值 < value
    *
-   * @param {*} value 数值或取值
-   * @returns {boolean} 判断结果（true / false）
+   * @param {number} value 目标值
+   * @returns {Object} 内部命令对象
    */
   lt: (value) => makeCommand('lt', value),
   /**
-   * lte
+   * 小于等于条件：字段值 <= value
    *
-   * @param {*} value 数值或取值
-   * @returns {boolean} 判断结果（true / false）
+   * @param {number} value 目标值
+   * @returns {Object} 内部命令对象
    */
   lte: (value) => makeCommand('lte', value),
   /**
-   * in
+   * 属于条件：字段值包含在 value 数组中
    *
-   * @param {*} value 数值或取值
-   * @returns {boolean} 判断结果（true / false）
+   * @param {Array} value 候选值数组
+   * @returns {Object} 内部命令对象
    */
   in: (value) => makeCommand('in', value),
 };
 
 /**
- * 判断是否命令
+ * 判断一个值是否为内部命令对象（带 COMMAND 标记）
  *
- * @param {*} value 数值或取值
- * @returns {boolean} 判断结果（true / false）
+ * @param {*} value 待判断的值
+ * @returns {boolean} 是内部命令对象返回 true
  */
 const isCommand = (value) => !!(value && value[COMMAND]);
 
 /**
- * 匹配条件
+ * 判断单个字段值是否满足条件（支持命令对象与直接等值比较）
  *
- * @param {number} recordValue 记录数值
- * @param {*} condition 条件
- * @returns {boolean} 判断结果（true / false）
+ * @param {*} recordValue 记录中取出的字段值
+ * @param {*} condition 字段条件：命令对象、数组（in）或普通值（按 === 比较）
+ * @returns {boolean} 满足返回 true；未知操作符或 in 取值非数组时返回 false
  */
 const matchCondition = (recordValue, condition) => {
   if (isCommand(condition)) {
@@ -197,8 +197,8 @@ const matchCondition = (recordValue, condition) => {
  * 匹配Where
  *
  * @param {Object} record 单条记录
- * @param {*} where 传入的 where
- * @returns {*} 函数处理结果
+ * @param {Object} where 字段匹配条件（等值、嵌套对象或命令对象）
+ * @returns {boolean} 记录是否满足全部条件
  */
 const matchWhere = (record, where) => {
   if (!where) return true;
@@ -213,11 +213,11 @@ const matchWhere = (record, where) => {
 };
 
 /**
- * 比较数值
+ * 比较两个值用于排序：数字按大小相减，其他按字符串 localeCompare
  *
- * @param {*} a 传入的 a
- * @param {*} b 传入的 b
- * @returns {Object} 封装后的结果对象
+ * @param {*} a 前一条记录的字段值
+ * @param {*} b 后一条记录的字段值
+ * @returns {number} 负数表示 a 在前，0 相等，正数表示 b 在前；空值排在最前
  */
 const compareValues = (a, b) => {
   if (a === b) return 0;
@@ -229,13 +229,12 @@ const compareValues = (a, b) => {
 
 class Query {
   /**
-   * 构造函数
+   * 构造查询（where/orderBy/limit 均返回新实例，不改动当前实例）
    *
-   * @param {string} name 名称
-   * @param {*} where 传入的 where
-   * @param {*} orders 订单
-   * @param {number} limitCount 限制统计
-   * @returns {Object} 封装后的结果对象
+   * @param {string} name 集合名
+   * @param {Object|null} where 字段匹配条件（等值、嵌套对象或命令对象）
+   * @param {Array<{field: string, direction: string}>} orders 排序规则列表
+   * @param {number|null} limitCount 返回条数上限，null 表示不限制
    */
   constructor(name, where, orders, limitCount) {
     this.name = name;
@@ -245,21 +244,21 @@ class Query {
   }
 
   /**
-   * where
+   * 设置字段匹配条件（覆盖原有条件）
    *
-   * @param {*} condition 条件
-   * @returns {Object} 封装后的结果对象
+   * @param {Object} condition 字段匹配条件
+   * @returns {Query} 携带新条件的查询实例
    */
   where(condition) {
     return new Query(this.name, condition, this.orders, this.limitCount);
   }
 
   /**
-   * 订单按
+   * 追加排序规则（多字段排序按调用先后依次比较）
    *
-   * @param {*} field 字段
-   * @param {*} direction 传入的 direction
-   * @returns {Object} 封装后的结果对象
+   * @param {string} field 排序字段
+   * @param {string} direction 排序方向：'desc' 降序，其余一律按升序处理
+   * @returns {Query} 追加规则后的新查询实例
    */
   orderBy(field, direction) {
     return new Query(
@@ -271,19 +270,19 @@ class Query {
   }
 
   /**
-   * 限制
+   * 限制返回条数
    *
-   * @param {*} count 数量
-   * @returns {Object} 封装后的结果对象
+   * @param {number} count 最大返回条数
+   * @returns {Query} 设置上限后的新查询实例
    */
   limit(count) {
     return new Query(this.name, this.whereCondition, this.orders, count);
   }
 
   /**
-   * 获取
+   * 执行查询：过滤 -> 排序 -> 截断，返回克隆后的记录
    *
-   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   * @returns {Promise<{data: Array<Object>}>} 查询结果集（与 wx.cloud 的 res.data 结构一致）
    */
   async get() {
     let list = readCollection(this.name).filter((record) => matchWhere(record, this.whereCondition));
@@ -306,11 +305,10 @@ class Query {
 
 class Document {
   /**
-   * 构造函数
+   * 构造单文档操作句柄
    *
-   * @param {string} name 名称
-   * @param {*} id 记录 ID
-   * @returns {Object} 封装后的结果对象
+   * @param {string} name 集合名
+   * @param {string} id 文档 _id
    */
   constructor(name, id) {
     this.name = name;
@@ -318,9 +316,9 @@ class Document {
   }
 
   /**
-   * 获取
+   * 按 _id 读取单个文档
    *
-   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   * @returns {Promise<{data: Object}>} 文档克隆；文档不存在时 reject Error
    */
   async get() {
     const record = readCollection(this.name).find((item) => item._id === this.id);
@@ -331,10 +329,10 @@ class Document {
   }
 
   /**
-   * 更新
+   * 合并更新文档字段（payload 中的 _id 会被忽略，不允许改主键）
    *
-   * @param {*} { data } 数据
-   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   * @param {Object} options 更新参数，data 为待合并的字段对象
+   * @returns {Promise<{stats: {updated: number}}>} 更新统计；文档不存在时 reject Error
    */
   async update({ data }) {
     const list = readCollection(this.name);
@@ -349,9 +347,9 @@ class Document {
   }
 
   /**
-   * 移除
+   * 按 _id 删除文档（不存在时静默成功，removed 为 0）
    *
-   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   * @returns {Promise<{stats: {removed: number}}>} 实际删除的条数
    */
   async remove() {
     const list = readCollection(this.name);
@@ -363,30 +361,29 @@ class Document {
 
 class Collection extends Query {
   /**
-   * 构造函数
+   * 构造集合句柄（继承 Query，可直接链式 where/orderBy/limit/get）
    *
-   * @param {string} name 名称
-   * @returns {Object} 封装后的结果对象
+   * @param {string} name 集合名
    */
   constructor(name) {
     super(name, null, [], null);
   }
 
   /**
-   * 文档
+   * 获取指定文档的操作句柄
    *
-   * @param {*} id 记录 ID
-   * @returns {Object} 封装后的结果对象
+   * @param {string} id 文档 _id
+   * @returns {Document} 单文档操作对象
    */
   doc(id) {
     return new Document(this.name, id);
   }
 
   /**
-   * 新增
+   * 新增记录：自动生成 _id 与本地占位 _openid，并插入到集合最前
    *
-   * @param {*} { data } 数据
-   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   * @param {Object} options 新增参数，data 为记录内容
+   * @returns {Promise<{_id: string}>} 新记录的主键
    */
   async add({ data }) {
     const list = readCollection(this.name);
@@ -402,23 +399,23 @@ class Collection extends Query {
 }
 
 /**
- * 数据库
+ * 创建与 wx.cloud.database() 接口对齐的本地数据库对象
  *
- * @returns {void} 无返回值
+ * @returns {Object} 含 command、serverDate、collection 的数据库入口
  */
 const database = () => ({
   command,
   /**
-   * 服务端日期
+   * 服务端日期（本地模式下直接返回当前毫秒时间戳）
    *
-   * @returns {*} 函数处理结果
+   * @returns {number} 当前时间戳（毫秒）
    */
   serverDate: () => Date.now(),
   /**
    * 集合
    *
-   * @param {string} name 名称
-   * @returns {*} 函数处理结果
+   * @param {string} name 集合名
+   * @returns {Object} 集合操作入口（支持 where/orderBy/limit/get/add 等）
    */
   collection: (name) => new Collection(name),
 });

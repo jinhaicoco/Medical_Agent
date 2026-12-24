@@ -52,16 +52,15 @@ class FamilyPermissionUpdate(BaseModel):
     def validate_expiry(cls, value):
         """校验过期时间。
 
-        功能说明：校验过期时间。
-
         参数：
-            value：数值。
+            value：字段值。
 
         返回：
-            返回处理结果。
+            返回规范化后的字段值（可为 None），不合法时抛出 ValueError。
 
         异常：
-            ValueError：参数取值不合法时抛出。
+            ValueError：共享权限到期时间必须晚于当前时间。
+            ValueError：共享权限一次最多授权一年。
         """
         if value is not None:
             now = datetime.now(value.tzinfo) if value.tzinfo else datetime.now()
@@ -78,13 +77,11 @@ class FamilyPermissionUpdate(BaseModel):
     def normalize_permissions(cls, values):
         """规范化权限。
 
-        功能说明：规范化权限。
-
         参数：
-            values：数值。
+            values：待写入字段字典。
 
         返回：
-            返回处理结果（结构见调用处）。
+            返回规范化后的字段值（可为 None），不合法时抛出 ValueError。
         """
         return sorted(set(values))
 

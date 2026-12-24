@@ -27,18 +27,19 @@ async def visit_report_pdf(
     start: Optional[date] = Query(None),
     end: Optional[date] = Query(None),
 ):
-    """就诊报告PDF（接口 GET /reports/visit.pdf）。
-
-    功能说明：后端接口 GET /reports/visit.pdf 的处理函数，就诊报告PDF并返回结果。
+    """就诊报告PDF（GET /reports/visit.pdf）。
 
     参数：
-        request（Request，请求）：请求对象。
-        current_user（User，用户）：当前登录用户。
-        start（Optional[date]，date）：开始。
-        end（Optional[date]，date）：结束。
+        request (Request)：当前 HTTP 请求对象。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
+        start (Optional[date])：开始日期（含）。
+        end (Optional[date])：结束日期（含）。
 
     返回：
-        返回处理结果（结构见调用处）。
+        Response：直接返回给客户端的响应（如 CSV 文件流）。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     start_dt, end_dt = parse_date_range(start, end, default_days=30, max_days=366)
     report_data = await collect_visit_report_data(current_user.username, start_dt, end_dt)

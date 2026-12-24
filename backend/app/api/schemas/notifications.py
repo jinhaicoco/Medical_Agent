@@ -29,16 +29,14 @@ class NotificationPreferencesUpdate(BaseModel):
     def minute_precision(cls, value):
         """分钟精度。
 
-        功能说明：分钟精度。
-
         参数：
-            value：数值。
+            value：字段值。
 
         返回：
-            返回处理结果。
+            返回规范化后的字段值（可为 None），不合法时抛出 ValueError。
 
         异常：
-            ValueError：参数取值不合法时抛出。
+            ValueError：免打扰时间只支持精确到分钟。
         """
         if value is not None and (value.second or value.microsecond):
             raise ValueError("免打扰时间只支持精确到分钟")
@@ -49,16 +47,14 @@ class NotificationPreferencesUpdate(BaseModel):
     def validate_timezone(cls, value):
         """校验时区。
 
-        功能说明：校验时区。
-
         参数：
-            value：数值。
+            value：字段值。
 
         返回：
-            返回处理结果。
+            返回规范化后的字段值（可为 None），不合法时抛出 ValueError。
 
         异常：
-            ValueError：参数取值不合法时抛出。
+            ValueError：timezone 必须是有效的 IANA 时区。
         """
         if value is not None:
             try:
@@ -71,13 +67,13 @@ class NotificationPreferencesUpdate(BaseModel):
     def validate_quiet_hours(self):
         """校验quiet小时。
 
-        功能说明：校验quiet小时。
-
         返回：
-            返回处理结果。
+            校验通过返回模型实例自身，不合法时抛出 ValueError。
 
         异常：
-            ValueError：参数取值不合法时抛出。
+            ValueError：quiet_start 和 quiet_end 必须同时设置。
+            ValueError：quiet_start 和 quiet_end 必须同时设置，或同时设为 null。
+            ValueError：免打扰开始和结束时间不能相同；关闭时请同时设为 null。
         """
         start_set = "quiet_start" in self.model_fields_set
         end_set = "quiet_end" in self.model_fields_set

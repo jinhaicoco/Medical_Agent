@@ -6,14 +6,12 @@ from app.db import tangkang
 async def glucose_summary(user_id: int, limit: int = 20) -> str:
     """血糖摘要。
 
-    功能说明：血糖摘要。
-
     参数：
-        user_id（int）：用户 ID。
-        limit（int）：数量上限。
+        user_id (int)：用户 ID。
+        limit (int)：数量上限。
 
     返回：
-        str：函数处理结果。
+        str：`join` 的返回结果。
     """
     rows = await tangkang.fetch_all(
         """
@@ -39,14 +37,12 @@ async def glucose_summary(user_id: int, limit: int = 20) -> str:
 async def medicine_summary(user_id: int, limit: int = 20) -> str:
     """药品摘要。
 
-    功能说明：药品摘要。
-
     参数：
-        user_id（int）：用户 ID。
-        limit（int）：数量上限。
+        user_id (int)：用户 ID。
+        limit (int)：数量上限。
 
     返回：
-        str：函数处理结果。
+        str：`join` 的返回结果。
     """
     rows = await tangkang.fetch_all(
         """
@@ -75,14 +71,12 @@ async def medicine_summary(user_id: int, limit: int = 20) -> str:
 async def diet_summary(user_id: int, limit: int = 20) -> str:
     """饮食摘要。
 
-    功能说明：饮食摘要。
-
     参数：
-        user_id（int）：用户 ID。
-        limit（int）：数量上限。
+        user_id (int)：用户 ID。
+        limit (int)：数量上限。
 
     返回：
-        str：函数处理结果。
+        str：`join` 的返回结果。
     """
     rows = await tangkang.fetch_all(
         """
@@ -109,14 +103,12 @@ async def diet_summary(user_id: int, limit: int = 20) -> str:
 async def sport_summary(user_id: int, limit: int = 20) -> str:
     """运动摘要。
 
-    功能说明：运动摘要。
-
     参数：
-        user_id（int）：用户 ID。
-        limit（int）：数量上限。
+        user_id (int)：用户 ID。
+        limit (int)：数量上限。
 
     返回：
-        str：函数处理结果。
+        str：`join` 的返回结果。
     """
     rows = await tangkang.fetch_all(
         """

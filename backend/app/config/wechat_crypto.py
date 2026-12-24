@@ -15,19 +15,24 @@ def decrypt_wechat_data(
 ) -> dict:
     """解密微信数据。
 
-    功能说明：解密微信数据。
-
     参数：
-        session_key（str）：数据库会话对象。
-        encrypted_data（str）：请求数据。
-        iv（str）：入参 iv。
-        expected_appid（Optional[str]，str）：入参 expected_appid。
+        session_key (str)：数据库会话对象。
+        encrypted_data (str)：请求数据。
+        iv (str)：参数 iv。
+        expected_appid (Optional[str])：参数 expected_appid。
 
     返回：
-        dict：函数处理结果。
+        dict：处理后的 payload（解密微信数据 的结果）。
 
     异常：
-        ValueError：参数取值不合法时抛出。
+        ValueError：微信加密数据不是有效的 Base64。
+        ValueError：session_key 或 IV 长度无效。
+        ValueError：加密数据长度无效。
+        ValueError：解密结果为空。
+        ValueError：解密数据填充校验失败。
+        ValueError：解密数据不是有效 JSON。
+        ValueError：解密数据格式无效。
+        ValueError：解密数据 AppID 不匹配。
     """
     try:
         key = b64decode(session_key, validate=True)

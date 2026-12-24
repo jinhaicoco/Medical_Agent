@@ -16,17 +16,18 @@ const CHECKIN_KEY = 'memberCheckin';
 const ONCE_KEYS_KEY = 'growthOnceKeys';
 
 /**
- * 获取成长
+ * 读取当前成长值
  *
- * @returns {string} 处理后的字符串
+ * @returns {number} 成长值；缓存为空或非数字时返回 0
  */
 const getGrowth = () => Number(wx.getStorageSync(GROWTH_KEY)) || 0;
 
 /**
- * 获取级别信息
+ * 按成长值计算当前等级、下一等级与升级进度
  *
- * @param {*} growth 成长
- * @returns {string} 处理后的字符串
+ * @param {number} growth 当前成长值
+ * @returns {{current: Object, currentIndex: number, next: Object|null, progress: number, levelName: string}}
+ *   progress 为当前等级内的完成百分比（0~100，已满级固定 100）
  */
 const getLevelInfo = (growth) => {
   let currentIndex = 0;
@@ -50,9 +51,9 @@ const getLevelInfo = (growth) => {
 };
 
 /**
- * 读取历史
+ * 读取成长值变动历史
  *
- * @returns {string} 处理后的字符串
+ * @returns {Array<{id: string, title: string, points: number, time: string}>} 历史记录；缓存非法时返回空数组
  */
 const readHistory = () => {
   const list = wx.getStorageSync(HISTORY_KEY);
@@ -60,52 +61,52 @@ const readHistory = () => {
 };
 
 /**
- * 格式化当前时间
+ * 将当前时间格式化为 YYYY-MM-DD HH:mm
  *
- * @returns {string} 处理后的字符串
+ * @returns {string} 本地时间字符串（用于历史记录展示）
  */
 const formatNow = () => {
   const d = new Date();
   /**
-   * 补零
+   * 两位补零
    *
-   * @param {*} n 传入的 n
-   * @returns {string} 处理后的字符串
+   * @param {number} n 待格式化数字
+   * @returns {string} 不足两位时前置补 0 的字符串
    */
   const pad = (n) => (n < 10 ? '0' + n : '' + n);
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
 
 /**
- * 获取今日
+ * 获取今日日期字符串（YYYY-MM-DD）
  *
- * @returns {string} 处理后的字符串
+ * @returns {string} 本地时区的今日日期
  */
 const getToday = () => {
   const d = new Date();
   /**
-   * 补零
+   * 两位补零
    *
-   * @param {*} n 传入的 n
-   * @returns {string} 处理后的字符串
+   * @param {number} n 待格式化数字
+   * @returns {string} 不足两位时前置补 0 的字符串
    */
   const pad = (n) => (n < 10 ? '0' + n : '' + n);
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 };
 
 /**
- * 获取昨天
+ * 获取昨日日期字符串（YYYY-MM-DD，用于判断连续签到）
  *
- * @returns {string} 处理后的字符串
+ * @returns {string} 本地时区的昨日日期
  */
 const getYesterday = () => {
   const d = new Date();
   d.setDate(d.getDate() - 1);
   /**
-   * 补零
+   * 两位补零
    *
-   * @param {*} n 传入的 n
-   * @returns {string} 处理后的字符串
+   * @param {number} n 待格式化数字
+   * @returns {string} 不足两位时前置补 0 的字符串
    */
   const pad = (n) => (n < 10 ? '0' + n : '' + n);
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -180,9 +181,9 @@ const checkin = () => {
 };
 
 /**
- * 获取签到信息
+ * 获取当日签到状态与当前有效连续天数（断签后连续天数按 0 展示）
  *
- * @returns {Object} 封装后的结果对象
+ * @returns {{checkedToday: boolean, streak: number}} 签到信息
  */
 const getCheckinInfo = () => {
   const today = getToday();
@@ -197,9 +198,9 @@ const getCheckinInfo = () => {
 };
 
 /**
- * 获取摘要
+ * 汇总会员中心展示所需的全部数据
  *
- * @returns {Object} 封装后的结果对象
+ * @returns {Object} 成长值、等级信息、签到信息与最近 50 条历史记录的组合对象
  */
 const getSummary = () => {
   const growth = getGrowth();

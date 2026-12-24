@@ -29,10 +29,8 @@ _migration_lock: asyncio.Lock | None = None
 def _get_migration_lock() -> asyncio.Lock:
     """获取迁移加锁。
 
-    功能说明：获取迁移加锁。
-
     返回：
-        asyncio.Lock（asyncioLock）：函数处理结果。
+        asyncio.Lock：变量 _migration_lock 的值。
     """
     global _migration_lock
     if _migration_lock is None:
@@ -43,14 +41,12 @@ def _get_migration_lock() -> asyncio.Lock:
 def _quote(conn, identifier: str) -> str:
     """报价。
 
-    功能说明：报价。
-
     参数：
-        conn：入参 conn。
-        identifier（str）：入参 identifier。
+        conn：参数 conn。
+        identifier (str)：参数 identifier。
 
     返回：
-        str：函数处理结果。
+        str：`quote` 的返回结果。
     """
     return conn.dialect.identifier_preparer.quote(identifier)
 
@@ -58,13 +54,11 @@ def _quote(conn, identifier: str) -> str:
 def _literal(value: Any) -> str:
     """literal。
 
-    功能说明：literal。
-
     参数：
-        value（Any，任意类型）：数值。
+        value (Any)：字段值。
 
     返回：
-        str：函数处理结果。
+        返回 str() 转换后的值。
     """
     if value is None:
         return "NULL"
@@ -80,13 +74,11 @@ def _literal(value: Any) -> str:
 def _column_default(column) -> str | None:
     """字段默认。
 
-    功能说明：字段默认。
-
     参数：
         column：字段。
 
     返回：
-        str | None（strNone）：函数处理结果。
+        返回 str() 转换后的值。
     """
     if column.server_default is not None:
         arg = column.server_default.arg
@@ -108,10 +100,8 @@ def _column_default(column) -> str | None:
 async def _create_mysql_database_if_needed() -> None:
     """创建MySQL数据库ifneeded。
 
-    功能说明：创建MySQL数据库ifneeded。
-
     返回：
-        无返回值（None）。
+        无返回值。
     """
     url = make_url(settings.DATABASE_URL)
     if url.get_backend_name() != "mysql" or not url.database:
@@ -137,15 +127,13 @@ async def _create_mysql_database_if_needed() -> None:
 async def _add_missing_columns(conn, table_name: str, columns) -> set[str]:
     """新增缺失字段。
 
-    功能说明：新增缺失字段。
-
     参数：
-        conn：入参 conn。
-        table_name（str）：数据表名称。
+        conn：参数 conn。
+        table_name (str)：数据表名称。
         columns：字段。
 
     返回：
-        set[str]（setstr）：函数处理结果。
+        set[str]：变量 added 的值。
     """
     existing = await conn.run_sync(lambda sync_conn: {
         item["name"] for item in inspect(sync_conn).get_columns(table_name)
@@ -225,17 +213,16 @@ async def _prepare_legacy_user(conn) -> None:
 async def _ensure_required_unique_indexes(conn, table_name: str, column_names: list[str]) -> None:
     """确保必填唯一索引。
 
-    功能说明：确保必填唯一索引。
-
     参数：
-        conn：入参 conn。
-        table_name（str）：数据表名称。
-        column_names（list[str]，列表）：字段名称。
+        conn：参数 conn。
+        table_name (str)：数据表名称。
+        column_names (list[str])：字段名称。
 
     返回：
-        无返回值（None）。
+        无返回值。
 
     异常：
+        RuntimeError。
         RuntimeError：运行环境或状态异常时抛出。
     """
     from sqlalchemy import Index
@@ -258,13 +245,11 @@ async def _ensure_required_unique_indexes(conn, table_name: str, column_names: l
 async def _normalize_legacy_values(conn) -> None:
     """规范化旧版数值。
 
-    功能说明：规范化旧版数值。
-
     参数：
-        conn：入参 conn。
+        conn：参数 conn。
 
     返回：
-        无返回值（None）。
+        无返回值。
     """
     period_aliases = {
         "餐后两小时": "餐后2h",
@@ -295,13 +280,11 @@ async def _normalize_legacy_values(conn) -> None:
 async def _expire_legacy_invites(conn) -> None:
     """过期时间旧版邀请。
 
-    功能说明：过期时间旧版邀请。
-
     参数：
-        conn：入参 conn。
+        conn：参数 conn。
 
     返回：
-        无返回值（None）。
+        无返回值。
     """
     result = await conn.execute(
         text(
@@ -319,10 +302,12 @@ async def _expire_legacy_invites(conn) -> None:
         )
 
 
-async def initialize_database() -> None:
-    """启动时执行；可安全重复调用。"""
-    mode = settings.DATABASE_SCHEMA_MODE.strip().lower()
-    configured_url = make_url(settings.DATABASE_URL)
+def _validate_schema_mode(mode: str, configured_url) -> None:
+    """拦截危险组合，避免在错误 schema 上执行旧版建表/迁移。
+
+    - legacy 模式却指向 tangkang 库：create_all 会在交接库中创建旧表，必须拒绝；
+    - tangkang 模式：schema 由预置 SQL 交付，应用层禁止通过 ORM 修改。
+    """
     if mode != "tangkang" and configured_url.get_backend_name() == "mysql" and configured_url.database == "tangkang":
         raise RuntimeError(
             "legacy 模式指向 tangkang 数据库：请设置 DATABASE_SCHEMA_MODE=tangkang，"
@@ -332,109 +317,152 @@ async def initialize_database() -> None:
         raise RuntimeError(
             "TangKang schema 是预置数据库；禁止通过 SQLAlchemy create_all/自定义迁移修改。"
         )
+
+
+async def _ensure_tables_and_columns(conn, existing_tables: set[str]) -> tuple[set[str], set[str]]:
+    """建表并给已存在的旧表补齐新增列与索引，返回 user/family_binding 新增列集合。
+
+    新库由 ``create_all`` 直接建全；旧库走 ``ALTER TABLE ADD COLUMN`` 与
+    ``CREATE INDEX IF NOT EXISTS`` 的增量迁移路径。
+    """
+    await conn.run_sync(Base.metadata.create_all)
+    if "user" in existing_tables:
+        await _prepare_legacy_user(conn)
+
+    added_user_columns: set[str] = set()
+    added_family_columns: set[str] = set()
+    for table in Base.metadata.sorted_tables:
+        if table.name not in existing_tables:
+            continue
+        added = await _add_missing_columns(conn, table.name, table.columns)
+        if table.name == "user":
+            added_user_columns = added
+        if table.name == "family_binding":
+            added_family_columns = added
+        # 为旧库补建模型声明的索引（新表已由 create_all 创建）。
+        for index in table.indexes:
+            try:
+                await conn.run_sync(lambda sync_conn, idx=index: idx.create(sync_conn, checkfirst=True))
+            except Exception as exc:
+                logger.warning("索引 %s 未自动创建，请检查历史重复数据: %s", index.name, exc)
+    return added_user_columns, added_family_columns
+
+
+async def _backfill_new_columns(conn, added_user_columns: set[str], added_family_columns: set[str]) -> None:
+    """为本次新增的列回填历史数据语义。
+
+    - 新增 ``age_known``：按旧 age 是否大于 0 推断；
+    - 新增 ``gender_known``：旧库无法区分未填写与女性，统一置 0 让用户重新确认；
+    - 新增 ``permissions_json``：已接受的旧绑定保留原摘要权限范围。
+    """
+    if added_user_columns:
+        await conn.execute(text("UPDATE user SET age_known=CASE WHEN age > 0 THEN 1 ELSE 0 END"))
+        # 旧数据无法区分“未填写”和“女性”，迁移后统一要求用户确认性别。
+        await conn.execute(text("UPDATE user SET gender_known=0"))
+
+    if "permissions_json" in added_family_columns:
+        # 已经通过邀请码授权的旧绑定，保留原先摘要的访问范围；新绑定默认无权限。
+        from app.db.models import FamilyBinding
+
+        await conn.execute(
+            update(FamilyBinding)
+            .where(
+                FamilyBinding.status == "accepted",
+                FamilyBinding.permissions_json == [],
+            )
+            .values(permissions_json=["glucose", "diet", "sport", "medicine"])
+        )
+
+
+async def _widen_mysql_user_columns(conn, existing_tables: set[str]) -> None:
+    """MySQL 旧库的列宽修复：gender 需容纳 'Unknown'，密码哈希需容纳更长算法输出。"""
+    if conn.dialect.name != "mysql" or "user" not in existing_tables:
+        return
+    user_columns = await conn.run_sync(lambda sync_conn: inspect(sync_conn).get_columns("user"))
+    gender_column = next((item for item in user_columns if item["name"] == "gender"), None)
+    if gender_column and getattr(gender_column["type"], "length", 0) < 7:
+        await conn.execute(
+            text("ALTER TABLE user MODIFY gender VARCHAR(7) NOT NULL DEFAULT 'Unknown'")
+        )
+    password_column = next((item for item in user_columns if item["name"] == "hashed_password"), None)
+    if password_column and getattr(password_column["type"], "length", 0) < 255:
+        await conn.execute(text("ALTER TABLE user MODIFY hashed_password VARCHAR(255) NOT NULL"))
+
+
+async def _ensure_family_binding_pair_index(conn) -> None:
+    """为亲友绑定建立 (owner, family) 唯一索引；存在历史重复数据时阻止启动。"""
+    from sqlalchemy import Index
+
+    # SQLite/MySQL 均允许多个 NULL，因此该唯一索引不会阻止用户生成多张待使用邀请码。
+    index = Index(
+        "uq_family_binding_pair",
+        Base.metadata.tables["family_binding"].c.owner_username,
+        Base.metadata.tables["family_binding"].c.family_username,
+        unique=True,
+    )
+    duplicate = await conn.scalar(
+        text(
+            "SELECT owner_username FROM family_binding "
+            "WHERE family_username IS NOT NULL "
+            "GROUP BY owner_username, family_username HAVING COUNT(*) > 1 LIMIT 1"
+        )
+    )
+    if duplicate is not None:
+        raise RuntimeError("family_binding 存在重复绑定，请先人工修复后再启动")
+    await conn.run_sync(lambda sync_conn: index.create(sync_conn, checkfirst=True))
+
+
+async def _record_schema_version(conn) -> None:
+    """创建 ``schema_migration`` 表并写入当前 schema 版本（幂等 upsert，兼容 MySQL/SQLite）。"""
+    await conn.execute(
+        text(
+            "CREATE TABLE IF NOT EXISTS schema_migration ("
+            "id INTEGER PRIMARY KEY, version INTEGER NOT NULL, "
+            "applied_at DATETIME NOT NULL)"
+        )
+    )
+    migration_values = {"version": SCHEMA_VERSION, "applied": datetime.now()}
+    if conn.dialect.name == "mysql":
+        await conn.execute(
+            text(
+                "INSERT INTO schema_migration (id, version, applied_at) "
+                "VALUES (1, :version, :applied) ON DUPLICATE KEY UPDATE "
+                "version=VALUES(version), applied_at=VALUES(applied_at)"
+            ),
+            migration_values,
+        )
+    else:
+        await conn.execute(
+            text(
+                "INSERT INTO schema_migration (id, version, applied_at) VALUES (1, :version, :applied) "
+                "ON CONFLICT(id) DO UPDATE SET version=excluded.version, applied_at=excluded.applied_at"
+            ),
+            migration_values,
+        )
+
+
+async def initialize_database() -> None:
+    """启动时初始化/迁移 legacy 数据库；可安全重复调用。
+
+    流程：模式安全校验 → 建库建表补列 → 回填历史数据语义 → 列宽/唯一索引修复
+    → 兼容数据清理 → 记录 schema 版本。全程持有迁移锁，避免多进程并发迁移。
+    """
+    mode = settings.DATABASE_SCHEMA_MODE.strip().lower()
+    _validate_schema_mode(mode, make_url(settings.DATABASE_URL))
     async with _get_migration_lock():
         await _create_mysql_database_if_needed()
         async with engine.begin() as conn:
             existing_tables = set(await conn.run_sync(lambda sync_conn: inspect(sync_conn).get_table_names()))
-            await conn.run_sync(Base.metadata.create_all)
-            if "user" in existing_tables:
-                await _prepare_legacy_user(conn)
-
-            added_user_columns: set[str] = set()
-            added_family_columns: set[str] = set()
-            for table in Base.metadata.sorted_tables:
-                if table.name in existing_tables:
-                    added = await _add_missing_columns(conn, table.name, table.columns)
-                    if table.name == "user":
-                        added_user_columns = added
-                    if table.name == "family_binding":
-                        added_family_columns = added
-                    # 为旧库补建模型声明的索引（新表已由 create_all 创建）。
-                    for index in table.indexes:
-                        try:
-                            await conn.run_sync(lambda sync_conn, idx=index: idx.create(sync_conn, checkfirst=True))
-                        except Exception as exc:
-                            logger.warning("索引 %s 未自动创建，请检查历史重复数据: %s", index.name, exc)
-
-            if added_user_columns:
-                await conn.execute(text("UPDATE user SET age_known=CASE WHEN age > 0 THEN 1 ELSE 0 END"))
-                # 旧数据无法区分“未填写”和“女性”，迁移后统一要求用户确认性别。
-                await conn.execute(text("UPDATE user SET gender_known=0"))
-
-            if "permissions_json" in added_family_columns:
-                # 已经通过邀请码授权的旧绑定，保留原先摘要的访问范围；新绑定默认无权限。
-                from app.db.models import FamilyBinding
-
-                await conn.execute(
-                    update(FamilyBinding)
-                    .where(
-                        FamilyBinding.status == "accepted",
-                        FamilyBinding.permissions_json == [],
-                    )
-                    .values(permissions_json=["glucose", "diet", "sport", "medicine"])
-                )
-
-            if conn.dialect.name == "mysql" and "user" in existing_tables:
-                user_columns = await conn.run_sync(lambda sync_conn: inspect(sync_conn).get_columns("user"))
-                gender_column = next((item for item in user_columns if item["name"] == "gender"), None)
-                if gender_column and getattr(gender_column["type"], "length", 0) < 7:
-                    await conn.execute(
-                        text("ALTER TABLE user MODIFY gender VARCHAR(7) NOT NULL DEFAULT 'Unknown'")
-                    )
-                password_column = next((item for item in user_columns if item["name"] == "hashed_password"), None)
-                if password_column and getattr(password_column["type"], "length", 0) < 255:
-                    await conn.execute(text("ALTER TABLE user MODIFY hashed_password VARCHAR(255) NOT NULL"))
+            added_user_columns, added_family_columns = await _ensure_tables_and_columns(conn, existing_tables)
+            await _backfill_new_columns(conn, added_user_columns, added_family_columns)
+            await _widen_mysql_user_columns(conn, existing_tables)
 
             if "user" in existing_tables:
                 await _ensure_required_unique_indexes(conn, "user", ["username", "phone", "wx_openid"])
-
             if "family_binding" in existing_tables:
-                # SQLite/MySQL 均允许多个 NULL，因此该唯一索引不会阻止用户生成多张待使用邀请码。
-                from sqlalchemy import Index
-
-                index = Index(
-                    "uq_family_binding_pair",
-                    Base.metadata.tables["family_binding"].c.owner_username,
-                    Base.metadata.tables["family_binding"].c.family_username,
-                    unique=True,
-                )
-                duplicate = await conn.scalar(
-                    text(
-                        "SELECT owner_username FROM family_binding "
-                        "WHERE family_username IS NOT NULL "
-                        "GROUP BY owner_username, family_username HAVING COUNT(*) > 1 LIMIT 1"
-                    )
-                )
-                if duplicate is not None:
-                    raise RuntimeError("family_binding 存在重复绑定，请先人工修复后再启动")
-                await conn.run_sync(lambda sync_conn: index.create(sync_conn, checkfirst=True))
+                await _ensure_family_binding_pair_index(conn)
 
             await _normalize_legacy_values(conn)
             await _expire_legacy_invites(conn)
-
-            await conn.execute(
-                text(
-                    "CREATE TABLE IF NOT EXISTS schema_migration ("
-                    "id INTEGER PRIMARY KEY, version INTEGER NOT NULL, "
-                    "applied_at DATETIME NOT NULL)"
-                )
-            )
-            migration_values = {"version": SCHEMA_VERSION, "applied": datetime.now()}
-            if conn.dialect.name == "mysql":
-                await conn.execute(
-                    text(
-                        "INSERT INTO schema_migration (id, version, applied_at) "
-                        "VALUES (1, :version, :applied) ON DUPLICATE KEY UPDATE "
-                        "version=VALUES(version), applied_at=VALUES(applied_at)"
-                    ),
-                    migration_values,
-                )
-            else:
-                await conn.execute(
-                    text(
-                        "INSERT INTO schema_migration (id, version, applied_at) VALUES (1, :version, :applied) "
-                        "ON CONFLICT(id) DO UPDATE SET version=excluded.version, applied_at=excluded.applied_at"
-                    ),
-                    migration_values,
-                )
+            await _record_schema_version(conn)
         logger.info("数据库初始化与迁移完成（schema v%s）", SCHEMA_VERSION)

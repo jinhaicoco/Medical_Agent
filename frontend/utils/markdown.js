@@ -8,10 +8,10 @@
 const FONT = "font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;";
 
 /**
- * 转义 HTML 字符
+ * 转义 HTML 特殊字符（仅 & < >，引号保持原样）
  *
- * @param {string} text 文本内容
- * @returns {string} 处理后的字符串
+ * @param {string} text 待转义文本
+ * @returns {string} 可直接嵌入 HTML 文本节点的字符串
  */
 const escapeHtml = (text) =>
   String(text)
@@ -23,10 +23,10 @@ const CODE_INLINE_STYLE =
   'background:#EEF2F8;color:#C7254E;padding:1px 8rpx;border-radius:8rpx;font-family:Menlo,Consolas,monospace;font-size:0.9em;';
 
 /**
- * 内联
+ * 渲染行内 Markdown：先抽走 `行内代码` 占位，再处理图片/链接/粗体/斜体/删除线，最后还原代码并保留换行
  *
- * @param {string} text 文本内容
- * @returns {string} 处理后的字符串
+ * @param {string} text 行内文本（可含换行）
+ * @returns {string} 带内联样式的 HTML 片段
  */
 const inline = (text) => {
   let s = escapeHtml(text);
@@ -65,11 +65,11 @@ const inline = (text) => {
 };
 
 /**
- * heading
+ * 渲染 1~4 级标题段落（字号递减）
  *
- * @param {*} level 级别
- * @param {string} text 文本内容
- * @returns {string} 处理后的字符串
+ * @param {number} level 标题级别，超出 1~4 时按 4 级处理
+ * @param {string} text 标题原文（经行内渲染）
+ * @returns {string} 标题 <p> HTML 片段
  */
 const heading = (level, text) => {
   const sizes = { 1: '1.3em', 2: '1.2em', 3: '1.1em', 4: '1.02em' };
@@ -81,20 +81,20 @@ const heading = (level, text) => {
 };
 
 /**
- * 段落
+ * 渲染单段正文（行内格式由 inline 处理）
  *
- * @param {string} text 文本内容
- * @returns {*} 函数处理结果
+ * @param {string} text 段落原文
+ * @returns {string} 段落 HTML 片段
  */
 const paragraph = (text) =>
   `<p style="margin:0 0 10rpx;line-height:1.7;word-break:break-word">${inline(text)}</p>`;
 
 /**
- * 编码拦截
+ * 渲染代码块（保留空白与换行，附带可选语言标签）
  *
- * @param {*} code 验证码或授权码
- * @param {*} lang 传入的 lang
- * @returns {*} 函数处理结果
+ * @param {string} code 代码块原文
+ * @param {string} lang 代码块语言名称
+ * @returns {string} 代码块 HTML 片段
  */
 const codeBlock = (code, lang) => {
   const label = lang
@@ -111,10 +111,10 @@ const codeBlock = (code, lang) => {
 };
 
 /**
- * blockquote
+ * 渲染引用块
  *
- * @param {string} text 文本内容
- * @returns {*} 函数处理结果
+ * @param {string} text 引用文本
+ * @returns {string} 引用块 HTML 片段
  */
 const blockquote = (text) =>
   `<blockquote style="margin:10rpx 0;padding:8rpx 0 8rpx 18rpx;border-left:6rpx solid #C9D6EA;color:#5B6B84;line-height:1.65">${inline(
@@ -124,10 +124,10 @@ const blockquote = (text) =>
 const HR = '<hr style="margin:16rpx 0;border:none;border-top:2rpx solid #E6EBF2"/>';
 
 /**
- * 获取拦截列表
+ * 渲染有序/无序列表
  *
- * @param {Array} items 数据项列表
- * @returns {*} 函数处理结果
+ * @param {Array} items 列表项数组（含 text、depth、ordered、marker）
+ * @returns {string} 列表 HTML 片段
  */
 const listBlock = (items) => {
   let html = '<div style="margin:4rpx 0 10rpx">';
@@ -145,10 +145,10 @@ const listBlock = (items) => {
 };
 
 /**
- * 拆分行
+ * 把 Markdown 表格行拆分为单元格数组（去掉首尾竖线并 trim）
  *
- * @param {*} line 折线
- * @returns {*} 函数处理结果
+ * @param {string} line 表格行原文
+ * @returns {Array<string>} 单元格文本数组
  */
 const splitRow = (line) => {
   let row = line.trim();
@@ -158,10 +158,10 @@ const splitRow = (line) => {
 };
 
 /**
- * 判断是否数据表Separator
+ * 判断是否 Markdown 表格分隔行（如 | --- | :---: |）
  *
- * @param {*} line 折线
- * @returns {boolean} 判断结果（true / false）
+ * @param {string} line 待判断的单行文本
+ * @returns {boolean} 不含 '-' 或存在非 `:?-{2,}:?` 单元格时返回 false
  */
 const isTableSeparator = (line) => {
   if (!line || line.indexOf('-') === -1) return false;
@@ -170,11 +170,11 @@ const isTableSeparator = (line) => {
 };
 
 /**
- * 数据表拦截
+ * 渲染 Markdown 表格（表头 + 数据行）
  *
- * @param {*} header 请求头
- * @param {Array} rows 数据行列表
- * @returns {*} 函数处理结果
+ * @param {Array<string>} header 表头单元格
+ * @param {Array<Array<string>>} rows 数据行（二维数组）
+ * @returns {string} 表格 HTML 片段
  */
 const tableBlock = (header, rows) => {
   const cellStyle =
@@ -217,11 +217,11 @@ const BLOCK_START = [
 ];
 
 /**
- * 判断是否拦截开始
+ * 判断指定行是否块级语法起点（用于中断正在收集的段落）
  *
- * @param {Array} lines 数据列表
- * @param {*} index 索引值
- * @returns {boolean} 判断结果（true / false）
+ * @param {Array<string>} lines 全文按行拆分后的数组
+ * @param {number} index 待判断的行下标
+ * @returns {boolean} 空行、代码块/标题/分割线/引用/列表开头，或表格首行时返回 true
  */
 const isBlockStart = (lines, index) => {
   const trimmed = (lines[index] || '').trim();

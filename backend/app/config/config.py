@@ -13,7 +13,12 @@ load_dotenv(BACKEND_DIR / ".env")
 
 
 class Settings(BaseSettings):
-    """设置类：设置。"""
+    """后端运行配置集合。
+
+    字段名大写（如 ``DATABASE_URL``）以便与 .env / 环境变量同名映射；
+    小写字段（``vector_dir`` / ``rerank_path``）为本地模型与向量库路径。
+    未显式配置的可选项保持空字符串/默认值，由运行时校验决定是否可用。
+    """
     model_config = SettingsConfigDict(
         env_file=str(BACKEND_DIR / ".env"),
         env_file_encoding="utf-8",
@@ -54,30 +59,37 @@ class Settings(BaseSettings):
     WECHAT_REMINDER_ENABLED: bool = False
     INTERNAL_API_TOKEN: str = ""
 
+    # 部署相关：CORS 来源、上传与请求体上限、上传目录。
     CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
     MAX_REQUEST_BYTES: int = 6 * 1024 * 1024
     MAX_IMAGE_BYTES: int = 5 * 1024 * 1024
     MAX_GLUCOSE_IMPORT_BYTES: int = 5 * 1024 * 1024
     UPLOAD_DIR: str = str(BACKEND_DIR / "uploads")
+    # 登录爆破防护：窗口内失败次数达到上限后封禁指定时长。
     LOGIN_MAX_ATTEMPTS: int = 10
     LOGIN_RATE_WINDOW_SECONDS: int = 60
     LOGIN_BLOCK_SECONDS: int = 900
+    # AI / 图片识别接口的配额与超时（进程内滑动窗口限流）。
     AI_MAX_REQUESTS: int = 20
     AI_RATE_WINDOW_SECONDS: int = 60
     AI_REQUEST_TIMEOUT_SECONDS: int = 120
     VISION_MAX_REQUESTS: int = 10
     VISION_RATE_WINDOW_SECONDS: int = 60
     VISION_REQUEST_TIMEOUT_SECONDS: int = 60
+    # 科普文章抓取刷新：配额、上游超时与单次最多新增篇数。
+    ARTICLE_REFRESH_MAX_REQUESTS: int = 6
+    ARTICLE_REFRESH_WINDOW_SECONDS: int = 300
+    ARTICLE_REFRESH_TIMEOUT_SECONDS: int = 15
+    ARTICLE_REFRESH_MAX_ADD: int = 12
+    # 仅当部署在可信反向代理之后才开启，否则 X-Forwarded-For 可被伪造。
     TRUST_PROXY_HEADERS: bool = False
 
     @property
     def cors_origins(self) -> list[str]:
-        """CORSorigins。
+        """把 ``CORS_ORIGINS`` 解析为来源列表。
 
-        功能说明：CORSorigins。
-
-        返回：
-            list[str]（列表）：函数处理结果。
+        支持三种写法：空串/``*``（返回 ``["*"]``）、JSON 数组
+        （``["https://a.com"]``）或逗号分隔字符串；同时去除空白项。
         """
         value = self.CORS_ORIGINS.strip()
         if value in {"", "*"}:

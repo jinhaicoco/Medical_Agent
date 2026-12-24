@@ -25,10 +25,10 @@ const TARGET_BY_TYPE = {
 };
 
 /**
- * 格式化时间
+ * 将时间格式化为相对时间文本
  *
- * @param {*} value 数值或取值
- * @returns {Promise<*>} 异步处理结果
+ * @param {string} value 后端返回的时间文本
+ * @returns {string} 相对时间文本（今天/昨天 HH:mm，其余 YYYY-MM-DD HH:mm）；空值返回空串
  */
 const formatTime = (value) => {
   const text = String(value || '').replace('T', ' ').trim();
@@ -39,8 +39,8 @@ const formatTime = (value) => {
   /**
    * 补零
    *
-   * @param {*} n 传入的 n
-   * @returns {Promise<*>} 异步处理结果
+   * @param {number} n 待补零的数字
+   * @returns {string} 两位补零后的字符串
    */
   const pad = (n) => String(n).padStart(2, '0');
   const time = `${pad(date.getHours())}:${pad(date.getMinutes())}`;
@@ -62,7 +62,7 @@ const formatTime = (value) => {
  * 转换通知
  *
  * @param {Object} item 单条数据对象
- * @returns {Promise<*>} 异步处理结果
+ * @returns {Object} 页面通知项（类型文案、图标目标与相对时间）
  */
 const mapNotification = (item) => {
   const typeCode = Number(item.notify_type);
@@ -102,7 +102,7 @@ Page({
   /**
    * 加载公告
    *
-   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   * @returns {Promise<void>} 无返回值；加载后刷新通知列表
    */
   async loadNotices() {
     if (api.isLoggedIn()) {
@@ -132,7 +132,7 @@ Page({
    *
    * @param {*} notices 公告
    * @param {*} remoteMode 远程模式
-   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   * @returns {void} 无返回值；按远程/本地模式写入存储
    */
   save(notices, remoteMode) {
     const useRemote = remoteMode === undefined ? this.data.remoteMode : remoteMode;
@@ -148,7 +148,7 @@ Page({
    * 切换筛选
    *
    * @param {Object} e 事件对象
-   * @returns {Promise<*>} 异步处理结果
+   * @returns {void} 无返回值
    */
   switchFilter(e) {
     const filter = e.currentTarget.dataset.filter;
@@ -161,7 +161,7 @@ Page({
    *
    * @param {*} notices 公告
    * @param {*} filter 筛选
-   * @returns {Promise<*>} 异步处理结果
+   * @returns {void} 无返回值
    */
   applyFilter(notices, filter) {
     const filtered = filter === '全部' ? notices : notices.filter((item) => item.type === filter);
@@ -172,7 +172,7 @@ Page({
    * 标记读取
    *
    * @param {Object} e 事件对象
-   * @returns {Promise<*>} 异步处理结果
+   * @returns {Promise<void>} 无返回值；标记成功后更新未读数
    */
   async markRead(e) {
     const id = e.currentTarget.dataset.id;
@@ -198,7 +198,7 @@ Page({
    * 跳转到目标页面
    *
    * @param {Object} e 事件对象
-   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   * @returns {Promise<void>} 无返回值；标记已读并跳转到目标页面
    */
   async goTarget(e) {
     const id = e.currentTarget.dataset.id;
@@ -215,7 +215,7 @@ Page({
   /**
    * 标记全部读取
    *
-   * @returns {Promise<*>} 异步处理结果
+   * @returns {Promise<void>} 无返回值；全部标记成功后刷新未读数
    */
   async markAllRead() {
     if (this.data.unread === 0) {
@@ -240,7 +240,7 @@ Page({
   /**
    * 清空全部
    *
-   * @returns {Object} 封装后的结果对象
+   * @returns {void} 无返回值；确认后清空本地通知
    */
   clearAll() {
     if (this.data.remoteMode) {
@@ -270,7 +270,7 @@ Page({
    * 获取图标
    *
    * @param {*} type 类型
-   * @returns {Object} 封装后的结果对象
+   * @returns {string} 对应类型的 emoji 图标
    */
   iconOf(type) {
     return type === '健康提醒' ? '🩸' : type === '用药提醒' ? '💊' : '🔔';

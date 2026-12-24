@@ -31,15 +31,13 @@ class TkGlucoseAdd(BaseModel):
     @field_validator("glucose_value")
     @classmethod
     def round_to_database_precision(cls, value):
-        """轮次为数据库精度。
-
-        功能说明：轮次为数据库精度。
+        """将血糖值四舍五入到 1 位小数（与数据库 DECIMAL 精度一致）。
 
         参数：
-            value：数值。
+            value：字段值。
 
         返回：
-            返回处理结果（结构见调用处）。
+            返回规范化后的字段值（可为 None），不合法时抛出 ValueError。
         """
         return round(value, 1)
 
@@ -48,13 +46,11 @@ class TkGlucoseAdd(BaseModel):
     def normalize_period(cls, value):
         """规范化时段。
 
-        功能说明：规范化时段。
-
         参数：
-            value：数值。
+            value：字段值。
 
         返回：
-            返回处理结果（结构见调用处）。
+            返回规范化后的字段值（可为 None），不合法时抛出 ValueError。
         """
         if value is None:
             return None
@@ -69,13 +65,13 @@ class TkGlucoseAdd(BaseModel):
     def validate_measurement_type(self):
         """校验测量类型。
 
-        功能说明：校验测量类型。
-
         返回：
-            返回处理结果。
+            校验通过返回模型实例自身，不合法时抛出 ValueError。
 
         异常：
-            ValueError：参数取值不合法时抛出。
+            ValueError：measure_type 或 measure_period 至少提供一个。
+            ValueError：measure_type 与 measure_period 不能同时提供。
+            ValueError：测量时段无效。
         """
         if self.measure_type is None and self.measure_period is None:
             raise ValueError("measure_type 或 measure_period 至少提供一个")
@@ -90,10 +86,8 @@ class TkGlucoseAdd(BaseModel):
     def tk_measure_type(self) -> int:
         """糖康测量类型。
 
-        功能说明：糖康测量类型。
-
         返回：
-            int：函数处理结果。
+            返回内部字段 `measure_type` 的取值。
         """
         if self.measure_type is not None:
             return self.measure_type
@@ -121,15 +115,13 @@ class TkGlucoseUpdate(BaseModel):
     @field_validator("glucose_value")
     @classmethod
     def round_to_database_precision(cls, value):
-        """轮次为数据库精度。
-
-        功能说明：轮次为数据库精度。
+        """将血糖值四舍五入到 1 位小数（与数据库 DECIMAL 精度一致）。
 
         参数：
-            value：数值。
+            value：字段值。
 
         返回：
-            返回处理结果。
+            返回规范化后的字段值（可为 None），不合法时抛出 ValueError。
         """
         return round(value, 1) if value is not None else None
 
@@ -138,13 +130,11 @@ class TkGlucoseUpdate(BaseModel):
     def normalize_period(cls, value):
         """规范化时段。
 
-        功能说明：规范化时段。
-
         参数：
-            value：数值。
+            value：字段值。
 
         返回：
-            返回处理结果（结构见调用处）。
+            返回规范化后的字段值（可为 None），不合法时抛出 ValueError。
         """
         if value is None:
             return None
@@ -159,13 +149,12 @@ class TkGlucoseUpdate(BaseModel):
     def validate_measurement_type(self):
         """校验测量类型。
 
-        功能说明：校验测量类型。
-
         返回：
-            返回处理结果。
+            校验通过返回模型实例自身，不合法时抛出 ValueError。
 
         异常：
-            ValueError：参数取值不合法时抛出。
+            ValueError：measure_type 与 measure_period 不能同时提供。
+            ValueError：测量时段无效。
         """
         if self.measure_type is not None and self.measure_period is not None:
             raise ValueError("measure_type 与 measure_period 不能同时提供")
@@ -178,10 +167,8 @@ class TkGlucoseUpdate(BaseModel):
     def tk_measure_type(self) -> Optional[int]:
         """糖康测量类型。
 
-        功能说明：糖康测量类型。
-
         返回：
-            Optional[int]（int）：函数处理结果。
+            Optional[int]：糖康测量类型的结果。
         """
         if self.measure_type is not None:
             return self.measure_type
@@ -217,13 +204,11 @@ class TkMedicationCreate(BaseModel):
     def validate_times(cls, values):
         """校验时间。
 
-        功能说明：校验时间。
-
         参数：
-            values：数值。
+            values：待写入字段字典。
 
         返回：
-            返回处理结果（结构见调用处）。
+            返回规范化后的字段值（可为 None），不合法时抛出 ValueError。
         """
         return _clock_values(values)
 
@@ -232,16 +217,14 @@ class TkMedicationCreate(BaseModel):
     def validate_repeat_days(cls, values):
         """校验重复天数。
 
-        功能说明：校验重复天数。
-
         参数：
-            values：数值。
+            values：待写入字段字典。
 
         返回：
-            返回处理结果（结构见调用处）。
+            返回规范化后的字段值（可为 None），不合法时抛出 ValueError。
 
         异常：
-            ValueError：参数取值不合法时抛出。
+            ValueError：repeat_days 仅支持1-7。
         """
         if any(value < 1 or value > 7 for value in values):
             raise ValueError("repeat_days 仅支持1-7")
@@ -252,13 +235,11 @@ class TkMedicationCreate(BaseModel):
     def strip_remark(cls, value):
         """去除备注。
 
-        功能说明：去除备注。
-
         参数：
-            value：数值。
+            value：字段值。
 
         返回：
-            返回处理结果。
+            返回规范化后的字段值（可为 None），不合法时抛出 ValueError。
         """
         return value.strip() or None if value is not None else None
 
@@ -266,13 +247,12 @@ class TkMedicationCreate(BaseModel):
     def validate_plan(self):
         """校验计划。
 
-        功能说明：校验计划。
-
         返回：
-            返回处理结果。
+            校验通过返回模型实例自身，不合法时抛出 ValueError。
 
         异常：
-            ValueError：参数取值不合法时抛出。
+            ValueError：至少选择一个重复星期。
+            ValueError：结束日期不能早于开始日期。
         """
         if not self.repeat_days:
             raise ValueError("至少选择一个重复星期")
@@ -301,13 +281,11 @@ class TkMedicationUpdate(BaseModel):
     def strip_remark(cls, value):
         """去除备注。
 
-        功能说明：去除备注。
-
         参数：
-            value：数值。
+            value：字段值。
 
         返回：
-            返回处理结果。
+            返回规范化后的字段值（可为 None），不合法时抛出 ValueError。
         """
         return value.strip() or None if value is not None else None
 
@@ -316,13 +294,11 @@ class TkMedicationUpdate(BaseModel):
     def validate_times(cls, values):
         """校验时间。
 
-        功能说明：校验时间。
-
         参数：
-            values：数值。
+            values：待写入字段字典。
 
         返回：
-            返回处理结果。
+            返回规范化后的字段值（可为 None），不合法时抛出 ValueError。
         """
         return None if values is None else _clock_values(values)
 
@@ -331,16 +307,14 @@ class TkMedicationUpdate(BaseModel):
     def validate_repeat_days(cls, values):
         """校验重复天数。
 
-        功能说明：校验重复天数。
-
         参数：
-            values：数值。
+            values：待写入字段字典。
 
         返回：
-            返回处理结果（结构见调用处）。
+            返回规范化后的字段值（可为 None），不合法时抛出 ValueError。
 
         异常：
-            ValueError：参数取值不合法时抛出。
+            ValueError：repeat_days 仅支持1-7。
         """
         if values is None:
             return None
@@ -362,13 +336,11 @@ class TkMedicationIntake(BaseModel):
     def strip_remark(cls, value):
         """去除备注。
 
-        功能说明：去除备注。
-
         参数：
-            value：数值。
+            value：字段值。
 
         返回：
-            返回处理结果。
+            返回规范化后的字段值（可为 None），不合法时抛出 ValueError。
         """
         return value.strip() or None if value is not None else None
 
@@ -414,13 +386,11 @@ class TkDietRecordCreate(BaseModel):
     def strip_remark(cls, value):
         """去除备注。
 
-        功能说明：去除备注。
-
         参数：
-            value：数值。
+            value：字段值。
 
         返回：
-            返回处理结果。
+            返回规范化后的字段值（可为 None），不合法时抛出 ValueError。
         """
         return value.strip() or None if value is not None else None
 
@@ -428,13 +398,11 @@ class TkDietRecordCreate(BaseModel):
     def require_items_or_food(self):
         """要求数据项食物。
 
-        功能说明：要求数据项食物。
-
         返回：
-            返回处理结果。
+            校验通过返回模型实例自身，不合法时抛出 ValueError。
 
         异常：
-            ValueError：参数取值不合法时抛出。
+            ValueError：items 或 food_content 至少提供一个。
         """
         has_items = bool(self.items)
         has_legacy = bool(self.food_content and self.food_content.strip())
@@ -461,13 +429,11 @@ class TkDietRecordUpdate(BaseModel):
     def normalize_legacy_diet_update(cls, data):
         """规范化旧版饮食更新。
 
-        功能说明：规范化旧版饮食更新。
-
         参数：
             data：请求数据。
 
         返回：
-            返回处理结果。
+            返回校验/规范化结果，不合法时抛出 ValueError。
         """
         if not isinstance(data, dict):
             return data
@@ -486,16 +452,14 @@ class TkDietRecordUpdate(BaseModel):
     def validate_meal_type(cls, value):
         """校验餐次类型。
 
-        功能说明：校验餐次类型。
-
         参数：
-            value：数值。
+            value：字段值。
 
         返回：
-            返回处理结果。
+            返回规范化后的字段值（可为 None），不合法时抛出 ValueError。
 
         异常：
-            ValueError：参数取值不合法时抛出。
+            ValueError：餐别无效。
         """
         if value is not None and not 1 <= value <= 4:
             raise ValueError("餐别无效")
@@ -521,13 +485,11 @@ class TkExerciseCreate(BaseModel):
     def strip_remark(cls, value):
         """去除备注。
 
-        功能说明：去除备注。
-
         参数：
-            value：数值。
+            value：字段值。
 
         返回：
-            返回处理结果。
+            返回规范化后的字段值（可为 None），不合法时抛出 ValueError。
         """
         return value.strip() or None if value is not None else None
 
@@ -572,13 +534,11 @@ class TkExerciseCreate(BaseModel):
     def validate_source(self):
         """校验来源。
 
-        功能说明：校验来源。
-
         返回：
-            返回处理结果。
+            校验通过返回模型实例自身，不合法时抛出 ValueError。
 
         异常：
-            ValueError：参数取值不合法时抛出。
+            ValueError：未选择运动项目时，必须提供 exercise_name 和 met。
         """
         if self.exercise_id is None and (self.exercise_name is None or self.met is None):
             raise ValueError("未选择运动项目时，必须提供 exercise_name 和 met")
@@ -643,13 +603,12 @@ class TkReportGenerate(BaseModel):
     def validate_period(self):
         """校验时段。
 
-        功能说明：校验时段。
-
         返回：
-            返回处理结果。
+            校验通过返回模型实例自身，不合法时抛出 ValueError。
 
         异常：
-            ValueError：参数取值不合法时抛出。
+            ValueError：结束日期不能早于开始日期。
+            ValueError：报告周期不能超过一年。
         """
         if self.end_date < self.start_date:
             raise ValueError("结束日期不能早于开始日期")
@@ -670,16 +629,14 @@ class TkFeedbackCreate(BaseModel):
     def strip_content(cls, value):
         """去除内容。
 
-        功能说明：去除内容。
-
         参数：
-            value：数值。
+            value：字段值。
 
         返回：
-            返回处理结果。
+            返回规范化后的字段值（可为 None），不合法时抛出 ValueError。
 
         异常：
-            ValueError：参数取值不合法时抛出。
+            ValueError：反馈内容不能为空。
         """
         value = value.strip()
         if not value:
@@ -691,13 +648,11 @@ class TkFeedbackCreate(BaseModel):
     def strip_contact(cls, value):
         """去除联系人。
 
-        功能说明：去除联系人。
-
         参数：
-            value：数值。
+            value：字段值。
 
         返回：
-            返回处理结果。
+            返回规范化后的字段值（可为 None），不合法时抛出 ValueError。
         """
         return value.strip() or None if value is not None else None
 
@@ -706,16 +661,14 @@ class TkFeedbackCreate(BaseModel):
     def validate_images(cls, values):
         """校验图片。
 
-        功能说明：校验图片。
-
         参数：
-            values：数值。
+            values：待写入字段字典。
 
         返回：
-            返回处理结果。
+            返回规范化后的字段值（可为 None），不合法时抛出 ValueError。
 
         异常：
-            ValueError：参数取值不合法时抛出。
+            ValueError：图片地址必须是 HTTP(S) 或 /uploads/ 路径，且不超过255字符。
         """
         for value in values:
             if len(value) > 255 or not value.startswith(("https://", "http://", "/uploads/")):
@@ -736,13 +689,11 @@ class TkDeviceCreate(BaseModel):
     def strip_device_text(cls, value):
         """去除设备文本。
 
-        功能说明：去除设备文本。
-
         参数：
-            value：数值。
+            value：字段值。
 
         返回：
-            返回处理结果。
+            bool：条件成立返回 True，否则返回 False。
         """
         if value is None:
             return None
@@ -761,13 +712,11 @@ class TkDeviceUpdate(BaseModel):
     def strip_optional_device_text(cls, value):
         """去除可选设备文本。
 
-        功能说明：去除可选设备文本。
-
         参数：
-            value：数值。
+            value：字段值。
 
         返回：
-            返回处理结果。
+            bool：条件成立返回 True，否则返回 False。
         """
         if value is None:
             return None
@@ -792,16 +741,14 @@ class TkUserSettingUpdate(BaseModel):
     def validate_theme_color(cls, value):
         """校验themecolor。
 
-        功能说明：校验themecolor。
-
         参数：
-            value：数值。
+            value：字段值。
 
         返回：
-            返回处理结果（结构见调用处）。
+            返回规范化后的字段值（可为 None），不合法时抛出 ValueError。
 
         异常：
-            ValueError：参数取值不合法时抛出。
+            ValueError：主题色必须是 #RRGGBB 格式。
         """
         if value is None:
             return None
@@ -824,13 +771,11 @@ class TkHealthGoalCreate(BaseModel):
     def strip_goal_remark(cls, value):
         """去除目标备注。
 
-        功能说明：去除目标备注。
-
         参数：
-            value：数值。
+            value：字段值。
 
         返回：
-            返回处理结果。
+            返回规范化后的字段值（可为 None），不合法时抛出 ValueError。
         """
         return value.strip() or None if value is not None else None
 
@@ -838,13 +783,11 @@ class TkHealthGoalCreate(BaseModel):
     def validate_goal_dates(self):
         """校验目标日期。
 
-        功能说明：校验目标日期。
-
         返回：
-            返回处理结果。
+            校验通过返回模型实例自身，不合法时抛出 ValueError。
 
         异常：
-            ValueError：参数取值不合法时抛出。
+            ValueError：结束日期不能早于开始日期。
         """
         if self.end_date and self.end_date < self.start_date:
             raise ValueError("结束日期不能早于开始日期")
@@ -865,13 +808,11 @@ class TkHealthGoalUpdate(BaseModel):
     def strip_optional_goal_remark(cls, value):
         """去除可选目标备注。
 
-        功能说明：去除可选目标备注。
-
         参数：
-            value：数值。
+            value：字段值。
 
         返回：
-            返回处理结果。
+            返回规范化后的字段值（可为 None），不合法时抛出 ValueError。
         """
         return value.strip() or None if value is not None else None
 

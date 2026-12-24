@@ -72,13 +72,11 @@ router = APIRouter(tags=["健康记录"])
 def glucose_payload(item) -> dict:
     """血糖数据。
 
-    功能说明：血糖数据。
-
     参数：
-        item：单条数据对象。
+        item：已通过 Pydantic 校验的请求体。
 
     返回：
-        dict：函数处理结果。
+        dict：包含 id、glucose_value、measure_period、record_time、remark、source、source_record_id 字段的字典。
     """
     return {
         "id": item.id,
@@ -94,13 +92,11 @@ def glucose_payload(item) -> dict:
 def diet_payload(item) -> dict:
     """饮食数据。
 
-    功能说明：饮食数据。
-
     参数：
-        item：单条数据对象。
+        item：已通过 Pydantic 校验的请求体。
 
     返回：
-        dict：函数处理结果。
+        dict：包含 id、meal_type、food_content、meal_time、calories、carbohydrate、protein、fat、fiber、sugar 等 字段的字典。
     """
     return {
         "id": item.id,
@@ -120,13 +116,11 @@ def diet_payload(item) -> dict:
 def sport_payload(item) -> dict:
     """运动数据。
 
-    功能说明：运动数据。
-
     参数：
-        item：单条数据对象。
+        item：已通过 Pydantic 校验的请求体。
 
     返回：
-        dict：函数处理结果。
+        dict：包含 id、sport_type、duration、intensity、calories、sport_time、remark 字段的字典。
     """
     return {
         "id": item.id,
@@ -142,13 +136,11 @@ def sport_payload(item) -> dict:
 def medicine_payload(item) -> dict:
     """药品数据。
 
-    功能说明：药品数据。
-
     参数：
-        item：单条数据对象。
+        item：已通过 Pydantic 校验的请求体。
 
     返回：
-        dict：函数处理结果。
+        dict：包含 id、medicine_name、dosage、is_taken、take_time、remark 字段的字典。
     """
     return {
         "id": item.id,
@@ -163,14 +155,12 @@ def medicine_payload(item) -> dict:
 def list_payload(result, serializer) -> dict:
     """列出数据。
 
-    功能说明：列出数据。
-
     参数：
         result：结果。
-        serializer：入参 serializer。
+        serializer：参数 serializer。
 
     返回：
-        dict：函数处理结果。
+        dict：包含 items、total、page、page_size、data 字段的字典。
     """
     items = [serializer(item) for item in result.items]
     # data 别名兼容旧版小程序，新前端应使用 items/total/page/page_size。
@@ -179,16 +169,17 @@ def list_payload(result, serializer) -> dict:
 
 @router.post("/glucose/add")
 async def add_glucose_record(item: GlucoseAdd, current_user: User = Depends(get_current_user)):
-    """新增血糖记录（接口 POST /glucose/add）。
-
-    功能说明：后端接口 POST /glucose/add 的处理函数，新增血糖记录并返回结果。
+    """新增血糖记录（POST /glucose/add）。
 
     参数：
-        item（GlucoseAdd，血糖新增）：单条数据对象。
-        current_user（User，用户）：当前登录用户。
+        item (GlucoseAdd)：已通过 Pydantic 校验的请求体。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 msg、id 字段的响应字典。
+        dict：包含 msg、id 字段的字典。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     record_id = await add_glucose(
         current_user.username,
@@ -208,19 +199,20 @@ async def list_glucose_record(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
 ):
-    """列出血糖记录（接口 GET /glucose/list）。
-
-    功能说明：后端接口 GET /glucose/list 的处理函数，列出血糖记录并返回结果。
+    """列出血糖记录（GET /glucose/list）。
 
     参数：
-        current_user（User，用户）：当前登录用户。
-        start（Optional[date]，date）：开始。
-        end（Optional[date]，date）：结束。
-        page（int）：页码。
-        page_size（int）：每页数量。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
+        start (Optional[date])：开始日期（含）。
+        end (Optional[date])：结束日期（含）。
+        page (int)：页码。
+        page_size (int)：每页数量。
 
     返回：
-        返回处理结果（结构见调用处）。
+        dict：分页结果，包含 items、data、total、page、page_size。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     start_dt, end_dt = optional_date_range(start, end)
     result = await query_glucose(current_user.username, start_dt, end_dt, page, page_size)
@@ -229,15 +221,16 @@ async def list_glucose_record(
 
 @router.get("/glucose/import/template.csv")
 async def glucose_import_template(current_user: User = Depends(get_current_user)):
-    """血糖导入模板（接口 GET /glucose/import/template.csv）。
-
-    功能说明：后端接口 GET /glucose/import/template.csv 的处理函数，血糖导入模板并返回结果。
+    """血糖导入模板（GET /glucose/import/template.csv）。
 
     参数：
-        current_user（User，用户）：当前登录用户。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        返回处理结果（结构见调用处）。
+        Response：直接返回给客户端的响应（如 CSV 文件流）。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     content = "record_time,glucose_value,measure_period,source_record_id\r\n"
     return Response(
@@ -253,20 +246,22 @@ async def import_glucose_records(
     source: str = Query("csv", min_length=1, max_length=20, pattern=r"^[A-Za-z0-9_-]+$"),
     current_user: User = Depends(get_current_user),
 ):
-    """导入血糖记录（接口 POST /glucose/import/csv）。
-
-    功能说明：后端接口 POST /glucose/import/csv 的处理函数，导入血糖记录并返回结果。
+    """导入血糖记录（POST /glucose/import/csv）。
 
     参数：
-        file（UploadFile）：文件。
-        source（str）：来源。
-        current_user（User，用户）：当前登录用户。
+        file (UploadFile)：文件。
+        source (str)：来源。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        返回处理结果。
+        结果：处理后的 result（导入血糖记录（POST /glucose/import/csv） 的结果）。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(415)：请上传 .csv 文件。
+        HTTPException(415)：文件类型必须是 CSV。
+        HTTPException(413)：CSV 文件不能超过5MB。
+        HTTPException(422)：透传底层异常信息（exc）。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     if file.filename and not file.filename.lower().endswith(".csv"):
         raise HTTPException(status_code=415, detail="请上传 .csv 文件")
@@ -304,20 +299,19 @@ async def import_glucose_records(
 
 @router.put("/glucose/update/{record_id}")
 async def update_glucose_record(record_id: int, item: GlucoseUpdate, current_user: User = Depends(get_current_user)):
-    """更新血糖记录（接口 PUT /glucose/update/{record_id}）。
-
-    功能说明：后端接口 PUT /glucose/update/{record_id} 的处理函数，更新血糖记录并返回结果。
+    """更新血糖记录（PUT /glucose/update/{record_id}）。
 
     参数：
-        record_id（int）：记录 ID。
-        item（GlucoseUpdate，血糖更新）：单条数据对象。
-        current_user（User，用户）：当前登录用户。
+        record_id (int)：记录 ID。
+        item (GlucoseUpdate)：已通过 Pydantic 校验的请求体。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 msg 字段的响应字典。
+        dict：包含 msg 字段的字典。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(404)：记录不存在或无权更新。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     ok = await update_glucose(
         current_user.username,
@@ -334,19 +328,18 @@ async def update_glucose_record(record_id: int, item: GlucoseUpdate, current_use
 
 @router.delete("/glucose/delete/{record_id}")
 async def delete_glucose_record(record_id: int, current_user: User = Depends(get_current_user)):
-    """删除血糖记录（接口 DELETE /glucose/delete/{record_id}）。
-
-    功能说明：后端接口 DELETE /glucose/delete/{record_id} 的处理函数，删除血糖记录并返回结果。
+    """删除血糖记录（DELETE /glucose/delete/{record_id}）。
 
     参数：
-        record_id（int）：记录 ID。
-        current_user（User，用户）：当前登录用户。
+        record_id (int)：记录 ID。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 msg 字段的响应字典。
+        dict：包含 msg 字段的字典。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(404)：记录不存在或无权删除。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     if not await delete_glucose(current_user.username, record_id):
         raise HTTPException(status_code=404, detail="记录不存在或无权删除")
@@ -360,18 +353,19 @@ async def glucose_statistics(
     end: Optional[date] = Query(None),
     days: int = Query(7, ge=1, le=90),
 ):
-    """血糖统计（接口 GET /glucose/stats）。
-
-    功能说明：后端接口 GET /glucose/stats 的处理函数，血糖统计并返回结果。
+    """血糖统计（GET /glucose/stats）。
 
     参数：
-        current_user（User，用户）：当前登录用户。
-        start（Optional[date]，date）：开始。
-        end（Optional[date]，date）：结束。
-        days（int）：天数。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
+        start (Optional[date])：开始日期（含）。
+        end (Optional[date])：结束日期（含）。
+        days (int)：统计天数（决定默认查询区间长度）。
 
     返回：
-        返回处理结果。
+        返回函数处理后的结果。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     start_dt, end_dt = parse_date_range(start, end, default_days=days, max_days=366)
     return await glucose_stats(
@@ -383,38 +377,83 @@ async def glucose_statistics(
     )
 
 
-@router.post("/diet/recognize")
-async def recognize_diet(file: UploadFile = File(...), current_user: User = Depends(get_current_user)):
-    """识别饮食（接口 POST /diet/recognize）。
+# 饮食图片识别的系统提示词：约定返回 JSON 字段与估算口径，避免模型输出自由文本。
+FOOD_RECOGNITION_PROMPT = (
+    "你是临床营养与糖尿病饮食管理助手。请仔细识别图片中的食物（主食、菜肴、汤饮、水果等），"
+    "结合烹饪方式（如油炸、加糖、勾芡）和常见餐具/手掌参照估算份量。"
+    "多种食物时 food 用中文顿号“、”连接并按占比从大到小排列（最多5种）；"
+    "grams、calories、carbohydrate、protein、fat、fiber、sugar 均为图片中全部食物的合计估算，"
+    "单位分别为 g 和 kcal。看不清或无法判断时数值填 null，不要编造；完全无法识别食物时 food 填“未知食物”。"
+    "严格只返回JSON："
+    "{\"food\":\"食物名称\",\"grams\":数字或null,\"calories\":数字或null,"
+    "\"carbohydrate\":数字或null,\"protein\":数字或null,"
+    "\"fat\":数字或null,\"fiber\":数字或null,\"sugar\":数字或null}"
+)
 
-    功能说明：后端接口 POST /diet/recognize 的处理函数，识别饮食并返回结果。
 
-    参数：
-        file（UploadFile）：文件。
-        current_user（User，用户）：当前登录用户。
-
-    返回：
-        dict：包含 food、grams、calories、is_estimate、disclaimer 字段的响应字典。
-
-    异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
-    """
-    await enforce_limit(vision_rate_limiter, f"user:{current_user.username}")
-    content = await file.read(settings.MAX_IMAGE_BYTES + 1)
-    if not content:
-        raise HTTPException(status_code=400, detail="图片内容为空")
-    if len(content) > settings.MAX_IMAGE_BYTES:
-        raise HTTPException(status_code=413, detail="图片大小不能超过5MB")
-    is_image = (
+def _is_supported_image(content: bytes) -> bool:
+    """通过文件魔数判断是否为 JPEG / PNG / WebP，不信任客户端声明的 MIME。"""
+    return bool(
         content.startswith(b"\xff\xd8\xff")
         or content.startswith(b"\x89PNG\r\n\x1a\n")
         or (content.startswith(b"RIFF") and content[8:12] == b"WEBP")
     )
-    if not is_image or not (file.content_type or "").startswith("image/"):
-        raise HTTPException(status_code=415, detail="仅支持 JPEG、PNG、WebP 图片")
-    if not settings.MIMO_API_KEY or not settings.MIMO_BASE_URL:
-        raise HTTPException(status_code=503, detail="视觉识别服务未配置")
-    mime = file.content_type or "image/jpeg"
+
+
+def _extract_model_text(response_data: dict) -> str:
+    """取出模型回复正文，并剥离 Markdown 代码围栏或 JSON 前后的说明文字。
+
+    异常：
+        HTTPException(502)：正文为空（推理模型可能把 token 全用在 reasoning 上）。
+    """
+    choice = response_data["choices"][0]
+    text = (choice["message"].get("content") or "").strip()
+    if not text:
+        raise HTTPException(status_code=502, detail="视觉识别结果为空，请重试或手动录入")
+    if text.startswith("```"):
+        return text.strip("`").removeprefix("json").strip()
+    # 模型偶尔在 JSON 前后附带说明文字，截取首个对象再解析
+    match = re.search(r"\{[\s\S]*\}", text)
+    return match.group(0) if match else text
+
+
+def _optional_estimate(info: dict, name: str, maximum: float) -> Optional[float]:
+    """读取模型给出的营养估算值：缺失返回 None，越界视为无效，最多保留 1 位小数。"""
+    value = info.get(name)
+    if value is None:
+        return None
+    number = float(value)
+    if not 0 <= number <= maximum:
+        return None
+    return round(number, 1)
+
+
+def _normalize_recognition(info: dict) -> dict:
+    """把模型 JSON 规范化为前端使用的识别结果（防御缺字段、越界与超长文本）。"""
+    food = str(info.get("food") or "未知食物").strip()[:100] or "未知食物"
+    grams = _optional_estimate(info, "grams", 10000)
+    calories_value = _optional_estimate(info, "calories", 10000)
+    calories = int(round(calories_value)) if calories_value is not None else None
+    nutrition = {
+        key: _optional_estimate(info, key, 1000)
+        for key in ("carbohydrate", "protein", "fat", "fiber", "sugar")
+    }
+    return {
+        "food": food,
+        "grams": grams,
+        "calories": calories,
+        **nutrition,
+        "is_estimate": True,
+        "disclaimer": "营养值为图片模型估算，仅供参考，建议按实际份量核对。",
+    }
+
+
+async def _request_vision_estimate(content: bytes, mime: str) -> dict:
+    """调用视觉模型识别饮食图片并解析结果。
+
+    异常：
+        HTTPException(502)：上游请求失败、返回非 JSON 或字段类型异常。
+    """
     data_url = f"data:{mime};base64,{base64.b64encode(content).decode('ascii')}"
     payload = {
         "model": settings.MIMO_MODEL,
@@ -423,20 +462,7 @@ async def recognize_diet(file: UploadFile = File(...), current_user: User = Depe
                 "role": "user",
                 "content": [
                     {"type": "image_url", "image_url": {"url": data_url}},
-                    {
-                        "type": "text",
-                        "text": (
-                            "你是临床营养与糖尿病饮食管理助手。请仔细识别图片中的食物（主食、菜肴、汤饮、水果等），"
-                            "结合烹饪方式（如油炸、加糖、勾芡）和常见餐具/手掌参照估算份量。"
-                            "多种食物时 food 用中文顿号“、”连接并按占比从大到小排列（最多5种）；"
-                            "grams、calories、carbohydrate、protein、fat、fiber、sugar 均为图片中全部食物的合计估算，"
-                            "单位分别为 g 和 kcal。看不清或无法判断时数值填 null，不要编造；完全无法识别食物时 food 填“未知食物”。"
-                            "严格只返回JSON："
-                            "{\"food\":\"食物名称\",\"grams\":数字或null,\"calories\":数字或null,"
-                            "\"carbohydrate\":数字或null,\"protein\":数字或null,"
-                            "\"fat\":数字或null,\"fiber\":数字或null,\"sugar\":数字或null}"
-                        ),
-                    },
+                    {"type": "text", "text": FOOD_RECOGNITION_PROMPT},
                 ],
             }
         ],
@@ -450,73 +476,56 @@ async def recognize_diet(file: UploadFile = File(...), current_user: User = Depe
                 json=payload,
             )
         response.raise_for_status()
-        response_data = response.json()
-        choice = response_data["choices"][0]
-        result_text = (choice["message"].get("content") or "").strip()
-        if not result_text:
-            # 推理模型 max_tokens 过小时可能把额度全用于 reasoning_content，导致正文为空
-            raise HTTPException(status_code=502, detail="视觉识别结果为空，请重试或手动录入")
-        if result_text.startswith("```"):
-            result_text = result_text.strip("`").removeprefix("json").strip()
-        else:
-            # 模型偶尔在 JSON 前后附带说明文字，截取首个对象再解析
-            match = re.search(r"\{[\s\S]*\}", result_text)
-            if match:
-                result_text = match.group(0)
-        info = json.loads(result_text)
-        food = str(info.get("food") or "未知食物").strip()[:100] or "未知食物"
-
-        def optional_estimate(name: str, maximum: float) -> Optional[float]:
-            """可选估算。
-
-            功能说明：可选估算。
-
-            参数：
-                name（str）：名称。
-                maximum（float）：入参 maximum。
-
-            返回：
-                Optional[float]（float）：函数处理结果。
-            """
-            value = info.get(name)
-            if value is None:
-                return None
-            number = float(value)
-            if not 0 <= number <= maximum:
-                return None
-            return round(number, 1)
-
-        grams = optional_estimate("grams", 10000)
-        calories_value = optional_estimate("calories", 10000)
-        calories = int(round(calories_value)) if calories_value is not None else None
-        nutrition = {
-            key: optional_estimate(key, 1000)
-            for key in ("carbohydrate", "protein", "fat", "fiber", "sugar")
-        }
+        result_text = _extract_model_text(response.json())
+        return _normalize_recognition(json.loads(result_text))
+    except HTTPException:
+        # 上层明确的 502 文案（如结果为空）直接透传，避免被下面的兜底覆盖。
+        raise
     except (httpx.HTTPError, ValueError, TypeError, KeyError, IndexError, json.JSONDecodeError):
         raise HTTPException(status_code=502, detail="视觉识别服务调用或结果解析失败")
-    return {
-        "food": food,
-        "grams": grams,
-        "calories": calories,
-        **nutrition,
-        "is_estimate": True,
-        "disclaimer": "营养值为图片模型估算，仅供参考，建议按实际份量核对。",
-    }
+
+
+@router.post("/diet/recognize")
+async def recognize_diet(file: UploadFile = File(...), current_user: User = Depends(get_current_user)):
+    """识别饮食图片并估算营养（POST /diet/recognize）。
+
+    处理流程：限流 → 读取并校验图片（非空、大小、魔数与 MIME）→ 校验模型配置 →
+    调用视觉模型 → 规范化返回。识别结果仅为估算，前端需保留免责声明。
+
+    异常：
+        HTTPException(400)：图片内容为空。
+        HTTPException(413)：图片大小超过 ``MAX_IMAGE_BYTES``。
+        HTTPException(415)：不是受支持的 JPEG / PNG / WebP 图片。
+        HTTPException(503)：视觉识别服务未配置。
+        HTTPException(502)：模型调用失败、结果为空或解析失败。
+        HTTPException(429)：超过图片识别限流配额。
+    """
+    await enforce_limit(vision_rate_limiter, f"user:{current_user.username}")
+    content = await file.read(settings.MAX_IMAGE_BYTES + 1)
+    if not content:
+        raise HTTPException(status_code=400, detail="图片内容为空")
+    if len(content) > settings.MAX_IMAGE_BYTES:
+        raise HTTPException(status_code=413, detail="图片大小不能超过5MB")
+    if not _is_supported_image(content) or not (file.content_type or "").startswith("image/"):
+        raise HTTPException(status_code=415, detail="仅支持 JPEG、PNG、WebP 图片")
+    if not settings.MIMO_API_KEY or not settings.MIMO_BASE_URL:
+        raise HTTPException(status_code=503, detail="视觉识别服务未配置")
+    return await _request_vision_estimate(content, file.content_type or "image/jpeg")
 
 
 @router.post("/diet/add")
 async def add_diet_record(item: DietAdd, current_user: User = Depends(get_current_user)):
-    """新增饮食记录（接口 POST /diet/add）。
-
-    功能说明：后端接口 POST /diet/add 的处理函数，新增饮食记录并返回结果。
+    """新增饮食记录（POST /diet/add）。
 
     参数：
-        item（DietAdd，饮食新增）：单条数据对象。
-        current_user（User，用户）：当前登录用户。
+        item (DietAdd)：已通过 Pydantic 校验的请求体。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 msg、id 字段的响应字典。
+        dict：包含 msg、id 字段的字典。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     record_id = await add_diet(
         current_user.username,
@@ -542,19 +551,20 @@ async def list_diet_record(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
 ):
-    """列出饮食记录（接口 GET /diet/list）。
-
-    功能说明：后端接口 GET /diet/list 的处理函数，列出饮食记录并返回结果。
+    """列出饮食记录（GET /diet/list）。
 
     参数：
-        current_user（User，用户）：当前登录用户。
-        start（Optional[date]，date）：开始。
-        end（Optional[date]，date）：结束。
-        page（int）：页码。
-        page_size（int）：每页数量。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
+        start (Optional[date])：开始日期（含）。
+        end (Optional[date])：结束日期（含）。
+        page (int)：页码。
+        page_size (int)：每页数量。
 
     返回：
-        返回处理结果（结构见调用处）。
+        dict：分页结果，包含 items、data、total、page、page_size。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     start_dt, end_dt = optional_date_range(start, end)
     result = await query_diet(current_user.username, start_dt, end_dt, page, page_size)
@@ -563,20 +573,19 @@ async def list_diet_record(
 
 @router.put("/diet/update/{record_id}")
 async def update_diet_record(record_id: int, item: DietUpdate, current_user: User = Depends(get_current_user)):
-    """更新饮食记录（接口 PUT /diet/update/{record_id}）。
-
-    功能说明：后端接口 PUT /diet/update/{record_id} 的处理函数，更新饮食记录并返回结果。
+    """更新饮食记录（PUT /diet/update/{record_id}）。
 
     参数：
-        record_id（int）：记录 ID。
-        item（DietUpdate，饮食更新）：单条数据对象。
-        current_user（User，用户）：当前登录用户。
+        record_id (int)：记录 ID。
+        item (DietUpdate)：已通过 Pydantic 校验的请求体。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 msg 字段的响应字典。
+        dict：包含 msg 字段的字典。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(404)：记录不存在或无权更新。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     ok = await update_diet(
         current_user.username,
@@ -599,19 +608,18 @@ async def update_diet_record(record_id: int, item: DietUpdate, current_user: Use
 
 @router.delete("/diet/delete/{record_id}")
 async def delete_diet_record(record_id: int, current_user: User = Depends(get_current_user)):
-    """删除饮食记录（接口 DELETE /diet/delete/{record_id}）。
-
-    功能说明：后端接口 DELETE /diet/delete/{record_id} 的处理函数，删除饮食记录并返回结果。
+    """删除饮食记录（DELETE /diet/delete/{record_id}）。
 
     参数：
-        record_id（int）：记录 ID。
-        current_user（User，用户）：当前登录用户。
+        record_id (int)：记录 ID。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 msg 字段的响应字典。
+        dict：包含 msg 字段的字典。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(404)：记录不存在或无权删除。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     if not await delete_diet(current_user.username, record_id):
         raise HTTPException(status_code=404, detail="记录不存在或无权删除")
@@ -620,19 +628,22 @@ async def delete_diet_record(record_id: int, current_user: User = Depends(get_cu
 
 @router.post("/sport/werun")
 async def sync_werun(item: WeRunData, current_user: User = Depends(get_current_user)):
-    """同步微信运动（接口 POST /sport/werun）。
-
-    功能说明：后端接口 POST /sport/werun 的处理函数，同步微信运动并返回结果。
+    """同步微信运动（POST /sport/werun）。
 
     参数：
-        item（WeRunData，WeRun数据）：单条数据对象。
-        current_user（User，用户）：当前登录用户。
+        item (WeRunData)：已通过 Pydantic 校验的请求体。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 today_steps、week_steps、synced 字段的响应字典。
+        dict：包含 today_steps、week_steps、synced 字段的字典。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(502)：透传底层异常信息（exc）。
+        HTTPException(403)：微信账号与当前登录账号不一致。
+        ValueError：openId 不匹配。
+        HTTPException(400)：步数数据解密或校验失败。
+        HTTPException(400)：步数数据格式无效。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
         ValueError：参数取值不合法时抛出。
     """
     try:
@@ -664,16 +675,17 @@ async def sync_werun(item: WeRunData, current_user: User = Depends(get_current_u
 
 @router.post("/sport/add")
 async def add_sport_record(item: SportAdd, current_user: User = Depends(get_current_user)):
-    """新增运动记录（接口 POST /sport/add）。
-
-    功能说明：后端接口 POST /sport/add 的处理函数，新增运动记录并返回结果。
+    """新增运动记录（POST /sport/add）。
 
     参数：
-        item（SportAdd，运动新增）：单条数据对象。
-        current_user（User，用户）：当前登录用户。
+        item (SportAdd)：已通过 Pydantic 校验的请求体。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 msg、id 字段的响应字典。
+        dict：包含 msg、id 字段的字典。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     record_id = await add_sport(
         current_user.username,
@@ -695,19 +707,20 @@ async def list_sport_record(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
 ):
-    """列出运动记录（接口 GET /sport/list）。
-
-    功能说明：后端接口 GET /sport/list 的处理函数，列出运动记录并返回结果。
+    """列出运动记录（GET /sport/list）。
 
     参数：
-        current_user（User，用户）：当前登录用户。
-        start（Optional[date]，date）：开始。
-        end（Optional[date]，date）：结束。
-        page（int）：页码。
-        page_size（int）：每页数量。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
+        start (Optional[date])：开始日期（含）。
+        end (Optional[date])：结束日期（含）。
+        page (int)：页码。
+        page_size (int)：每页数量。
 
     返回：
-        返回处理结果（结构见调用处）。
+        dict：分页结果，包含 items、data、total、page、page_size。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     start_dt, end_dt = optional_date_range(start, end)
     result = await query_sport(current_user.username, start_dt, end_dt, page, page_size)
@@ -716,16 +729,17 @@ async def list_sport_record(
 
 @router.get("/sport/steps")
 async def get_steps(current_user: User = Depends(get_current_user), days: int = Query(7, ge=1, le=90)):
-    """获取步数（接口 GET /sport/steps）。
-
-    功能说明：后端接口 GET /sport/steps 的处理函数，获取步数并返回结果。
+    """获取步数（GET /sport/steps）。
 
     参数：
-        current_user（User，用户）：当前登录用户。
-        days（int）：天数。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
+        days (int)：统计天数（决定默认查询区间长度）。
 
     返回：
-        dict：包含 data 字段的响应字典。
+        dict：包含 data 字段的字典。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     return {"data": await query_daily_steps(current_user.username, days)}
 
@@ -737,18 +751,19 @@ async def sport_statistics(
     end: Optional[date] = Query(None),
     days: int = Query(7, ge=1, le=90),
 ):
-    """运动统计（接口 GET /sport/stats）。
-
-    功能说明：后端接口 GET /sport/stats 的处理函数，运动统计并返回结果。
+    """运动统计（GET /sport/stats）。
 
     参数：
-        current_user（User，用户）：当前登录用户。
-        start（Optional[date]，date）：开始。
-        end（Optional[date]，date）：结束。
-        days（int）：天数。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
+        start (Optional[date])：开始日期（含）。
+        end (Optional[date])：结束日期（含）。
+        days (int)：统计天数（决定默认查询区间长度）。
 
     返回：
-        返回处理结果。
+        返回函数处理后的结果。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     start_dt, end_dt = parse_date_range(start, end, default_days=days, max_days=366)
     return await sport_stats(current_user.username, start_dt, end_dt)
@@ -756,20 +771,19 @@ async def sport_statistics(
 
 @router.put("/sport/update/{record_id}")
 async def update_sport_record(record_id: int, item: SportUpdate, current_user: User = Depends(get_current_user)):
-    """更新运动记录（接口 PUT /sport/update/{record_id}）。
-
-    功能说明：后端接口 PUT /sport/update/{record_id} 的处理函数，更新运动记录并返回结果。
+    """更新运动记录（PUT /sport/update/{record_id}）。
 
     参数：
-        record_id（int）：记录 ID。
-        item（SportUpdate，运动更新）：单条数据对象。
-        current_user（User，用户）：当前登录用户。
+        record_id (int)：记录 ID。
+        item (SportUpdate)：已通过 Pydantic 校验的请求体。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 msg 字段的响应字典。
+        dict：包含 msg 字段的字典。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(404)：记录不存在或无权更新。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     ok = await update_sport(
         current_user.username,
@@ -787,19 +801,18 @@ async def update_sport_record(record_id: int, item: SportUpdate, current_user: U
 
 @router.delete("/sport/delete/{record_id}")
 async def delete_sport_record(record_id: int, current_user: User = Depends(get_current_user)):
-    """删除运动记录（接口 DELETE /sport/delete/{record_id}）。
-
-    功能说明：后端接口 DELETE /sport/delete/{record_id} 的处理函数，删除运动记录并返回结果。
+    """删除运动记录（DELETE /sport/delete/{record_id}）。
 
     参数：
-        record_id（int）：记录 ID。
-        current_user（User，用户）：当前登录用户。
+        record_id (int)：记录 ID。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 msg 字段的响应字典。
+        dict：包含 msg 字段的字典。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(404)：记录不存在或无权删除。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     if not await delete_sport(current_user.username, record_id):
         raise HTTPException(status_code=404, detail="记录不存在或无权删除")
@@ -808,16 +821,17 @@ async def delete_sport_record(record_id: int, current_user: User = Depends(get_c
 
 @router.post("/medicine/add")
 async def add_medicine_record(item: MedicineAdd, current_user: User = Depends(get_current_user)):
-    """新增药品记录（接口 POST /medicine/add）。
-
-    功能说明：后端接口 POST /medicine/add 的处理函数，新增药品记录并返回结果。
+    """新增药品记录（POST /medicine/add）。
 
     参数：
-        item（MedicineAdd，药品新增）：单条数据对象。
-        current_user（User，用户）：当前登录用户。
+        item (MedicineAdd)：已通过 Pydantic 校验的请求体。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 msg、id 字段的响应字典。
+        dict：包含 msg、id 字段的字典。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     record_id = await add_medicine(
         current_user.username,
@@ -838,19 +852,20 @@ async def list_medicine_record(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
 ):
-    """列出药品记录（接口 GET /medicine/list）。
-
-    功能说明：后端接口 GET /medicine/list 的处理函数，列出药品记录并返回结果。
+    """列出药品记录（GET /medicine/list）。
 
     参数：
-        current_user（User，用户）：当前登录用户。
-        start（Optional[date]，date）：开始。
-        end（Optional[date]，date）：结束。
-        page（int）：页码。
-        page_size（int）：每页数量。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
+        start (Optional[date])：开始日期（含）。
+        end (Optional[date])：结束日期（含）。
+        page (int)：页码。
+        page_size (int)：每页数量。
 
     返回：
-        返回处理结果（结构见调用处）。
+        dict：分页结果，包含 items、data、total、page、page_size。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     start_dt, end_dt = optional_date_range(start, end)
     result = await query_medicine(current_user.username, start_dt, end_dt, page, page_size)
@@ -859,20 +874,19 @@ async def list_medicine_record(
 
 @router.put("/medicine/taken/{record_id}")
 async def update_medicine_taken_record(record_id: int, item: MedicineTakenUpdate, current_user: User = Depends(get_current_user)):
-    """更新药品已服用记录（接口 PUT /medicine/taken/{record_id}）。
-
-    功能说明：后端接口 PUT /medicine/taken/{record_id} 的处理函数，更新药品已服用记录并返回结果。
+    """更新药品已服用记录（PUT /medicine/taken/{record_id}）。
 
     参数：
-        record_id（int）：记录 ID。
-        item（MedicineTakenUpdate，药品Taken更新）：单条数据对象。
-        current_user（User，用户）：当前登录用户。
+        record_id (int)：记录 ID。
+        item (MedicineTakenUpdate)：已通过 Pydantic 校验的请求体。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 msg 字段的响应字典。
+        dict：包含 msg 字段的字典。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(404)：记录不存在或无权更新。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     if not await update_medicine_taken(current_user.username, record_id, item.is_taken):
         raise HTTPException(status_code=404, detail="记录不存在或无权更新")
@@ -881,20 +895,19 @@ async def update_medicine_taken_record(record_id: int, item: MedicineTakenUpdate
 
 @router.put("/medicine/update/{record_id}")
 async def update_medicine_record(record_id: int, item: MedicineUpdate, current_user: User = Depends(get_current_user)):
-    """更新药品记录（接口 PUT /medicine/update/{record_id}）。
-
-    功能说明：后端接口 PUT /medicine/update/{record_id} 的处理函数，更新药品记录并返回结果。
+    """更新药品记录（PUT /medicine/update/{record_id}）。
 
     参数：
-        record_id（int）：记录 ID。
-        item（MedicineUpdate，药品更新）：单条数据对象。
-        current_user（User，用户）：当前登录用户。
+        record_id (int)：记录 ID。
+        item (MedicineUpdate)：已通过 Pydantic 校验的请求体。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 msg 字段的响应字典。
+        dict：包含 msg 字段的字典。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(404)：记录不存在或无权更新。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     ok = await update_medicine(
         current_user.username,
@@ -912,19 +925,18 @@ async def update_medicine_record(record_id: int, item: MedicineUpdate, current_u
 
 @router.delete("/medicine/delete/{record_id}")
 async def delete_medicine_record(record_id: int, current_user: User = Depends(get_current_user)):
-    """删除药品记录（接口 DELETE /medicine/delete/{record_id}）。
-
-    功能说明：后端接口 DELETE /medicine/delete/{record_id} 的处理函数，删除药品记录并返回结果。
+    """删除药品记录（DELETE /medicine/delete/{record_id}）。
 
     参数：
-        record_id（int）：记录 ID。
-        current_user（User，用户）：当前登录用户。
+        record_id (int)：记录 ID。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 msg 字段的响应字典。
+        dict：包含 msg 字段的字典。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(404)：记录不存在或无权删除。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     if not await delete_medicine(current_user.username, record_id):
         raise HTTPException(status_code=404, detail="记录不存在或无权删除")
@@ -938,18 +950,19 @@ async def medicine_statistics(
     end: Optional[date] = Query(None),
     days: int = Query(7, ge=1, le=90),
 ):
-    """药品统计（接口 GET /medicine/stats）。
-
-    功能说明：后端接口 GET /medicine/stats 的处理函数，药品统计并返回结果。
+    """药品统计（GET /medicine/stats）。
 
     参数：
-        current_user（User，用户）：当前登录用户。
-        start（Optional[date]，date）：开始。
-        end（Optional[date]，date）：结束。
-        days（int）：天数。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
+        start (Optional[date])：开始日期（含）。
+        end (Optional[date])：结束日期（含）。
+        days (int)：统计天数（决定默认查询区间长度）。
 
     返回：
-        返回处理结果。
+        返回函数处理后的结果。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     start_dt, end_dt = parse_date_range(start, end, default_days=days, max_days=366)
     return await medicine_stats(current_user.username, start_dt, end_dt)
@@ -960,16 +973,17 @@ async def report(
     current_user: User = Depends(get_current_user),
     type: Literal["day", "week", "month"] = Query("week"),
 ):
-    """报告（接口 GET /report/summary）。
-
-    功能说明：后端接口 GET /report/summary 的处理函数，报告并返回结果。
+    """报告（GET /report/summary）。
 
     参数：
-        current_user（User，用户）：当前登录用户。
-        type（Literal['day', 'week', 'month']，Literaldayweekmonth）：类型。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
+        type (Literal['day', 'week', 'month'])：类型。
 
     返回：
-        返回处理结果。
+        返回函数处理后的结果。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     today = date.today()
     if type == "day":

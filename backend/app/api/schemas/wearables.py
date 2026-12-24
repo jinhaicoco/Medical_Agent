@@ -31,16 +31,14 @@ class HealthConnectRecordIn(BaseModel):
     def validate_iana_timezone(cls, value):
         """校验iana时区。
 
-        功能说明：校验iana时区。
-
         参数：
-            value：数值。
+            value：字段值。
 
         返回：
-            返回处理结果。
+            返回规范化后的字段值（可为 None），不合法时抛出 ValueError。
 
         异常：
-            ValueError：参数取值不合法时抛出。
+            ValueError：timezone 必须是有效的 IANA 时区。
         """
         try:
             ZoneInfo(value)
@@ -53,16 +51,15 @@ class HealthConnectRecordIn(BaseModel):
     def normalize_instant(cls, value):
         """规范化时刻。
 
-        功能说明：规范化时刻。
-
         参数：
-            value：数值。
+            value：字段值。
 
         返回：
-            返回处理结果。
+            返回规范化后的字段值（可为 None），不合法时抛出 ValueError。
 
         异常：
-            ValueError：参数取值不合法时抛出。
+            ValueError：Health Connect 时间必须包含时区偏移。
+            ValueError：设备记录时间不能明显晚于当前时间。
         """
         if value is None:
             return None
@@ -78,16 +75,14 @@ class HealthConnectRecordIn(BaseModel):
     def validate_metadata(cls, value):
         """校验元数据。
 
-        功能说明：校验元数据。
-
         参数：
-            value：数值。
+            value：字段值。
 
         返回：
-            返回处理结果。
+            返回规范化后的字段值（可为 None），不合法时抛出 ValueError。
 
         异常：
-            ValueError：参数取值不合法时抛出。
+            ValueError：metadata 字段过长。
         """
         if value is None:
             return None
@@ -99,13 +94,20 @@ class HealthConnectRecordIn(BaseModel):
     def validate_measurement(self):
         """校验测量。
 
-        功能说明：校验测量。
-
         返回：
-            返回处理结果。
+            校验通过返回模型实例自身，不合法时抛出 ValueError。
 
         异常：
-            ValueError：参数取值不合法时抛出。
+            ValueError：end_time 不能早于 start_time。
+            ValueError：每日步数必须是0-200000之间的整数。
+            ValueError：每日步数记录区间不能超过30小时。
+            ValueError：心率需在20-250 bpm之间。
+            ValueError：心率记录区间不能超过24小时。
+            ValueError：体重需在20-300 kg之间。
+            ValueError：体重应为单次测量记录。
+            ValueError：睡眠记录需有有效起止时间且时长不超过24小时。
+            ValueError：每日活动消耗必须是0-10000 kcal之间的整数。
+            ValueError：每日活动消耗记录区间不能超过30小时。
         """
         end_time = self.end_time or self.start_time
         if end_time < self.start_time:
@@ -139,10 +141,8 @@ class HealthConnectRecordIn(BaseModel):
     def point_values(self) -> dict:
         """积分数值。
 
-        功能说明：积分数值。
-
         返回：
-            dict：函数处理结果。
+            dict：包含 provider、record_type、external_id、start_time、end_time、value、unit、timezone、metadata_json 字段的字典。
         """
         units = {
             "steps_daily": "steps",
@@ -174,13 +174,11 @@ class HealthConnectSyncBatch(BaseModel):
     def strip_app_version(cls, value):
         """去除应用版本。
 
-        功能说明：去除应用版本。
-
         参数：
-            value：数值。
+            value：字段值。
 
         返回：
-            返回处理结果。
+            返回规范化后的字段值（可为 None），不合法时抛出 ValueError。
         """
         return value.strip() or None if value is not None else None
 
@@ -188,13 +186,11 @@ class HealthConnectSyncBatch(BaseModel):
     def reject_duplicate_ids(self):
         """拒绝重复ID 列表。
 
-        功能说明：拒绝重复ID 列表。
-
         返回：
-            返回处理结果。
+            校验通过返回模型实例自身，不合法时抛出 ValueError。
 
         异常：
-            ValueError：参数取值不合法时抛出。
+            ValueError：同一同步批次中包含重复 external_id。
         """
         keys = [(item.record_type, item.external_id) for item in self.records]
         if len(set(keys)) != len(keys):

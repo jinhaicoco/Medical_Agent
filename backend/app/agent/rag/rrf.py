@@ -9,10 +9,8 @@ from functools import lru_cache
 def ensemble_retrievers():
     """融合检索器。
 
-    功能说明：融合检索器。
-
     返回：
-        返回处理结果。
+        结果：变量 ensemble_retriever 的值。
     """
     ensemble_retriever=EnsembleRetriever(
         retrievers=[get_bm25_retriever(),get_vector_retriever()],

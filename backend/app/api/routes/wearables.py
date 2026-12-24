@@ -33,19 +33,18 @@ async def sync_android_health_connect(
     item: HealthConnectSyncBatch,
     current_user: User = Depends(get_current_user),
 ):
-    """同步安卓健康连接（接口 POST /wearables/health-connect/sync）。
-
-    功能说明：后端接口 POST /wearables/health-connect/sync 的处理函数，同步安卓健康连接并返回结果。
+    """同步安卓健康连接（POST /wearables/health-connect/sync）。
 
     参数：
-        item（HealthConnectSyncBatch）：单条数据对象。
-        current_user（User，用户）：当前登录用户。
+        item (HealthConnectSyncBatch)：已通过 Pydantic 校验的请求体。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        返回处理结果。
+        结果：处理后的 result（同步安卓健康连接（POST /wearables/health-connect/sync） 的结果）。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(409)：透传底层异常信息（exc）。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     try:
         result = await sync_health_connect(
@@ -73,15 +72,16 @@ async def sync_android_health_connect(
 
 @router.get("/wearables/health-connect/status")
 async def android_health_connect_status(current_user: User = Depends(get_current_user)):
-    """安卓健康连接状态（接口 GET /wearables/health-connect/status）。
-
-    功能说明：后端接口 GET /wearables/health-connect/status 的处理函数，安卓健康连接状态并返回结果。
+    """安卓健康连接状态（GET /wearables/health-connect/status）。
 
     参数：
-        current_user（User，用户）：当前登录用户。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        返回处理结果。
+        返回函数处理后的结果。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     return await health_connect_status(current_user.username)
 
@@ -91,16 +91,17 @@ async def android_health_connect_summary(
     current_user: User = Depends(get_current_user),
     days: int = Query(30, ge=1, le=90),
 ):
-    """安卓健康连接摘要（接口 GET /wearables/health-connect/summary）。
-
-    功能说明：后端接口 GET /wearables/health-connect/summary 的处理函数，安卓健康连接摘要并返回结果。
+    """安卓健康连接摘要（GET /wearables/health-connect/summary）。
 
     参数：
-        current_user（User，用户）：当前登录用户。
-        days（int）：天数。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
+        days (int)：统计天数（决定默认查询区间长度）。
 
     返回：
-        返回处理结果。
+        返回函数处理后的结果。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     return await wearable_daily_summary(current_user.username, days)
 
@@ -116,23 +117,22 @@ async def android_health_connect_records(
     page: int = Query(1, ge=1),
     page_size: int = Query(50, ge=1, le=100),
 ):
-    """安卓健康连接记录（接口 GET /wearables/health-connect/records）。
-
-    功能说明：后端接口 GET /wearables/health-connect/records 的处理函数，安卓健康连接记录并返回结果。
+    """安卓健康连接记录（GET /wearables/health-connect/records）。
 
     参数：
-        current_user（User，用户）：当前登录用户。
-        record_type（Optional[Literal['steps_daily', 'heart_rate', 'sleep', 'weight', 'active_calories_daily']]，Literalstepsdailyheartratesleepweightactivecaloriesdaily）：类型。
-        start（Optional[date]，date）：开始。
-        end（Optional[date]，date）：结束。
-        page（int）：页码。
-        page_size（int）：每页数量。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
+        record_type (Optional[Literal['steps_daily', 'heart_rate', 'sleep', 'weight', 'active_calories_daily']])：类型。
+        start (Optional[date])：开始日期（含）。
+        end (Optional[date])：结束日期（含）。
+        page (int)：页码。
+        page_size (int)：每页数量。
 
     返回：
-        返回处理结果。
+        返回函数处理后的结果。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(422)：start 不能晚于 end。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     if start and end and start > end:
         raise HTTPException(status_code=422, detail="start 不能晚于 end")
@@ -148,15 +148,16 @@ async def android_health_connect_records(
 
 @router.delete("/wearables/health-connect/data")
 async def remove_android_health_data(current_user: User = Depends(get_current_user)):
-    """移除安卓健康数据（接口 DELETE /wearables/health-connect/data）。
-
-    功能说明：后端接口 DELETE /wearables/health-connect/data 的处理函数，移除安卓健康数据并返回结果。
+    """移除安卓健康数据（DELETE /wearables/health-connect/data）。
 
     参数：
-        current_user（User，用户）：当前登录用户。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 deleted_records、msg 字段的响应字典。
+        dict：包含 deleted_records、msg 字段的字典。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     deleted = await disconnect_health_connect(current_user.username)
     await write_audit(

@@ -118,7 +118,7 @@ Page({
   /**
    * 跳转到在线客服页面
    *
-   * @returns {Object} 封装后的结果对象
+   * @returns {void} 无返回值
    */
   goService() {
     wx.navigateTo({ url: '/pages/service/service' });

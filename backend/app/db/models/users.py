@@ -74,13 +74,11 @@ class User(Base):
     def verify_password(self, plain_password: str) -> bool:
         """校验明文密码与哈希是否匹配。
 
-        功能说明：校验明文密码与哈希是否匹配。
-
         参数：
-            plain_password（str）：明文密码。
+            plain_password (str)：明文密码。
 
         返回：
-            bool：函数处理结果。
+            bool：`verify` 的返回结果。
         """
         return pwd_context.verify(plain_password, self.hashed_password)
 
@@ -88,13 +86,11 @@ class User(Base):
     def get_pwd_hash(plain_password: str) -> str:
         """获取密码哈希。
 
-        功能说明：获取密码哈希。
-
         参数：
-            plain_password（str）：明文密码。
+            plain_password (str)：明文密码。
 
         返回：
-            str：函数处理结果。
+            str：`hash` 的返回结果。
         """
         return pwd_context.hash(plain_password)
 

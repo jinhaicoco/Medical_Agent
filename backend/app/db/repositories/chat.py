@@ -13,10 +13,8 @@ from app.db.repositories.common import PageResult, page_payload
 def _new_thread_id() -> str:
     """新的线程ID。
 
-    功能说明：新的线程ID。
-
     返回：
-        str：函数处理结果。
+        返回 str() 转换后的值。
     """
     return str(uuid.uuid4())
 
@@ -24,15 +22,13 @@ def _new_thread_id() -> str:
 async def get_or_create_session(username: str, thread_id: Optional[str] = None, title: str = "新对话") -> Optional[dict]:
     """获取创建会话。
 
-    功能说明：获取创建会话。
-
     参数：
-        username（str）：用户名。
-        thread_id（Optional[str]，str）：记录 ID。
-        title（str）：标题。
+        username (str)：用户名。
+        thread_id (Optional[str])：记录 ID。
+        title (str)：标题。
 
     返回：
-        Optional[dict]（dict）：函数处理结果。
+        dict：包含 id、thread_id、title 字段的字典。
     """
     async with AsyncSessionLocal() as session:
         if thread_id:
@@ -55,18 +51,17 @@ async def get_or_create_session(username: str, thread_id: Optional[str] = None, 
 async def append_exchange(username: str, thread_id: str, user_input: str, reply: str) -> None:
     """追加兑换。
 
-    功能说明：追加兑换。
-
     参数：
-        username（str）：用户名。
-        thread_id（str）：记录 ID。
-        user_input（str）：当前用户对象。
-        reply（str）：回复。
+        username (str)：用户名。
+        thread_id (str)：记录 ID。
+        user_input (str)：当前用户对象。
+        reply (str)：回复。
 
     返回：
-        无返回值（None）。
+        无返回值。
 
     异常：
+        ValueError：会话不存在或无权访问。
         ValueError：参数取值不合法时抛出。
     """
     async with AsyncSessionLocal() as session:
@@ -92,15 +87,13 @@ async def append_exchange(username: str, thread_id: str, user_input: str, reply:
 async def list_sessions(username: str, page: int = 1, page_size: int = 20) -> dict:
     """列出会话。
 
-    功能说明：列出会话。
-
     参数：
-        username（str）：用户名。
-        page（int）：页码。
-        page_size（int）：每页数量。
+        username (str)：用户名。
+        page (int)：页码。
+        page_size (int)：每页数量。
 
     返回：
-        dict：函数处理结果。
+        dict：分页信息，包含 items、total、page、page_size。
     """
     page = max(1, page)
     page_size = min(max(1, page_size), 50)
@@ -134,16 +127,14 @@ async def list_sessions(username: str, page: int = 1, page_size: int = 20) -> di
 async def list_messages(username: str, thread_id: str, page: int = 1, page_size: int = 50) -> Optional[dict]:
     """列出消息。
 
-    功能说明：列出消息。
-
     参数：
-        username（str）：用户名。
-        thread_id（str）：记录 ID。
-        page（int）：页码。
-        page_size（int）：每页数量。
+        username (str)：用户名。
+        thread_id (str)：记录 ID。
+        page (int)：页码。
+        page_size (int)：每页数量。
 
     返回：
-        Optional[dict]（dict）：函数处理结果。
+        Optional[dict]：处理后的 payload（列出消息 的结果）。
     """
     page = max(1, page)
     page_size = min(max(1, page_size), 100)
@@ -187,14 +178,12 @@ async def list_messages(username: str, thread_id: str, page: int = 1, page_size:
 async def resolve_session(username: str, session_ref: str) -> Optional[dict]:
     """解析会话。
 
-    功能说明：解析会话。
-
     参数：
-        username（str）：用户名。
-        session_ref（str）：数据库会话对象。
+        username (str)：用户名。
+        session_ref (str)：数据库会话对象。
 
     返回：
-        Optional[dict]（dict）：函数处理结果。
+        dict：包含 id、thread_id 字段的字典。
     """
     async with AsyncSessionLocal() as session:
         if session_ref.isdigit():
@@ -235,13 +224,11 @@ async def delete_session(username: str, session_ref: str) -> Optional[str]:
 async def delete_user_chat_data(username: str) -> None:
     """删除用户聊天数据。
 
-    功能说明：删除用户聊天数据。
-
     参数：
-        username（str）：用户名。
+        username (str)：用户名。
 
     返回：
-        无返回值（None）。
+        无返回值。
     """
     async with AsyncSessionLocal() as session:
         await session.execute(delete(UserChat).where(UserChat.username == username))

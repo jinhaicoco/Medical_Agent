@@ -22,15 +22,14 @@ _BASE_URL_PATTERN = re.compile(r"(const\s+BASE_URL\s*=\s*)['\"][^'\"]*['\"]")
 def _parse_bool(value: str) -> bool:
     """解析布尔值。
 
-    功能说明：解析布尔值。
-
     参数：
-        value（str）：数值。
+        value (str)：字段值。
 
     返回：
-        bool：函数处理结果。
+        bool：固定返回的布尔结果。
 
     异常：
+        ValueError。
         ValueError：参数取值不合法时抛出。
     """
     normalized = value.strip().lower()
@@ -44,16 +43,15 @@ def _parse_bool(value: str) -> bool:
 def _parse_port(value: str) -> int:
     """解析端口。
 
-    功能说明：解析端口。
-
     参数：
-        value（str）：数值。
+        value (str)：字段值。
 
     返回：
-        int：函数处理结果。
+        int：变量 port 的值。
 
     异常：
-        ArgumentTypeError：出现该错误时抛出，具体条件见函数内 raise 语句。
+        ArgumentTypeError：端口必须是整数。
+        ArgumentTypeError：端口必须在 1-65535 之间。
     """
     try:
         port = int(value)
@@ -67,13 +65,11 @@ def _parse_port(value: str) -> int:
 def _resolve_request_file(value: str) -> Path:
     """解析请求文件。
 
-    功能说明：解析请求文件。
-
     参数：
-        value（str）：数值。
+        value (str)：字段值。
 
     返回：
-        Path：函数处理结果。
+        Path：`resolve` 的返回结果。
     """
     path = Path(value).expanduser()
     if not path.is_absolute():
@@ -84,13 +80,11 @@ def _resolve_request_file(value: str) -> Path:
 def _access_host(bind_host: str) -> str:
     """访问主机。
 
-    功能说明：访问主机。
-
     参数：
-        bind_host（str）：绑定主机。
+        bind_host (str)：绑定主机。
 
     返回：
-        str：函数处理结果。
+        str：`get_lan_ip` 的返回结果。
     """
     if bind_host in {"0.0.0.0", "::"}:
         # 仅在需要展示或同步访问地址时探测局域网 IP。
@@ -103,13 +97,11 @@ def _access_host(bind_host: str) -> str:
 def _url_host(host: str) -> str:
     """地址主机。
 
-    功能说明：地址主机。
-
     参数：
-        host（str）：主机。
+        host (str)：主机。
 
     返回：
-        str：函数处理结果。
+        str：变量 host 的值。
     """
     if ":" in host and not host.startswith("["):
         return f"[{host}]"
@@ -150,13 +142,52 @@ async def initialize_database() -> None:
     await engine.dispose()
 
 
+def _enable_reliable_windows_reload() -> None:
+    """修复 Windows 下 uvicorn 热重载偶发卡在 “Reloading...” 的问题。
+
+    uvicorn 在 Windows 通过向子进程发送 CTRL_C_EVENT 触发重启；当后端运行在
+    无控制台的后台环境（脚本、任务计划、部分 IDE 运行窗口）时，该事件无法送达，
+    父进程会一直阻塞在 process.join()，新代码不会生效。这里改用 terminate 结束
+    子进程再拉起新进程，与 Linux/macOS 行为一致。
+    """
+    if sys.platform != "win32":
+        return
+    try:
+        from uvicorn.supervisors import basereload as baseload
+    except ImportError:  # pragma: no cover - 兼容旧版 uvicorn 的模块名
+        try:
+            from uvicorn.supervisors import baseload  # type: ignore
+        except ImportError:
+            return
+    base_reload = getattr(baseload, "BaseReload", None)
+    get_subprocess = getattr(baseload, "get_subprocess", None)
+    default_restart = getattr(base_reload, "restart", None)
+    if base_reload is None or get_subprocess is None or default_restart is None:
+        return
+    if getattr(default_restart, "_tk_patched", False):
+        return
+
+    def _restart(self) -> None:
+        """结束旧子进程并启动新子进程。"""
+        if getattr(self, "process", None) is not None:
+            self.process.terminate()
+            self.process.join()
+        self.process = get_subprocess(
+            config=self.config,
+            target=self.target,
+            sockets=self.sockets,
+        )
+        self.process.start()
+
+    _restart._tk_patched = True
+    base_reload.restart = _restart
+
+
 def _build_parser() -> argparse.ArgumentParser:
     """构建解析器。
 
-    功能说明：构建解析器。
-
     返回：
-        argparse.ArgumentParser（argparseArgumentParser）：函数处理结果。
+        argparse.ArgumentParser：变量 parser 的值。
     """
     parser = argparse.ArgumentParser(description="初始化数据库并启动医疗 Agent 后端")
     parser.add_argument(
@@ -189,10 +220,8 @@ def _build_parser() -> argparse.ArgumentParser:
 def main() -> None:
     """程序入口。
 
-    功能说明：程序入口。
-
     返回：
-        无返回值（None）。
+        无返回值。
     """
     load_dotenv(BACKEND_DIR / ".env")
     parser = _build_parser()
@@ -255,6 +284,7 @@ def main() -> None:
         # 显式指定监听目录为 backend，避免 PyCharm 工作目录不同导致热重载失效
         uvicorn_kwargs["reload_dirs"] = [str(BACKEND_DIR)]
         uvicorn_kwargs["reload_excludes"] = ["__pycache__", "*.pyc"]
+        _enable_reliable_windows_reload()
     uvicorn.run(
         "app.main:app",
         app_dir=str(BACKEND_DIR),

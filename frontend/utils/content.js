@@ -403,10 +403,10 @@ const notices = [
 ];
 
 /**
- * 获取文章
+ * 按 id 查找内置科普文章
  *
- * @param {*} id 记录 ID
- * @returns {*} 函数处理结果
+ * @param {string} id 文章 id
+ * @returns {Object|null} 文章对象，未命中返回 null
  */
 const getArticle = (id) => articles.find((item) => item.id === id) || null;
 

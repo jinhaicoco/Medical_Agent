@@ -1,6 +1,7 @@
 """智能体对话工作流模块：基于 LangGraph 编排意图识别、知识检索、工具调用与回复生成等节点。
 """
 import asyncio
+import logging
 import uuid
 import time
 
@@ -29,13 +30,14 @@ from app.agent.user_context import format_user_info
 from app.config.config import settings
 
 
+logger = logging.getLogger(__name__)
+
+
 def _is_tangkang() -> bool:
     """判断是否糖康。
 
-    功能说明：判断是否糖康。
-
     返回：
-        bool：函数处理结果。
+        bool：条件成立返回 True，否则返回 False。
     """
     return settings.DATABASE_SCHEMA_MODE.strip().lower() == "tangkang"
 
@@ -43,13 +45,11 @@ def _is_tangkang() -> bool:
 def _tangkang_user_id(config: RunnableConfig):
     """糖康用户ID。
 
-    功能说明：糖康用户ID。
-
     参数：
-        config（RunnableConfig）：配置。
+        config (RunnableConfig)：运行配置（含当前用户与会话标识）。
 
     返回：
-        返回处理结果。
+        返回函数处理后的结果。
     """
     value = config["configurable"].get("user_id")
     return int(value) if value is not None else None
@@ -161,13 +161,11 @@ tool_node = ToolNode(tools)
 def llm_call(state: State):
     """大模型调用。
 
-    功能说明：大模型调用。
-
     参数：
-        state（State，状态）：状态。
+        state (State)：状态。
 
     返回：
-        dict：包含 messages 字段的响应字典。
+        dict：包含 messages 字段的字典。
     """
     knowledge_content = state["knowledge_content"]
     lst_msg = state["messages"]
@@ -196,13 +194,11 @@ def llm_call(state: State):
 def should_continue(state: State):
     """应continue。
 
-    功能说明：应continue。
-
     参数：
-        state（State，状态）：状态。
+        state (State)：状态。
 
     返回：
-        返回处理结果。
+        结果：变量 END 的值。
     """
     messages = state["messages"]
     last_message = messages[-1]
@@ -239,22 +235,22 @@ graph_app = agent_graph
 async def main():
     """程序入口。
 
-    功能说明：程序入口。
-
     返回：
-        无返回值（None）。
+        无返回值。
 
     异常：
+        ValueError：用户不存在。
         ValueError：参数取值不合法时抛出。
     """
     thread_id = str(uuid.uuid4())
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
     username = input("请输入你的用户名:").strip()
     async with AsyncSessionLocal() as session:
         user = await session.scalar(select(User).where(User.username == username))
         if not user:
             raise ValueError("用户不存在")
         user_info = format_user_info(user)
-        print(user_info)
+        logger.info("用户信息：%s", user_info)
     # config里面带上username，工具读取config获取
     config = {
         "configurable": {
@@ -280,7 +276,7 @@ async def main():
             config=config
         )
         result = resp['messages'][-1].content
-        print(result)
+        logger.info("助手回复：%s", result)
         async with AsyncSessionLocal() as session:
             new_chat = UserChat(username=user.username,
                                 thread_id=thread_id,
@@ -290,7 +286,7 @@ async def main():
             await session.commit()
             await session.refresh(new_chat)
         end_time = time.perf_counter()
-        print(f'langgraph整个流程运转所耗费的时间:{end_time-star_time:.3f}s')
+        logger.info("langgraph 流程耗时：%.3fs", end_time - star_time)
 
 
 if __name__ == '__main__':

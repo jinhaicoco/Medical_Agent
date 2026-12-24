@@ -35,16 +35,15 @@ class MedicinePlanAdd(BaseModel):
     def validate_times(cls, values):
         """校验时间。
 
-        功能说明：校验时间。
-
         参数：
-            values：数值。
+            values：待写入字段字典。
 
         返回：
-            返回处理结果（结构见调用处）。
+            返回校验/规范化结果，不合法时抛出 ValueError。
 
         异常：
-            ValueError：参数取值不合法时抛出。
+            ValueError：服药时间格式必须为 HH:MM。
+            ValueError：服药时间只能精确到分钟。
         """
         normalized = []
         for value in values:
@@ -62,16 +61,14 @@ class MedicinePlanAdd(BaseModel):
     def validate_weekdays(cls, values):
         """校验工作日。
 
-        功能说明：校验工作日。
-
         参数：
-            values：数值。
+            values：待写入字段字典。
 
         返回：
-            返回处理结果（结构见调用处）。
+            返回规范化后的字段值（可为 None），不合法时抛出 ValueError。
 
         异常：
-            ValueError：参数取值不合法时抛出。
+            ValueError：weekdays 仅支持1-7（周一至周日）。
         """
         if any(value < 1 or value > 7 for value in values):
             raise ValueError("weekdays 仅支持1-7（周一至周日）")
@@ -82,16 +79,15 @@ class MedicinePlanAdd(BaseModel):
     def validate_plan_dates(cls, value):
         """校验计划日期。
 
-        功能说明：校验计划日期。
-
         参数：
-            value：数值。
+            value：字段值。
 
         返回：
-            返回处理结果。
+            返回规范化后的字段值（可为 None），不合法时抛出 ValueError。
 
         异常：
-            ValueError：参数取值不合法时抛出。
+            ValueError：用药计划开始日期不能早于一年前。
+            ValueError：用药计划日期不能超过未来一年。
         """
         if value is None:
             return value
@@ -105,13 +101,11 @@ class MedicinePlanAdd(BaseModel):
     def validate_date_span(self):
         """校验日期跨度。
 
-        功能说明：校验日期跨度。
-
         返回：
-            返回处理结果。
+            校验通过返回模型实例自身，不合法时抛出 ValueError。
 
         异常：
-            ValueError：参数取值不合法时抛出。
+            ValueError：单次用药计划跨度不能超过一年。
         """
         if self.end_date and (self.end_date - self.start_date).days > 366:
             raise ValueError("单次用药计划跨度不能超过一年")
@@ -121,13 +115,14 @@ class MedicinePlanAdd(BaseModel):
     def validate_schedule(self):
         """校验计划。
 
-        功能说明：校验计划。
-
         返回：
-            返回处理结果。
+            校验通过返回模型实例自身，不合法时抛出 ValueError。
 
         异常：
-            ValueError：参数取值不合法时抛出。
+            ValueError：按周计划必须提供 weekdays。
+            ValueError：结束日期不能早于开始日期。
+            ValueError：填写库存单位或低库存阈值时，也必须填写 stock_quantity。
+            ValueError：记录库存时必须指定 stock_unit。
         """
         if self.frequency in {"weekly", "custom"} and not self.weekdays:
             raise ValueError("按周计划必须提供 weekdays")
@@ -142,10 +137,8 @@ class MedicinePlanAdd(BaseModel):
     def plan_values(self) -> dict:
         """计划数值。
 
-        功能说明：计划数值。
-
         返回：
-            dict：函数处理结果。
+            dict：包含 medicine_name、dosage、frequency、times_json、weekdays_json、start_date、end_date、is_active、stock_quantity、stock_unit 等 字段的字典。
         """
         return {
             "medicine_name": self.medicine_name,
@@ -181,13 +174,11 @@ class MedicinePlanUpdate(BaseModel):
     def validate_times(cls, values):
         """校验时间。
 
-        功能说明：校验时间。
-
         参数：
-            values：数值。
+            values：待写入字段字典。
 
         返回：
-            返回处理结果（结构见调用处）。
+            返回规范化后的字段值（可为 None），不合法时抛出 ValueError。
         """
         if values is None:
             return values
@@ -198,13 +189,11 @@ class MedicinePlanUpdate(BaseModel):
     def validate_weekdays(cls, values):
         """校验工作日。
 
-        功能说明：校验工作日。
-
         参数：
-            values：数值。
+            values：待写入字段字典。
 
         返回：
-            返回处理结果（结构见调用处）。
+            返回规范化后的字段值（可为 None），不合法时抛出 ValueError。
         """
         if values is None:
             return values
@@ -213,10 +202,8 @@ class MedicinePlanUpdate(BaseModel):
     def plan_values(self) -> dict:
         """计划数值。
 
-        功能说明：计划数值。
-
         返回：
-            dict：函数处理结果。
+            dict：处理后的 values（计划数值 的结果）。
         """
         values = self.model_dump(exclude_unset=True)
         if "times" in values:
@@ -241,13 +228,11 @@ class MedicineIntakeAdd(BaseModel):
     def validate_taken(self):
         """校验已服用。
 
-        功能说明：校验已服用。
-
         返回：
-            返回处理结果。
+            校验通过返回模型实例自身，不合法时抛出 ValueError。
 
         异常：
-            ValueError：参数取值不合法时抛出。
+            ValueError：实际服药时间不能早于计划时间。
         """
         if self.status == "taken" and self.taken_time and self.taken_time < self.scheduled_time:
             raise ValueError("实际服药时间不能早于计划时间")

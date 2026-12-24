@@ -10,7 +10,7 @@ const { mapBackendArticle } = require('../../utils/article');
  * 判断是否数字ID
  *
  * @param {*} id 记录 ID
- * @returns {Promise<*>} 异步处理结果
+ * @returns {boolean} 仅由数字组成时返回 true
  */
 const isNumericId = (id) => /^\d+$/.test(String(id || ''));
 
@@ -50,7 +50,7 @@ Page({
    * 应用本地
    *
    * @param {*} article 文章
-   * @returns {Promise<*>} 异步处理结果
+   * @returns {void} 无返回值
    */
   applyLocal(article) {
     if (!article) return;
@@ -69,7 +69,7 @@ Page({
    * 加载远程
    *
    * @param {*} id 记录 ID
-   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   * @returns {Promise<void>} 无返回值；加载成功后写入页面数据
    */
   async loadRemote(id) {
     try {
@@ -112,7 +112,7 @@ Page({
   /**
    * 同步收藏
    *
-   * @returns {Promise<*>} 异步处理结果
+   * @returns {void} 无返回值
    */
   syncFavorite() {
     if (this.remoteMode) return;
@@ -124,7 +124,7 @@ Page({
   /**
    * 切换收藏
    *
-   * @returns {Promise<*>} 异步处理结果
+   * @returns {Promise<void>} 无返回值；切换收藏状态后给出提示
    */
   async toggleFavorite() {
     const article = this.data.article;
@@ -173,7 +173,7 @@ Page({
    * 跳转到文章页面
    *
    * @param {Object} e 事件对象
-   * @returns {Object} 封装后的结果对象
+   * @returns {void} 无返回值
    */
   goArticle(e) {
     const id = e.currentTarget.dataset.id;
@@ -183,7 +183,7 @@ Page({
   /**
    * 跳转到科普页面
    *
-   * @returns {Object} 封装后的结果对象
+   * @returns {void} 无返回值
    */
   goScience() {
     wx.navigateTo({ url: '/pages/science/science' });
@@ -192,7 +192,7 @@ Page({
   /**
    * 跳转到收藏页面
    *
-   * @returns {Object} 封装后的结果对象
+   * @returns {void} 无返回值
    */
   goFav() {
     wx.navigateTo({ url: '/pages/favorites/favorites' });
@@ -201,7 +201,7 @@ Page({
   /**
    * 向 AI 提问
    *
-   * @returns {Object} 封装后的结果对象
+   * @returns {void} 无返回值
    */
   askAI() {
     const question = this.data.article ? `请解释一下：${this.data.article.title}` : '糖尿病日常管理要注意什么？';

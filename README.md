@@ -531,6 +531,79 @@ docs/                             # 项目文档（专利交底书等）
 
 旧路径 `test_api_smoke.py`、`test_chat.py`、`test_http.py` 已归档为 `backend/tests/manual/legacy_*.py`；这些手工脚本可能写入 `backend/.env` 配置的数据库，不应当作自动化单元测试执行。
 
+## 代码风格与注释规范
+
+本项目以**可读性优先**：注释必须提供代码本身看不出的信息（业务约束、并发/事务语义、边界条件与原因），禁止“处理结果”“返回处理结果”“封装后的结果对象”等占位式模板注释。
+
+### 后端（Python / FastAPI）
+
+- **模块 docstring**：说明模块职责、关键约束或主要流程入口。
+- **函数/方法 docstring**：采用 Numpy 风格，包含「摘要 + Parameters + Returns + Raises（按需）」，写清参数类型与含义，以及关键约束。例如：
+
+  ```python
+  async def record_intake(plan_id: int, quantity_used: float | None = None) -> dict | None:
+      """记录一次服药并联动库存与站内通知。
+
+      并发说明：同一计划的库存流水通过唯一键兜底，冲突时返回 None 由调用方提示重试。
+
+      Parameters
+      ----------
+      plan_id : int
+          用药计划主键。
+      quantity_used : float | None
+          本次消耗数量；None 表示该计划不跟踪库存。
+
+      Returns
+      -------
+      dict | None
+          成功返回服药流水；并发唯一键冲突返回 None。
+
+      Raises
+      ------
+      HTTPException
+          计划不存在返回 404；扣减后库存不足会记录告警但仍允许服药。
+      """
+  ```
+
+- **函数拆分**：单个函数尽量不超过 100 行并保持单一职责；路由函数只做参数校验、限流、权限与调用服务，复杂流程拆为模块级私有函数（`_xxx`），多分支映射优先用字典表或辅助函数。
+- **行内注释**：解释“为什么”，重点标注事务边界与补偿（如存储过程 autocommit 失败后补偿 DELETE）、幂等冲突回滚重试、库存归零告警、越界裁剪、手写 SQL 标识符白名单、时间区间半开等非显而易见逻辑。
+
+### 前端（微信小程序 JavaScript）
+
+- **文件头注释**：说明页面/工具模块的职责与数据来源（远程接口、本地缓存回退等）。
+- **函数 JSDoc**：统一使用「摘要 + `@param {类型} 名称 说明` + `@returns {类型} 说明`」，注明真实语义与异常/兜底行为。例如：
+
+  ```javascript
+  /**
+   * 规范化时段名称：把历史别名统一为页面使用的标准写法
+   *
+   * @param {string} period 后端或页面传入的时段名称
+   * @returns {string} 标准时段名；入参为空时回退为「随机」
+   */
+  ```
+
+- **异步方法**：标注 `Promise<T>` 及 resolve 内容；无返回值的异步流程写作 `@returns {Promise<void>} 无返回值；<完成后做了什么>`。
+- **事件处理函数**：确实无返回值的写作 `@returns {void} 无返回值`，不沿用“封装后的结果对象”等模板表述。
+
+### 可读性自查
+
+新增或修改代码后可运行审计脚本检查占位注释、缺失 docstring、超长函数与长函数缺少行内注释：
+
+```bash
+python backend/scripts/readability_audit.py            # 列出问题明细
+python backend/scripts/readability_audit.py --summary  # 按规则汇总数量
+python backend/scripts/readability_audit.py --strict   # 存在问题时返回非零退出码，可用于 CI
+```
+
+规则说明：`PY-PLACEHOLDER` / `JS-PLACEHOLDER`（模板化占位注释）、`PY-MODULE-DOC`（模块 docstring）、`PY-MISSING-DOC`（函数 docstring）、`PY-LONG`（超过 100 行的函数）、`PY-NO-INLINE`（≥25 行但没有行内注释的 Python 函数，提示级）。前五类应保持为 0；`PY-NO-INLINE` 仅作建议，单独计入“提示”，不影响问题总数与 `--strict` 退出码。
+
+前端语法与静态检查可配合使用：
+
+```bash
+node --check frontend/utils/request.js      # 任意前端 JS 文件语法检查
+node .workbuddy/static_audit.js             # 前端静态体检
+```
+
 ## 团队协作与分支约定
 
 仓库按团队职责拆分长期分支。各团队在自己的分支上开发，完成后通过 Pull Request 合入 `main`；`main` 始终保留可运行、可部署的稳定版本。

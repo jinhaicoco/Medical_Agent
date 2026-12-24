@@ -20,18 +20,16 @@ async def add_medicine(
 ) -> int:
     """新增药品。
 
-    功能说明：新增药品。
-
     参数：
-        username（str）：用户名。
-        medicine_name（str）：药品名称。
-        dosage（Optional[str]，str）：入参 dosage。
-        is_taken（bool）：判断是否已服用。
-        remark（Optional[str]，str）：备注。
-        take_time（Optional[datetime]，datetime）：take时间。
+        username (str)：用户名。
+        medicine_name (str)：药品名称。
+        dosage (Optional[str])：参数 dosage。
+        is_taken (bool)：判断是否已服用。
+        remark (Optional[str])：备注。
+        take_time (Optional[datetime])：take时间。
 
     返回：
-        int：函数处理结果。
+        int：新建或目标记录的主键 ID。
     """
     async with AsyncSessionLocal() as session:
         record = MedicineRecord(
@@ -57,17 +55,15 @@ async def query_medicine(
 ):
     """查询药品。
 
-    功能说明：查询药品。
-
     参数：
-        username（str）：用户名。
-        start（Optional[datetime]，datetime）：开始。
-        end（Optional[datetime]，datetime）：结束。
-        page（Optional[int]，int）：页码。
-        page_size（int）：每页数量。
+        username (str)：用户名。
+        start (Optional[datetime])：开始日期（含）。
+        end (Optional[datetime])：结束日期（含）。
+        page (Optional[int])：页码。
+        page_size (int)：每页数量。
 
     返回：
-        返回处理结果。
+        返回函数处理后的结果。
     """
     async with AsyncSessionLocal() as session:
         return await paginated_records(
@@ -85,14 +81,12 @@ async def query_medicine(
 async def delete_medicine(username: str, record_id: int) -> bool:
     """删除药品。
 
-    功能说明：删除药品。
-
     参数：
-        username（str）：用户名。
-        record_id（int）：记录 ID。
+        username (str)：用户名。
+        record_id (int)：记录 ID。
 
     返回：
-        bool：函数处理结果。
+        bool：固定返回的布尔结果。
     """
     async with AsyncSessionLocal() as session:
         record = await session.scalar(
@@ -111,15 +105,13 @@ async def delete_medicine(username: str, record_id: int) -> bool:
 async def update_medicine_taken(username: str, record_id: int, is_taken: bool) -> bool:
     """更新药品已服用。
 
-    功能说明：更新药品已服用。
-
     参数：
-        username（str）：用户名。
-        record_id（int）：记录 ID。
-        is_taken（bool）：判断是否已服用。
+        username (str)：用户名。
+        record_id (int)：记录 ID。
+        is_taken (bool)：判断是否已服用。
 
     返回：
-        bool：函数处理结果。
+        bool：固定返回的布尔结果。
     """
     async with AsyncSessionLocal() as session:
         record = await session.scalar(
@@ -147,19 +139,17 @@ async def update_medicine(
 ) -> bool:
     """更新药品。
 
-    功能说明：更新药品。
-
     参数：
-        username（str）：用户名。
-        record_id（int）：记录 ID。
-        medicine_name（Optional[str]，str）：药品名称。
-        dosage（Optional[str]，str）：入参 dosage。
-        is_taken（Optional[bool]，bool）：判断是否已服用。
-        remark（Optional[str]，str）：备注。
-        take_time（Optional[datetime]，datetime）：take时间。
+        username (str)：用户名。
+        record_id (int)：记录 ID。
+        medicine_name (Optional[str])：药品名称。
+        dosage (Optional[str])：参数 dosage。
+        is_taken (Optional[bool])：判断是否已服用。
+        remark (Optional[str])：备注。
+        take_time (Optional[datetime])：take时间。
 
     返回：
-        bool：函数处理结果。
+        bool：固定返回的布尔结果。
     """
     async with AsyncSessionLocal() as session:
         record = await session.scalar(

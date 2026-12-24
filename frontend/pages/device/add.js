@@ -23,16 +23,16 @@ const ICON_BY_TYPE = {
 /**
  * 补零
  *
- * @param {*} n 传入的 n
- * @returns {Promise<*>} 异步处理结果
+ * @param {number} n 待补零的数字
+ * @returns {string} 两位补零后的字符串
  */
 const pad = (n) => String(n).padStart(2, '0');
 
 /**
- * 格式化时间
+ * 将后端时间文本裁剪为 YYYY-MM-DD HH:mm
  *
- * @param {*} value 数值或取值
- * @returns {Promise<*>} 异步处理结果
+ * @param {string} value 后端返回的时间文本
+ * @returns {string} YYYY-MM-DD HH:mm 时间文本；空值返回 "--"
  */
 const formatTime = (value) => {
   const text = String(value || '').replace('T', ' ').trim();
@@ -43,7 +43,7 @@ const formatTime = (value) => {
  * 转换设备
  *
  * @param {Object} item 单条数据对象
- * @returns {Promise<*>} 异步处理结果
+ * @returns {Object} 页面展示用的设备对象（含类型文案与时间）
  */
 const mapDevice = (item) => {
   const typeCode = Number(item.device_type);
@@ -95,7 +95,7 @@ Page({
   /**
    * 加载设备
    *
-   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   * @returns {Promise<void>} 无返回值；加载后刷新设备列表
    */
   async loadDevices() {
     if (api.isLoggedIn()) {
@@ -117,7 +117,7 @@ Page({
    * 处理类型变更事件
    *
    * @param {Object} e 事件对象
-   * @returns {Promise<*>} 异步处理结果
+   * @returns {void} 无返回值
    */
   onTypeChange(e) {
     this.setData({ typeIndex: Number(e.detail.value) });
@@ -127,7 +127,7 @@ Page({
    * 处理名称输入事件
    *
    * @param {Object} e 事件对象
-   * @returns {Promise<*>} 异步处理结果
+   * @returns {void} 无返回值
    */
   onNameInput(e) {
     this.setData({ deviceName: e.detail.value });
@@ -137,7 +137,7 @@ Page({
    * 处理序列号输入事件
    *
    * @param {Object} e 事件对象
-   * @returns {Promise<*>} 异步处理结果
+   * @returns {void} 无返回值
    */
   onSnInput(e) {
     this.setData({ deviceSn: e.detail.value.trim() });
@@ -146,7 +146,7 @@ Page({
   /**
    * 扫描设备
    *
-   * @returns {Promise<*>} 异步处理结果
+   * @returns {void} 无返回值
    */
   scanDevice() {
     wx.scanCode({
@@ -170,7 +170,7 @@ Page({
       /**
        * 接口调用失败的回调函数
        *
-       * @param {*} err 传入的 err
+       * @param {Error|Object} err 请求失败时返回的错误对象（含 errMsg）
        * @returns {void} 无返回值
        */
       fail: (err) => {
@@ -183,9 +183,10 @@ Page({
   /**
    * 新增设备
    *
-   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   * @returns {Promise<void>} 无返回值；提交成功后返回设备列表
    */
   async addDevice() {
+    if (this.data.submitting) return;
     const { deviceName, deviceSn, typeIndex, devices } = this.data;
     const type = DEVICE_TYPES[typeIndex];
     const name = deviceName.trim();
@@ -308,7 +309,7 @@ Page({
    * 解绑设备
    *
    * @param {Object} e 事件对象
-   * @returns {Promise<*>} 异步处理结果
+   * @returns {void} 无返回值
    */
   unbindDevice(e) {
     const id = e.currentTarget.dataset.id;
@@ -352,7 +353,7 @@ Page({
   /**
    * 跳转到使用指南页面
    *
-   * @returns {Object} 封装后的结果对象
+   * @returns {void} 无返回值
    */
   goGuide() {
     wx.navigateTo({ url: '/pages/guide/guide' });

@@ -29,7 +29,7 @@ Page({
   /**
    * 加载收藏
    *
-   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   * @returns {Promise<void>} 无返回值；加载后刷新收藏列表
    */
   async loadFavorites() {
     if (api.isLoggedIn()) {
@@ -64,7 +64,7 @@ Page({
    * 切换到 tabBar 页面
    *
    * @param {Object} e 事件对象
-   * @returns {Promise<*>} 异步处理结果
+   * @returns {void} 无返回值
    */
   switchTab(e) {
     const tab = e.currentTarget.dataset.tab;
@@ -76,8 +76,8 @@ Page({
    * 应用筛选
    *
    * @param {*} all 全部
-   * @param {*} tab 传入的 tab
-   * @returns {Promise<*>} 异步处理结果
+   * @param {string} tab 标签标识
+   * @returns {void} 无返回值
    */
   applyFilter(all, tab) {
     const list = tab === '全部' ? all : all.filter((item) => item.category === tab);
@@ -88,7 +88,7 @@ Page({
    * 跳转到文章页面
    *
    * @param {Object} e 事件对象
-   * @returns {Promise<*>} 异步处理结果
+   * @returns {void} 无返回值
    */
   goArticle(e) {
     const id = e.currentTarget.dataset.id;
@@ -99,7 +99,7 @@ Page({
    * 移除收藏
    *
    * @param {Object} e 事件对象
-   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   * @returns {void} 无返回值；确认后移除收藏并刷新列表
    */
   removeFavorite(e) {
     const id = e.currentTarget.dataset.id;
@@ -140,7 +140,7 @@ Page({
   /**
    * 跳转到科普页面
    *
-   * @returns {Object} 封装后的结果对象
+   * @returns {void} 无返回值
    */
   goScience() {
     wx.navigateTo({ url: '/pages/science/science' });

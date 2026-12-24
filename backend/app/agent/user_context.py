@@ -8,13 +8,11 @@ from app.db.models import Gender, User
 def format_user_info(user: User) -> str:
     """格式化用户信息。
 
-    功能说明：格式化用户信息。
-
     参数：
-        user（User，用户）：当前用户对象。
+        user (User)：当前用户对象。
 
     返回：
-        str：函数处理结果。
+        str：格式化用户信息的结果。
     """
     age = str(user.age) if getattr(user, "age_known", False) and user.age else "未知"
     if getattr(user, "gender_known", False):

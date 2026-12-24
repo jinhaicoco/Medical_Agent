@@ -20,16 +20,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 def sqlite_path(database_url: str) -> Path:
     """SQLite路径。
 
-    功能说明：SQLite路径。
-
     参数：
-        database_url（str）：数据库地址。
+        database_url (str)：数据库地址。
 
     返回：
-        Path：函数处理结果。
+        Path：SQLite路径的结果。
 
     异常：
-        ValueError：参数取值不合法时抛出。
+        ValueError：目标不是持久化 SQLite 数据库。
     """
     url = make_url(database_url)
     if url.get_backend_name() != "sqlite" or not url.database or url.database == ":memory:":
@@ -41,15 +39,14 @@ def sqlite_path(database_url: str) -> Path:
 def _verify_sqlite(path: Path) -> None:
     """验证SQLite。
 
-    功能说明：验证SQLite。
-
     参数：
-        path（Path）：路径。
+        path (Path)：路径。
 
     返回：
-        无返回值（None）。
+        无返回值。
 
     异常：
+        RuntimeError。
         RuntimeError：运行环境或状态异常时抛出。
     """
     connection = sqlite3.connect(f"file:{path.as_posix()}?mode=ro", uri=True)
@@ -64,18 +61,16 @@ def _verify_sqlite(path: Path) -> None:
 def restore_sqlite(source: Path, target: Path) -> Optional[Path]:
     """恢复SQLite。
 
-    功能说明：恢复SQLite。
-
     参数：
-        source（Path）：来源。
-        target（Path）：入参 target。
+        source (Path)：来源。
+        target (Path)：参数 target。
 
     返回：
-        Optional[Path]（Path）：函数处理结果。
+        Optional[Path]：变量 pre_restore 的值。
 
     异常：
-        ValueError：参数取值不合法时抛出。
-        FileNotFoundError：出现该错误时抛出，具体条件见函数内 raise 语句。
+        FileNotFoundError。
+        ValueError：备份文件与目标数据库不能相同。
     """
     if not source.is_file():
         raise FileNotFoundError(source)
@@ -103,14 +98,12 @@ def restore_sqlite(source: Path, target: Path) -> Optional[Path]:
 def _mysql_command(binary: str, url: URL) -> tuple[list[str], dict]:
     """MySQLcommand。
 
-    功能说明：MySQLcommand。
-
     参数：
-        binary（str）：入参 binary。
-        url（URL）：地址。
+        binary (str)：参数 binary。
+        url (URL)：地址。
 
     返回：
-        tuple[list[str], dict]（tupleliststrdict）：函数处理结果。
+        tuple[list[str], dict]：MySQLcommand的结果。
     """
     command = [
         binary,
@@ -133,16 +126,17 @@ def _mysql_command(binary: str, url: URL) -> tuple[list[str], dict]:
 def restore_mysql(database_url: str, source: Path) -> None:
     """恢复MySQL。
 
-    功能说明：恢复MySQL。
-
     参数：
-        database_url（str）：数据库地址。
-        source（Path）：来源。
+        database_url (str)：数据库地址。
+        source (Path)：来源。
 
     返回：
-        无返回值（None）。
+        无返回值。
 
     异常：
+        ValueError：目标不是 MySQL 数据库。
+        RuntimeError：未找到 mysql 客户端，请安装 MySQL 客户端。
+        RuntimeError：mysql 恢复执行失败，请检查数据库连接和权限。
         RuntimeError：运行环境或状态异常时抛出。
         ValueError：参数取值不合法时抛出。
     """
@@ -162,12 +156,11 @@ def restore_mysql(database_url: str, source: Path) -> None:
 def main() -> None:
     """程序入口。
 
-    功能说明：程序入口。
-
     返回：
-        无返回值（None）。
+        无返回值。
 
     异常：
+        ValueError。
         ValueError：参数取值不合法时抛出。
     """
     from app.config.config import settings

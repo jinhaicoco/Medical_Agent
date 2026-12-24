@@ -17,15 +17,13 @@ _DEFAULT_WEIGHT = 65
 def _calc_calories(duration: int, intensity: Optional[str], weight: float = _DEFAULT_WEIGHT) -> float:
     """计算热量。
 
-    功能说明：计算热量。
-
     参数：
-        duration（int）：时长。
-        intensity（Optional[str]，str）：强度。
-        weight（float）：体重。
+        duration (int)：时长。
+        intensity (Optional[str])：强度。
+        weight (float)：体重。
 
     返回：
-        float：函数处理结果。
+        返回四舍五入后的数值。
     """
     met = _MET.get(normalize_intensity(intensity) or "中", 5)
     safe_weight = weight if weight and 20 <= weight <= 300 else _DEFAULT_WEIGHT
@@ -43,19 +41,17 @@ async def add_sport(
 ) -> int:
     """新增运动。
 
-    功能说明：新增运动。
-
     参数：
-        username（str）：用户名。
-        sport_type（str）：类型。
-        duration（int）：时长。
-        intensity（Optional[str]，str）：强度。
-        remark（Optional[str]，str）：备注。
-        sport_time（Optional[datetime]，datetime）：运动时间。
-        weight（Optional[float]，float）：体重。
+        username (str)：用户名。
+        sport_type (str)：类型。
+        duration (int)：时长。
+        intensity (Optional[str])：强度。
+        remark (Optional[str])：备注。
+        sport_time (Optional[datetime])：运动时间。
+        weight (Optional[float])：体重。
 
     返回：
-        int：函数处理结果。
+        int：新建或目标记录的主键 ID。
     """
     async with AsyncSessionLocal() as session:
         user_weight = weight
@@ -85,17 +81,15 @@ async def query_sport(
 ):
     """查询运动。
 
-    功能说明：查询运动。
-
     参数：
-        username（str）：用户名。
-        start（Optional[datetime]，datetime）：开始。
-        end（Optional[datetime]，datetime）：结束。
-        page（Optional[int]，int）：页码。
-        page_size（int）：每页数量。
+        username (str)：用户名。
+        start (Optional[datetime])：开始日期（含）。
+        end (Optional[datetime])：结束日期（含）。
+        page (Optional[int])：页码。
+        page_size (int)：每页数量。
 
     返回：
-        返回处理结果。
+        返回函数处理后的结果。
     """
     async with AsyncSessionLocal() as session:
         return await paginated_records(
@@ -113,14 +107,12 @@ async def query_sport(
 async def delete_sport(username: str, record_id: int) -> bool:
     """删除运动。
 
-    功能说明：删除运动。
-
     参数：
-        username（str）：用户名。
-        record_id（int）：记录 ID。
+        username (str)：用户名。
+        record_id (int)：记录 ID。
 
     返回：
-        bool：函数处理结果。
+        bool：固定返回的布尔结果。
     """
     async with AsyncSessionLocal() as session:
         record = await session.scalar(
@@ -147,19 +139,17 @@ async def update_sport(
 ) -> bool:
     """更新运动。
 
-    功能说明：更新运动。
-
     参数：
-        username（str）：用户名。
-        record_id（int）：记录 ID。
-        sport_type（Optional[str]，str）：类型。
-        duration（Optional[int]，int）：时长。
-        intensity（Optional[str]，str）：强度。
-        remark（Optional[str]，str）：备注。
-        sport_time（Optional[datetime]，datetime）：运动时间。
+        username (str)：用户名。
+        record_id (int)：记录 ID。
+        sport_type (Optional[str])：类型。
+        duration (Optional[int])：时长。
+        intensity (Optional[str])：强度。
+        remark (Optional[str])：备注。
+        sport_time (Optional[datetime])：运动时间。
 
     返回：
-        bool：函数处理结果。
+        bool：固定返回的布尔结果。
     """
     async with AsyncSessionLocal() as session:
         record = await session.scalar(

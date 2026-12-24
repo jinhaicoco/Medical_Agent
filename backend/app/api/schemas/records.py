@@ -30,13 +30,11 @@ class GlucoseAdd(BaseModel):
     def normalize_period(cls, value):
         """规范化时段。
 
-        功能说明：规范化时段。
-
         参数：
-            value：数值。
+            value：字段值。
 
         返回：
-            返回处理结果（结构见调用处）。
+            返回规范化后的字段值（可为 None），不合法时抛出 ValueError。
         """
         aliases = {"餐后两小时": "餐后2h", "餐后2小时": "餐后2h", "早餐后2小时": "餐后2h"}
         return aliases.get(value, value)
@@ -56,13 +54,11 @@ class GlucoseUpdate(BaseModel):
     def normalize_period(cls, value):
         """规范化时段。
 
-        功能说明：规范化时段。
-
         参数：
-            value：数值。
+            value：字段值。
 
         返回：
-            返回处理结果（结构见调用处）。
+            返回规范化后的字段值（可为 None），不合法时抛出 ValueError。
         """
         aliases = {"餐后两小时": "餐后2h", "餐后2小时": "餐后2h", "早餐后2小时": "餐后2h"}
         return aliases.get(value, value)
@@ -173,13 +169,11 @@ class HealthObservationCreate(BaseModel):
     def strip_optional_text(cls, value):
         """去除可选文本。
 
-        功能说明：去除可选文本。
-
         参数：
-            value：数值。
+            value：字段值。
 
         返回：
-            返回处理结果。
+            bool：条件成立返回 True，否则返回 False。
         """
         if value is None:
             return None
@@ -190,13 +184,20 @@ class HealthObservationCreate(BaseModel):
     def validate_payload(self):
         """校验数据。
 
-        功能说明：校验数据。
-
         返回：
-            返回处理结果。
+            校验通过返回模型实例自身，不合法时抛出 ValueError。
 
         异常：
-            ValueError：参数取值不合法时抛出。
+            ValueError：体重需在20-300 kg之间。
+            ValueError：体重记录只需要 value 字段。
+            ValueError：睡眠时长需在0-24小时之间。
+            ValueError：睡眠记录只需要 value 字段。
+            ValueError：血压记录需要 systolic 和 diastolic。
+            ValueError：血压数值超出允许范围。
+            ValueError：收缩压需高于舒张压。
+            ValueError：血压记录不接受 value/text 字段。
+            ValueError：症状记录需要 text 字段。
+            ValueError：症状记录不接受数值字段。
         """
         if self.kind == "weight":
             if self.value is None or not 20 <= self.value <= 300:
@@ -227,10 +228,8 @@ class HealthObservationCreate(BaseModel):
     def record_values(self) -> dict:
         """记录数值。
 
-        功能说明：记录数值。
-
         返回：
-            dict：函数处理结果。
+            dict：包含 kind、value、systolic、diastolic、value_text、unit、observed_at、remark 字段的字典。
         """
         unit = {
             "weight": "kg",
@@ -261,13 +260,11 @@ class MedicineStockRestock(BaseModel):
     def strip_note(cls, value):
         """去除备注。
 
-        功能说明：去除备注。
-
         参数：
-            value：数值。
+            value：字段值。
 
         返回：
-            返回处理结果。
+            返回规范化后的字段值（可为 None），不合法时抛出 ValueError。
         """
         return value.strip() or None if value is not None else None
 

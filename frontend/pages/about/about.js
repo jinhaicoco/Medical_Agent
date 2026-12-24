@@ -25,7 +25,7 @@ Page({
    * 跳转到用户协议页面
    *
    * @param {Object} e 事件对象
-   * @returns {Object} 封装后的结果对象
+   * @returns {void} 无返回值
    */
   goAgreement(e) {
     const type = e.currentTarget.dataset.type;
@@ -35,7 +35,7 @@ Page({
   /**
    * 跳转到帮助中心页面
    *
-   * @returns {Object} 封装后的结果对象
+   * @returns {void} 无返回值
    */
   goHelp() {
     wx.navigateTo({ url: '/pages/help/help' });
@@ -44,7 +44,7 @@ Page({
   /**
    * 跳转到在线客服页面
    *
-   * @returns {Object} 封装后的结果对象
+   * @returns {void} 无返回值
    */
   goService() {
     wx.navigateTo({ url: '/pages/service/service' });
@@ -53,7 +53,7 @@ Page({
   /**
    * 跳转到反馈页面
    *
-   * @returns {Object} 封装后的结果对象
+   * @returns {void} 无返回值
    */
   goFeedback() {
     wx.navigateTo({ url: '/pages/feedback/feedback' });
@@ -62,7 +62,7 @@ Page({
   /**
    * 校验更新
    *
-   * @returns {Object} 封装后的结果对象
+   * @returns {void} 无返回值
    */
   checkUpdate() {
     wx.showLoading({ title: '检查中...' });
@@ -81,7 +81,7 @@ Page({
   /**
    * 复制版权
    *
-   * @returns {Object} 封装后的结果对象
+   * @returns {void} 无返回值
    */
   copyCopyright() {
     wx.setClipboardData({

@@ -35,13 +35,11 @@ GOAL_STATUS_NAME = {0: "已停用", 1: "进行中", 2: "已完成"}
 def _setting_payload(row: dict) -> dict:
     """设置数据。
 
-    功能说明：设置数据。
-
     参数：
-        row（dict）：行。
+        row (dict)：行。
 
     返回：
-        dict：函数处理结果。
+        dict：包含 big_font_mode、simple_mode、voice_broadcast、glucose_unit、glucose_unit_name、notify_glucose、notify_medication、notify_report、privacy_share、theme_color 等 字段的字典。
     """
     return {
         "big_font_mode": bool(int(row["big_font_mode"])),
@@ -61,13 +59,11 @@ def _setting_payload(row: dict) -> dict:
 def _goal_payload(row: dict) -> dict:
     """目标数据。
 
-    功能说明：目标数据。
-
     参数：
-        row（dict）：行。
+        row (dict)：行。
 
     返回：
-        dict：函数处理结果。
+        dict：包含 id、goal_type、goal_type_name、target_value、unit、start_date、end_date、status、status_name、remark 等 字段的字典。
     """
     return {
         "id": int(row["id"]),
@@ -88,14 +84,12 @@ def _goal_payload(row: dict) -> dict:
 async def _owned_goal(goal_id: int, user_id: int) -> Optional[dict]:
     """已拥有目标。
 
-    功能说明：已拥有目标。
-
     参数：
-        goal_id（int）：记录 ID。
-        user_id（int）：用户 ID。
+        goal_id (int)：记录 ID。
+        user_id (int)：用户 ID。
 
     返回：
-        Optional[dict]（dict）：函数处理结果。
+        Optional[dict]：已拥有目标的结果。
     """
     return await tangkang.fetch_one(
         "SELECT * FROM tk_health_goal WHERE id=%s AND user_id=%s",
@@ -107,18 +101,17 @@ async def _owned_goal(goal_id: int, user_id: int) -> Optional[dict]:
 async def get_tangkang_settings(
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
-    """获取糖康设置（接口 GET /user/settings）。
-
-    功能说明：后端接口 GET /user/settings 的处理函数，获取糖康设置并返回结果。
+    """获取糖康设置（GET /user/settings）。
 
     参数：
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        返回处理结果（结构见调用处）。
+        结果：`_setting_payload` 的处理结果。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(404)：用户偏好设置不存在。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     row = await tangkang.fetch_one(
         "SELECT * FROM tk_user_setting WHERE user_id=%s",
@@ -134,19 +127,19 @@ async def update_tangkang_settings(
     item: TkUserSettingUpdate,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
-    """更新糖康设置（接口 PUT /user/settings）。
-
-    功能说明：后端接口 PUT /user/settings 的处理函数，更新糖康设置并返回结果。
+    """更新糖康设置（PUT /user/settings）。
 
     参数：
-        item（TkUserSettingUpdate，糖康用户设置更新）：单条数据对象。
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        item (TkUserSettingUpdate)：已通过 Pydantic 校验的请求体。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        返回处理结果（结构见调用处）。
+        结果：`_setting_payload` 的处理结果。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(422)：没有需要更新的字段。
+        HTTPException(404)：用户偏好设置不存在。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     values = item.model_dump(exclude_unset=True)
     assignments = []
@@ -184,16 +177,17 @@ async def create_tangkang_health_goal(
     item: TkHealthGoalCreate,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
-    """创建糖康健康目标（接口 POST /health/goals）。
-
-    功能说明：后端接口 POST /health/goals 的处理函数，创建糖康健康目标并返回结果。
+    """创建糖康健康目标（POST /health/goals）。
 
     参数：
-        item（TkHealthGoalCreate，糖康HealthGoal创建）：单条数据对象。
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        item (TkHealthGoalCreate)：已通过 Pydantic 校验的请求体。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        返回处理结果（结构见调用处）。
+        结果：`_goal_payload` 的处理结果。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     async with tangkang.connection() as conn:
         async with conn.cursor() as cursor:
@@ -222,16 +216,17 @@ async def list_tangkang_health_goals(
     current_user: TkUserContext = Depends(get_tangkang_current_user),
     status: Optional[int] = Query(None, ge=0, le=2),
 ):
-    """列出糖康健康目标（接口 GET /health/goals）。
-
-    功能说明：后端接口 GET /health/goals 的处理函数，列出糖康健康目标并返回结果。
+    """列出糖康健康目标（GET /health/goals）。
 
     参数：
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
-        status（Optional[int]，int）：状态值。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
+        status (Optional[int])：状态值。
 
     返回：
-        dict：包含 items 字段的响应字典。
+        dict：包含 items 字段的字典。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     conditions = ["user_id=%s"]
     params: list = [current_user.id]
@@ -253,20 +248,21 @@ async def update_tangkang_health_goal(
     item: TkHealthGoalUpdate,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
-    """更新糖康健康目标（接口 PUT /health/goals/{goal_id}）。
-
-    功能说明：后端接口 PUT /health/goals/{goal_id} 的处理函数，更新糖康健康目标并返回结果。
+    """更新糖康健康目标（PUT /health/goals/{goal_id}）。
 
     参数：
-        goal_id（int）：记录 ID。
-        item（TkHealthGoalUpdate，糖康HealthGoal更新）：单条数据对象。
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        goal_id (int)：记录 ID。
+        item (TkHealthGoalUpdate)：已通过 Pydantic 校验的请求体。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        返回处理结果（结构见调用处）。
+        结果：`_goal_payload` 的处理结果。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(404)：健康目标不存在或无权修改。
+        HTTPException(422)：结束日期不能早于开始日期。
+        HTTPException(422)：没有需要更新的字段。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     existing = await _owned_goal(goal_id, current_user.id)
     if existing is None:
@@ -299,19 +295,18 @@ async def delete_tangkang_health_goal(
     goal_id: int,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
-    """删除糖康健康目标（接口 DELETE /health/goals/{goal_id}）。
-
-    功能说明：后端接口 DELETE /health/goals/{goal_id} 的处理函数，删除糖康健康目标并返回结果。
+    """删除糖康健康目标（DELETE /health/goals/{goal_id}）。
 
     参数：
-        goal_id（int）：记录 ID。
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        goal_id (int)：记录 ID。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 msg 字段的响应字典。
+        dict：包含 msg 字段的字典。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(404)：健康目标不存在或无权删除。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     affected = await tangkang.execute(
         "DELETE FROM tk_health_goal WHERE id=%s AND user_id=%s",

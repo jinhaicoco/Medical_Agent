@@ -48,6 +48,7 @@ Page({
     photoRecognized: false,
     // 历史记录
     dietHistory: [],
+    saving: false,
     elderMode: false,
 
     // 日期相关
@@ -98,20 +99,20 @@ Page({
   // ============ 日期相关 ============
 
   /**
-   * 补零2
+ * 数字补零为两位
    *
-   * @param {*} n 传入的 n
-   * @returns {string} 处理后的字符串
+   * @param {number} n 待补零的数字
+   * @returns {string} 两位补零后的字符串
    */
   pad2: function (n) {
     return n < 10 ? '0' + n : '' + n;
   },
 
   /**
-   * 格式化日期文本
+ * 将 YYYY-MM-DD 格式化为「YYYY年M月D日」
    *
    * @param {string} dateStr 日期字符串
-   * @returns {string} 处理后的字符串
+   * @returns {string} 中文日期文本；空值返回空串，格式不符原样返回
    */
   formatDateText: function (dateStr) {
     if (!dateStr) return '';
@@ -169,7 +170,7 @@ Page({
    * 处理天数点击事件
    *
    * @param {Object} e 事件对象
-   * @returns {Object} 封装后的结果对象
+   * @returns {void} 无返回值
    */
   onDayTap: function (e) {
     const date = e.currentTarget.dataset.date;
@@ -181,7 +182,7 @@ Page({
   /**
    * 处理上一个天数事件
    *
-   * @returns {Promise<*>} 异步处理结果
+   * @returns {void} 无返回值
    */
   onPrevDay: function () {
     this.shiftDay(-1);
@@ -190,7 +191,7 @@ Page({
   /**
    * 处理下一个天数事件
    *
-   * @returns {Promise<*>} 异步处理结果
+   * @returns {void} 无返回值
    */
   onNextDay: function () {
     this.shiftDay(1);
@@ -199,8 +200,8 @@ Page({
   /**
    * 切换天数
    *
-   * @param {*} delta 传入的 delta
-   * @returns {Promise<*>} 异步处理结果
+   * @param {number} delta 单次调整步长
+   * @returns {void} 无返回值
    */
   shiftDay: function (delta) {
     const d = new Date(this.data.selectedDate.replace(/-/g, '/'));
@@ -213,7 +214,7 @@ Page({
    * 处理日期变更事件
    *
    * @param {Object} e 事件对象
-   * @returns {Promise<*>} 异步处理结果
+   * @returns {void} 无返回值
    */
   onDateChange: function (e) {
     this.selectDate(e.detail.value);
@@ -330,7 +331,7 @@ Page({
    * 计算总数
    *
    * @param {Array} records 记录列表
-   * @returns {Promise<*>} 异步处理结果
+   * @returns {Object} 当日热量、升糖负荷与剩余额度汇总
    */
   computeTotals: function (records) {
     if (!records.length) {
@@ -355,7 +356,7 @@ Page({
    * 构建餐次
    *
    * @param {Array} records 记录列表
-   * @returns {Promise<*>} 异步处理结果
+   * @returns {Array<Object>} 按早餐/午餐/晚餐/加餐分组的记录列表
    */
   buildMeals: function (records) {
     const counts = {};
@@ -374,7 +375,7 @@ Page({
    * 处理照片上传事件
    *
    * @param {Object} e 事件对象
-   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   * @returns {void} 无返回值
    */
   onPhotoUpload: function (e) {
     const meal = (e && e.currentTarget && e.currentTarget.dataset.meal) || this.pendingMeal || '午餐';
@@ -431,7 +432,7 @@ Page({
       /**
        * 接口调用失败的回调函数
        *
-       * @param {*} err 传入的 err
+       * @param {Error|Object} err 请求失败时返回的错误对象（含 errMsg）
        * @returns {void} 无返回值
        */
       fail: (err) => {
@@ -457,10 +458,10 @@ Page({
       const giResult = util.evaluateFoodGI(foodName);
       const mealConfig = this.data.mealTimes.find((m) => m.label === meal);
       /**
-       * 转换为数字空值
+ * 将输入值转为保留 1 位小数的数字，无效值归为 null
        *
-       * @param {*} value 数值或取值
-       * @returns {Promise<*>} 异步处理结果
+       * @param {*} value 待转换的输入值
+       * @returns {number|null} 保留 1 位小数的数字；空值或非有限数返回 null
        */
       const toNumberOrNull = (value) => {
         if (value === null || value === undefined || value === '') return null;
@@ -558,10 +559,10 @@ Page({
     const grams = Number(food.default_weight) > 0 ? Number(food.default_weight) : 100;
     const factor = grams / 100;
     /**
-     * 缩放
+     * 按份量比例缩放营养值并保留 1 位小数
      *
-     * @param {*} value 数值或取值
-     * @returns {*} 函数处理结果
+     * @param {number|string|null} value 每 100g 的营养值
+     * @returns {number|null} 缩放后的营养值；空值或非数字返回 null
      */
     const scale = (value) => {
       if (value === null || value === undefined || value === '') return null;
@@ -748,6 +749,8 @@ Page({
    * 优先使用拍照识别的营养估算值；手动录入时升糖负载、嘌呤负载与热量为示例估算值
    */
   saveDietRecord: async function (foodName, amount, mealLabel, giResult, mealInfo, nutrition) {
+    if (this.data.saving) return;
+    this.setData({ saving: true });
     const grams = parseFloat(String(amount).replace(/[^\d.]/g, '')) || 100;
     const hasCarbs = nutrition && nutrition.carbohydrate !== null
       && nutrition.carbohydrate !== undefined && Number.isFinite(Number(nutrition.carbohydrate));
@@ -809,6 +812,7 @@ Page({
 
     // 后端校验失败直接提示，不再写入本地兜底
     if (remoteError && [400, 422].includes(remoteError.statusCode)) {
+      this.setData({ saving: false });
       util.showToast(remoteError.message || '饮食记录保存失败，请检查输入', 'none');
       return;
     }
@@ -845,12 +849,13 @@ Page({
     if (remoteError) {
       util.showToast('未同步后端，已保存到本机', 'none');
     }
+    this.setData({ saving: false });
   },
 
   /**
    * 加载饮食历史
    *
-   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   * @returns {Promise<void>} 无返回值；加载后刷新历史列表
    */
   loadDietHistory: async function () {
     const local = wx.getStorageSync('dietHistory') || [];

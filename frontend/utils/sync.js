@@ -12,10 +12,10 @@ const localDb = require('./local-db');
 const bloodRecords = require('./blood-records');
 
 /**
- * 构建键
+ * 构建记录去重键：日期|时间|血糖值(1 位小数)|规范化时段
  *
- * @param {Object} record 单条记录
- * @returns {Promise<*>} 异步处理结果
+ * @param {Object} record 单条血糖记录
+ * @returns {string} 去重键
  */
 const buildKey = (record) =>
   [
@@ -26,10 +26,10 @@ const buildKey = (record) =>
   ].join('|');
 
 /**
- * 规范化候选
+ * 校验并规范化待上传的本地记录（血糖值必须为正数、日期必填）
  *
- * @param {Object} record 单条记录
- * @returns {Promise<*>} 异步处理结果
+ * @param {Object} record 本地记录
+ * @returns {Object|null} 规范化后的记录；无效记录返回 null
  */
 const normalizeCandidate = (record) => {
   if (!record || typeof record !== 'object') return null;
@@ -48,10 +48,10 @@ const normalizeCandidate = (record) => {
 };
 
 /**
- * 移除已同步
+ * 上传成功后清理本地副本：兜底缓存直接移除，集合记录删除对应文档
  *
- * @param {*} source 来源
- * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+ * @param {{type:string,id:string}} source 记录来源（collection/fallback）
+ * @returns {Promise<void>} 清理完成；失败只告警不抛出
  */
 const removeSynced = async (source) => {
   if (!source || !source.id) return;
@@ -67,8 +67,13 @@ const removeSynced = async (source) => {
 };
 
 /**
- * 同步本机血糖记录到后端
- * @returns {Promise<{uploaded:number, skipped:number, failed:number}>}
+ * 把未登录期间产生的本机血糖记录同步到后端账号。
+ *
+ * 步骤：收集两处本地来源并按去重键合并 → 拉取后端同日期范围记录建立已存在集合
+ * → 跳过演示记录、已存在记录和未来时间记录 → 逐条上传成功后清理本地副本。
+ * 拉取后端列表失败时直接返回（全部记为 failed），等待下次同步重试。
+ *
+ * @returns {Promise<{uploaded:number, skipped:number, failed:number}>} 上传/跳过/失败计数
  */
 const syncLocalBloodRecords = async () => {
   const result = { uploaded: 0, skipped: 0, failed: 0 };
@@ -78,11 +83,11 @@ const syncLocalBloodRecords = async () => {
   const seen = {};
 
   /**
-   * 推送
+   * 把一条候选记录按去重键收进待同步队列（同一键只保留首次出现的来源）
    *
-   * @param {Object} record 单条记录
-   * @param {*} source 来源
-   * @returns {Promise<*>} 异步处理结果
+   * @param {Object} record 本地记录
+   * @param {{type:string,id:string}} source 记录来源
+   * @returns {void}
    */
   const push = (record, source) => {
     const normalized = normalizeCandidate(record);

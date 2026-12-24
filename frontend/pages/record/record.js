@@ -25,6 +25,7 @@ Page({
     bmiLevel: '',
     completeness: 0,
     savedAt: '',
+    saving: false,
   },
 
   /**
@@ -66,7 +67,7 @@ Page({
   /**
    * 加载远程个人资料
    *
-   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   * @returns {Promise<void>} 无返回值；加载后刷新页面资料
    */
   async loadRemoteProfile() {
     if (!api.isLoggedIn()) return;
@@ -180,7 +181,7 @@ Page({
   /**
    * 计算完整度
    *
-   * @returns {Promise<*>} 异步处理结果
+   * @returns {void} 无返回值；计算后写入 data.completeness
    */
   calculateCompleteness() {
     const p = this.data.profile;
@@ -193,9 +194,10 @@ Page({
   /**
    * 保存个人资料
    *
-   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   * @returns {Promise<void>} 无返回值；保存成功后更新本地缓存与提示
    */
   async saveProfile() {
+    if (this.data.saving) return;
     const p = this.data.profile;
     if (!p.height || !p.weight) {
       wx.showToast({ title: '请填写身高和体重', icon: 'none' });
@@ -231,6 +233,7 @@ Page({
       return;
     }
 
+    this.setData({ saving: true });
     const now = new Date();
     const savedAt = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 
@@ -254,13 +257,13 @@ Page({
         await api.updateProfile(payload);
       } catch (error) {
         wx.showToast({ title: (error && error.message) || '同步失败，已保存到本机', icon: 'none' });
-        this.setData({ savedAt });
+        this.setData({ savedAt, saving: false });
         this.calculateCompleteness();
         return;
       }
     }
 
-    this.setData({ savedAt });
+    this.setData({ savedAt, saving: false });
     this.calculateCompleteness();
     wx.showToast({ title: '健康档案已保存', icon: 'success' });
   },
@@ -268,7 +271,7 @@ Page({
   /**
    * 跳转到报告页面
    *
-   * @returns {Object} 封装后的结果对象
+   * @returns {void} 无返回值
    */
   goReport() {
     wx.navigateTo({ url: '/pages/report/report' });
@@ -277,7 +280,7 @@ Page({
   /**
    * 跳转到计划页面
    *
-   * @returns {Object} 封装后的结果对象
+   * @returns {void} 无返回值
    */
   goPlan() {
     wx.navigateTo({ url: '/pages/plan/plan' });

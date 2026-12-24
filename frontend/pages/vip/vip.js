@@ -63,7 +63,7 @@ Page({
   /**
    * 渲染本地
    *
-   * @returns {Promise<*>} 异步处理结果
+   * @returns {void} 无返回值；使用本地缓存渲染会员信息
    */
   renderLocal() {
     const userInfo = wx.getStorageSync('userInfo') || {};
@@ -112,7 +112,7 @@ Page({
   /**
    * 加载成员信息
    *
-   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   * @returns {Promise<void>} 无返回值；加载后刷新会员数据
    */
   async loadMemberInfo() {
     const userInfo = wx.getStorageSync('userInfo') || {};
@@ -498,7 +498,7 @@ Page({
      * 地点订单
      *
      * @param {string} couponId 优惠券ID
-     * @returns {Promise<*>} 异步处理结果
+     * @returns {void} 无返回值；确认后调用下单接口并刷新会员信息
      */
     const placeOrder = (couponId) => {
       wx.showModal({
@@ -579,9 +579,9 @@ Page({
   },
 
   /**
-   * 校验
+ * 执行每日签到（远程或本地模式）
    *
-   * @returns {Promise<*>} 异步处理结果
+   * @returns {Promise<void>} 无返回值；签到成功后刷新签到状态
    */
   async checkIn() {
     if (this.data.checkedToday) {
@@ -634,7 +634,7 @@ Page({
    * 跳转到任务页面
    *
    * @param {Object} e 事件对象
-   * @returns {Object} 封装后的结果对象
+   * @returns {void} 无返回值
    */
   goTask(e) {
     const url = e.currentTarget.dataset.url;
@@ -653,7 +653,7 @@ Page({
   /**
    * 跳转到在线客服页面
    *
-   * @returns {Object} 封装后的结果对象
+   * @returns {void} 无返回值
    */
   goService() {
     wx.navigateTo({ url: '/pages/service/service' });
@@ -662,7 +662,7 @@ Page({
   /**
    * 跳转到使用指南页面
    *
-   * @returns {Object} 封装后的结果对象
+   * @returns {void} 无返回值
    */
   goGuide() {
     wx.navigateTo({ url: '/pages/guide/guide' });
@@ -671,7 +671,7 @@ Page({
   /**
    * 打开成员公告
    *
-   * @returns {Object} 封装后的结果对象
+   * @returns {void} 无返回值
    */
   openMemberNotice() {
     wx.showModal({

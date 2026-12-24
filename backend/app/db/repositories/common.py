@@ -19,13 +19,11 @@ class PageResult:
 def normalize_measure_period(value: str) -> str:
     """规范化测量时段。
 
-    功能说明：规范化测量时段。
-
     参数：
-        value（str）：数值。
+        value (str)：字段值。
 
     返回：
-        str：函数处理结果。
+        返回查表结果；未命中时返回默认值（可能为 None）。
     """
     aliases = {
         "餐后两小时": "餐后2h",
@@ -40,13 +38,11 @@ def normalize_measure_period(value: str) -> str:
 def normalize_intensity(value: Optional[str]) -> Optional[str]:
     """规范化强度。
 
-    功能说明：规范化强度。
-
     参数：
-        value（Optional[str]，str）：数值。
+        value (Optional[str])：字段值。
 
     返回：
-        Optional[str]（str）：函数处理结果。
+        返回查表结果；未命中时返回默认值（可能为 None）。
     """
     if value is None:
         return None
@@ -66,15 +62,13 @@ def normalize_intensity(value: Optional[str]) -> Optional[str]:
 def date_range_filters(column, start: Optional[datetime], end: Optional[datetime]):
     """日期范围filters。
 
-    功能说明：日期范围filters。
-
     参数：
         column：字段。
-        start（Optional[datetime]，datetime）：开始。
-        end（Optional[datetime]，datetime）：结束。
+        start (Optional[datetime])：开始日期（含）。
+        end (Optional[datetime])：结束日期（含）。
 
     返回：
-        返回处理结果。
+        结果：变量 filters 的值。
     """
     filters = []
     if start is not None:
@@ -97,20 +91,18 @@ async def paginated_records(
 ):
     """paginated记录。
 
-    功能说明：paginated记录。
-
     参数：
         session：数据库会话对象。
         model：模型。
         time_column：时间字段。
-        username（str）：用户名。
-        start（Optional[datetime]，datetime）：开始。
-        end（Optional[datetime]，datetime）：结束。
-        page（Optional[int]，int）：页码。
-        page_size（int）：每页数量。
+        username (str)：用户名。
+        start (Optional[datetime])：开始日期（含）。
+        end (Optional[datetime])：结束日期（含）。
+        page (Optional[int])：页码。
+        page_size (int)：每页数量。
 
     返回：
-        返回处理结果（结构见调用处）。
+        结果：`PageResult` 的返回结果。
     """
     conditions = [model.username == username, *date_range_filters(time_column, start, end)]
     total = await session.scalar(select(func.count()).select_from(model).where(*conditions))
@@ -129,13 +121,11 @@ async def paginated_records(
 def page_payload(result: PageResult) -> dict:
     """页面数据。
 
-    功能说明：页面数据。
-
     参数：
-        result（PageResult，分页结果）：结果。
+        result (PageResult)：结果。
 
     返回：
-        dict：函数处理结果。
+        dict：包含 items、total、page、page_size 字段的字典。
     """
     return {
         "items": result.items,

@@ -21,6 +21,7 @@ from langchain_core.messages import HumanMessage
 
 from app.agent.checkpoint import persistent_agent
 from app.agent.user_context import format_tangkang_user_info
+from app.api.common import like_contains
 from app.api.schemas import ChatFeedback, ChatRequest, ChatSessionRename
 from app.api.tangkang_dependencies import TkUserContext, get_tangkang_current_user
 from app.config.config import settings
@@ -34,30 +35,12 @@ DISCLAIMER = "以上内容仅供健康管理参考，不构成诊断或治疗建
 
 
 def _thread_id(session_id: int) -> str:
-    """线程ID。
-
-    功能说明：线程ID。
-
-    参数：
-        session_id（int）：数据库会话对象。
-
-    返回：
-        str：函数处理结果。
-    """
+    """把会话主键转换为 LangGraph checkpoint 的线程 ID（前缀 ``tk-`` 隔离旧版会话）。"""
     return f"tk-{session_id}"
 
 
 def _parse_session_ref(reference: str) -> Optional[int]:
-    """解析会话引用。
-
-    功能说明：解析会话引用。
-
-    参数：
-        reference（str）：入参 reference。
-
-    返回：
-        Optional[int]（int）：函数处理结果。
-    """
+    """解析前端传入的会话引用：接受 ``tk-12`` 或 ``12``，非法/非正数返回 None。"""
     value = reference.strip()
     if value.startswith("tk-"):
         value = value[3:]
@@ -65,16 +48,7 @@ def _parse_session_ref(reference: str) -> Optional[int]:
 
 
 def _message_payload(row: dict) -> dict:
-    """消息数据。
-
-    功能说明：消息数据。
-
-    参数：
-        row（dict）：行。
-
-    返回：
-        dict：函数处理结果。
-    """
+    """把 ``tk_ai_message`` 行转换为接口字段；role 1=用户，其余视为助手。"""
     return {
         "id": int(row["id"]),
         "role": "user" if int(row["role"]) == 1 else "assistant",
@@ -87,21 +61,95 @@ def _message_payload(row: dict) -> dict:
 
 
 async def _owned_session(session_id: int, user_id: int) -> Optional[dict]:
-    """已拥有会话。
-
-    功能说明：已拥有会话。
-
-    参数：
-        session_id（int）：数据库会话对象。
-        user_id（int）：用户 ID。
-
-    返回：
-        Optional[dict]（dict）：函数处理结果。
-    """
+    """按「会话 ID + 用户 ID」查询会话，保证用户只能访问自己的会话。"""
     return await tangkang.fetch_one(
         "SELECT * FROM tk_ai_session WHERE id=%s AND user_id=%s",
         (session_id, user_id),
     )
+
+
+async def _create_session(user_id: int, user_query: str) -> int:
+    """为新对话创建 ``tk_ai_session`` 记录，标题取用户问题的前 100 个字符。"""
+    title = user_query.strip()[:100] or "新对话"
+    async with tangkang.connection() as conn:
+        async with conn.cursor() as cursor:
+            await cursor.execute(
+                "INSERT INTO tk_ai_session (user_id, session_title, scene) VALUES (%s, %s, 1)",
+                (user_id, title),
+            )
+            return int(cursor.lastrowid)
+
+
+async def _cleanup_temp_session(session_id: int, user_id: int, thread_id: str, reason: str) -> None:
+    """新建会话在模型调用失败/超时时回滚：删除 checkpoint 线程与刚建的会话行。
+
+    清理本身失败只记录日志，不能覆盖原始的 504/502 业务异常。
+    """
+    try:
+        await persistent_agent.delete_thread(thread_id, acquire_lock=False)
+        await tangkang.execute(
+            "DELETE FROM tk_ai_session WHERE id=%s AND user_id=%s",
+            (session_id, user_id),
+        )
+    except Exception:
+        logger.exception("AI %s后的 TangKang 临时会话清理失败", reason)
+
+
+def _agent_config(session_id: int, current_user: TkUserContext) -> dict:
+    """构造 LangGraph 运行配置：线程与会话绑定，用户身份供工具读取。"""
+    return {
+        "configurable": {
+            "thread_id": _thread_id(session_id),
+            "username": current_user.username,
+            "user_id": current_user.id,
+        }
+    }
+
+
+def _agent_input(req: ChatRequest, current_user: TkUserContext) -> dict:
+    """构造本轮对话的初始状态（用户消息与健康上下文）。"""
+    return {
+        "messages": [HumanMessage(req.user_query)],
+        "user_info": format_tangkang_user_info(current_user),
+        "username": current_user.username,
+        "rewrite_content": "",
+        "knowledge_content": "",
+    }
+
+
+async def _persist_messages(session_id: int, user_id: int, query: str, answer: str) -> tuple[int, int]:
+    """在同一事务内写入用户/助手两条消息并更新会话计数与最后活跃时间。
+
+    任一步失败整体回滚，避免出现只有一条消息的半成品会话。
+    """
+    async with tangkang.connection() as conn:
+        try:
+            await conn.begin()
+            async with conn.cursor() as cursor:
+                await cursor.execute(
+                    "INSERT INTO tk_ai_message (session_id, user_id, role, content) VALUES (%s, %s, 1, %s)",
+                    (session_id, user_id, query),
+                )
+                user_message_id = int(cursor.lastrowid)
+                await cursor.execute(
+                    "INSERT INTO tk_ai_message (session_id, user_id, role, content) VALUES (%s, %s, 2, %s)",
+                    (session_id, user_id, answer),
+                )
+                assistant_message_id = int(cursor.lastrowid)
+                await cursor.execute(
+                    """
+                    UPDATE tk_ai_session
+                       SET message_count = message_count + 2,
+                           last_message_at = NOW()
+                     WHERE id=%s AND user_id=%s
+                    """,
+                    (session_id, user_id),
+                )
+            await conn.commit()
+        except Exception:
+            await conn.rollback()
+            raise
+    return user_message_id, assistant_message_id
 
 
 @router.post("/chat")
@@ -109,53 +157,40 @@ async def tangkang_chat(
     req: ChatRequest,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
-    """糖康聊天（接口 POST /chat）。
+    """糖康 AI 对话（POST /chat）：复用已有会话或自动新建会话，返回助手回复。
 
-    功能说明：后端接口 POST /chat 的处理函数，糖康聊天并返回结果。
-
-    参数：
-        req（ChatRequest，聊天请求）：请求对象。
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
-
-    返回：
-        dict：包含 reply、thread_id、session_id、user_message_id、assistant_message_id 字段的响应字典。
+    处理流程：
+    1. 按用户限流；
+    2. 有 ``thread_id`` 时校验归属，否则插入新会话记录；
+    3. 在线程锁内二次校验归属并调用 Agent（带超时）；新建会话失败时回滚清理；
+    4. 回复缺少声明时追加免责声明，事务内写入两条消息并更新会话计数。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(404)：会话不存在或无权访问。
+        HTTPException(504)：AI 响应超时，请稍后重试。
+        HTTPException(502)：AI 服务暂时不可用，请稍后重试。
+        HTTPException(429)：超过 AI 对话配额。
+        HTTPException(401)：未登录、令牌无效或账号失效（由鉴权依赖抛出）。
     """
     await enforce_limit(ai_rate_limiter, f"user:{current_user.id}")
+
+    # 已有会话直接校验归属；没有 thread_id 则开启新会话。
     if req.thread_id:
         session_id = _parse_session_ref(req.thread_id)
         if session_id is None or await _owned_session(session_id, current_user.id) is None:
             raise HTTPException(status_code=404, detail="会话不存在或无权访问")
         created_new = False
     else:
-        title = req.user_query.strip()[:100] or "新对话"
-        async with tangkang.connection() as conn:
-            async with conn.cursor() as cursor:
-                await cursor.execute(
-                    "INSERT INTO tk_ai_session (user_id, session_title, scene) VALUES (%s, %s, 1)",
-                    (current_user.id, title),
-                )
-                session_id = int(cursor.lastrowid)
+        session_id = await _create_session(current_user.id, req.user_query)
         created_new = True
 
     thread_id = _thread_id(session_id)
-    config = {
-        "configurable": {
-            "thread_id": thread_id,
-            "username": current_user.username,
-            "user_id": current_user.id,
-        }
-    }
-    input_data = {
-        "messages": [HumanMessage(req.user_query)],
-        "user_info": format_tangkang_user_info(current_user),
-        "username": current_user.username,
-        "rewrite_content": "",
-        "knowledge_content": "",
-    }
+    config = _agent_config(session_id, current_user)
+    input_data = _agent_input(req, current_user)
+
+    # 同一线程串行执行，避免并发请求打乱同一会话的消息顺序。
     async with persistent_agent.thread_lock(thread_id):
+        # 加锁期间会话可能已被其他请求删除，进入模型调用前再校验一次。
         if not created_new and await _owned_session(session_id, current_user.id) is None:
             raise HTTPException(status_code=404, detail="会话不存在或无权访问")
         try:
@@ -168,56 +203,20 @@ async def tangkang_chat(
                 answer = str(answer)
         except asyncio.TimeoutError as exc:
             if created_new:
-                try:
-                    await persistent_agent.delete_thread(thread_id, acquire_lock=False)
-                    await tangkang.execute(
-                        "DELETE FROM tk_ai_session WHERE id=%s AND user_id=%s",
-                        (session_id, current_user.id),
-                    )
-                except Exception:
-                    logger.exception("AI 超时后的 TangKang 临时会话清理失败")
+                await _cleanup_temp_session(session_id, current_user.id, thread_id, "超时")
             raise HTTPException(status_code=504, detail="AI 响应超时，请稍后重试") from exc
         except Exception as exc:
             if created_new:
-                try:
-                    await persistent_agent.delete_thread(thread_id, acquire_lock=False)
-                    await tangkang.execute(
-                        "DELETE FROM tk_ai_session WHERE id=%s AND user_id=%s",
-                        (session_id, current_user.id),
-                    )
-                except Exception:
-                    logger.exception("AI 失败后的 TangKang 临时会话清理失败")
+                await _cleanup_temp_session(session_id, current_user.id, thread_id, "失败")
             raise HTTPException(status_code=502, detail="AI 服务暂时不可用，请稍后重试") from exc
 
+        # 模型回复未自带声明时补上固定免责声明，满足医疗内容合规要求。
         if "仅供参考" not in answer:
             answer = answer.rstrip() + "\n\n" + DISCLAIMER
-        async with tangkang.connection() as conn:
-            try:
-                await conn.begin()
-                async with conn.cursor() as cursor:
-                    await cursor.execute(
-                        "INSERT INTO tk_ai_message (session_id, user_id, role, content) VALUES (%s, %s, 1, %s)",
-                        (session_id, current_user.id, req.user_query),
-                    )
-                    user_message_id = int(cursor.lastrowid)
-                    await cursor.execute(
-                        "INSERT INTO tk_ai_message (session_id, user_id, role, content) VALUES (%s, %s, 2, %s)",
-                        (session_id, current_user.id, answer),
-                    )
-                    assistant_message_id = int(cursor.lastrowid)
-                    await cursor.execute(
-                        """
-                        UPDATE tk_ai_session
-                           SET message_count = message_count + 2,
-                               last_message_at = NOW()
-                         WHERE id=%s AND user_id=%s
-                        """,
-                        (session_id, current_user.id),
-                    )
-                await conn.commit()
-            except Exception:
-                await conn.rollback()
-                raise
+        user_message_id, assistant_message_id = await _persist_messages(
+            session_id, current_user.id, req.user_query, answer
+        )
+
     return {
         "reply": answer,
         "thread_id": thread_id,
@@ -235,22 +234,21 @@ async def tangkang_chat_history(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
 ):
-    """糖康聊天历史（接口 GET /chat/history）。
-
-    功能说明：后端接口 GET /chat/history 的处理函数，糖康聊天历史并返回结果。
+    """糖康聊天历史（GET /chat/history）。
 
     参数：
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
-        thread_id（Optional[str]，str）：记录 ID。
-        keyword（Optional[str]，str）：搜索关键词。
-        page（int）：页码。
-        page_size（int）：每页数量。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
+        thread_id (Optional[str])：记录 ID。
+        keyword (Optional[str])：搜索关键词。
+        page (int)：页码。
+        page_size (int)：每页数量。
 
     返回：
-        dict：包含 items、total、page、page_size、keyword 字段的响应字典。
+        dict：包含 session、items、total、page、page_size、keyword 字段的字典。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(404)：会话不存在或无权访问。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     if thread_id:
         session_id = _parse_session_ref(thread_id)
@@ -288,10 +286,7 @@ async def tangkang_chat_history(
     count_params: tuple = (current_user.id,)
     keyword_text = (keyword or "").strip()
     if keyword_text:
-        escaped = (
-            keyword_text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-        )
-        like = f"%{escaped}%"
+        like = like_contains(keyword_text)
         where_sql += (
             " AND (s.session_title LIKE %s OR EXISTS ("
             "SELECT 1 FROM tk_ai_message m WHERE m.session_id=s.id AND m.user_id=%s AND m.content LIKE %s))"
@@ -332,19 +327,18 @@ async def delete_tangkang_chat_history(
     session_ref: str,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
-    """删除糖康聊天历史（接口 DELETE /chat/history/{session_ref}）。
-
-    功能说明：后端接口 DELETE /chat/history/{session_ref} 的处理函数，删除糖康聊天历史并返回结果。
+    """删除糖康聊天历史（DELETE /chat/history/{session_ref}）。
 
     参数：
-        session_ref（str）：数据库会话对象。
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        session_ref (str)：数据库会话对象。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 msg 字段的响应字典。
+        dict：包含 msg 字段的字典。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(404)：会话不存在或无权删除。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     session_id = _parse_session_ref(session_ref)
     if session_id is None or await _owned_session(session_id, current_user.id) is None:
@@ -366,20 +360,20 @@ async def rename_tangkang_chat_history(
     req: ChatSessionRename,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
-    """重命名糖康聊天历史（接口 PUT /chat/history/{session_ref}）。
-
-    功能说明：后端接口 PUT /chat/history/{session_ref} 的处理函数，重命名糖康聊天历史并返回结果。
+    """重命名糖康聊天历史（PUT /chat/history/{session_ref}）。
 
     参数：
-        session_ref（str）：数据库会话对象。
-        req（ChatSessionRename，聊天会话Rename）：请求对象。
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        session_ref (str)：数据库会话对象。
+        req (ChatSessionRename)：请求对象。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 msg、id、thread_id、session_title 字段的响应字典。
+        dict：包含 msg、id、thread_id、session_title 字段的字典。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(404)：会话不存在或无权修改。
+        HTTPException(422)：会话标题不能为空。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     session_id = _parse_session_ref(session_ref)
     if session_id is None or await _owned_session(session_id, current_user.id) is None:
@@ -403,15 +397,16 @@ async def rename_tangkang_chat_history(
 async def clear_tangkang_chat_history(
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
-    """清空糖康聊天历史（接口 DELETE /chat/history）。
-
-    功能说明：后端接口 DELETE /chat/history 的处理函数，清空糖康聊天历史并返回结果。
+    """清空糖康聊天历史（DELETE /chat/history）。
 
     参数：
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 msg、deleted 字段的响应字典。
+        dict：包含 msg、deleted 字段的字典。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     rows = await tangkang.fetch_all(
         "SELECT id FROM tk_ai_session WHERE user_id=%s ORDER BY id ASC",
@@ -435,20 +430,19 @@ async def tangkang_chat_feedback(
     item: ChatFeedback,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
-    """糖康聊天反馈（接口 POST /chat/messages/{message_id}/feedback）。
-
-    功能说明：后端接口 POST /chat/messages/{message_id}/feedback 的处理函数，糖康聊天反馈并返回结果。
+    """糖康聊天反馈（POST /chat/messages/{message_id}/feedback）。
 
     参数：
-        message_id（int）：记录 ID。
-        item（ChatFeedback，聊天Feedback）：单条数据对象。
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        message_id (int)：记录 ID。
+        item (ChatFeedback)：已通过 Pydantic 校验的请求体。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 msg、feedback 字段的响应字典。
+        dict：包含 msg、feedback 字段的字典。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(404)：助手消息不存在或无权反馈。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     owned = await tangkang.fetch_one(
         """

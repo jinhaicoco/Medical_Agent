@@ -229,7 +229,7 @@ Page({
     /**
      * 应用空
      *
-     * @returns {Promise<*>} 异步处理结果
+     * @returns {void} 无返回值；清空概览数据并切换到空态展示
      */
     const applyEmpty = () => {
       that.setData({

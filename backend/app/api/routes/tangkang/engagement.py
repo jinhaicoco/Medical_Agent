@@ -24,16 +24,14 @@ router = APIRouter(tags=["TangKang 积分与商城"])
 def _page(total: int, items: list, page: int, page_size: int) -> dict:
     """页面。
 
-    功能说明：页面。
-
     参数：
-        total（int）：总数。
-        items（list）：数据对象列表。
-        page（int）：页码。
-        page_size（int）：每页数量。
+        total (int)：总数。
+        items (list)：数据对象列表。
+        page (int)：页码。
+        page_size (int)：每页数量。
 
     返回：
-        dict：函数处理结果。
+        dict：包含 items、total、page、page_size 字段的字典。
     """
     return {"items": items, "total": total, "page": page, "page_size": page_size}
 
@@ -44,17 +42,18 @@ async def tangkang_points(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
 ):
-    """糖康积分（接口 GET /points）。
-
-    功能说明：后端接口 GET /points 的处理函数，糖康积分并返回结果。
+    """糖康积分（GET /points）。
 
     参数：
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
-        page（int）：页码。
-        page_size（int）：每页数量。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
+        page (int)：页码。
+        page_size (int)：每页数量。
 
     返回：
-        dict：包含 points、growth_value、rank、leaderboard、logs 字段的响应字典。
+        dict：包含 points、growth_value、rank、leaderboard、logs 字段的字典。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     user = await tangkang.fetch_one(
         "SELECT points, growth_value FROM tk_user WHERE id=%s",
@@ -99,18 +98,17 @@ async def tangkang_points(
 async def tangkang_daily_checkin(
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
-    """糖康每日签到（接口 POST /points/checkin）。
-
-    功能说明：后端接口 POST /points/checkin 的处理函数，糖康每日签到并返回结果。
+    """糖康每日签到（POST /points/checkin）。
 
     参数：
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 msg、reward_points、continuous_days、points_balance 字段的响应字典。
+        dict：包含 msg、reward_points、continuous_days、points_balance 字段的字典。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(400)：透传底层异常信息（exc）。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     try:
         reward, days = await tangkang.call_procedure(
@@ -138,17 +136,18 @@ async def tangkang_coupons(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
 ):
-    """糖康优惠券（接口 GET /coupons）。
-
-    功能说明：后端接口 GET /coupons 的处理函数，糖康优惠券并返回结果。
+    """糖康优惠券（GET /coupons）。
 
     参数：
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
-        page（int）：页码。
-        page_size（int）：每页数量。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
+        page (int)：页码。
+        page_size (int)：每页数量。
 
     返回：
-        dict：包含 available、history 字段的响应字典。
+        dict：包含 available、history 字段的字典。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     available = await tangkang.fetch_all(
         "SELECT * FROM v_available_coupon WHERE user_id=%s ORDER BY expire_at",
@@ -186,15 +185,16 @@ async def tangkang_coupons(
 async def tangkang_coupon_templates(
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
-    """糖康优惠券模板（接口 GET /coupons/templates）。
-
-    功能说明：后端接口 GET /coupons/templates 的处理函数，糖康优惠券模板并返回结果。
+    """糖康优惠券模板（GET /coupons/templates）。
 
     参数：
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 items 字段的响应字典。
+        dict：包含 items 字段的字典。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     rows = await tangkang.fetch_all(
         """
@@ -219,19 +219,18 @@ async def receive_tangkang_coupon(
     template_id: int,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
-    """接收糖康优惠券（接口 POST /coupons/receive/{template_id}）。
-
-    功能说明：后端接口 POST /coupons/receive/{template_id} 的处理函数，接收糖康优惠券并返回结果。
+    """接收糖康优惠券（POST /coupons/receive/{template_id}）。
 
     参数：
-        template_id（int）：记录 ID。
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        template_id (int)：记录 ID。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 msg、user_coupon_id 字段的响应字典。
+        dict：包含 msg、user_coupon_id 字段的字典。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(400)：透传底层异常信息（exc）。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     try:
         values = await tangkang.call_procedure(
@@ -251,17 +250,18 @@ async def tangkang_wallet(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
 ):
-    """糖康钱包（接口 GET /wallet）。
-
-    功能说明：后端接口 GET /wallet 的处理函数，糖康钱包并返回结果。
+    """糖康钱包（GET /wallet）。
 
     参数：
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
-        page（int）：页码。
-        page_size（int）：每页数量。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
+        page (int)：页码。
+        page_size (int)：每页数量。
 
     返回：
-        dict：包含 wallet、transactions 字段的响应字典。
+        dict：包含 wallet、transactions 字段的字典。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     wallet = await tangkang.fetch_one(
         "SELECT balance, frozen_amount, total_recharge, total_consume "
@@ -304,18 +304,19 @@ async def tangkang_orders(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
 ):
-    """糖康订单（接口 GET /orders）。
-
-    功能说明：后端接口 GET /orders 的处理函数，糖康订单并返回结果。
+    """糖康订单（GET /orders）。
 
     参数：
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
-        status（int）：状态值。
-        page（int）：页码。
-        page_size（int）：每页数量。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
+        status (int)：状态值。
+        page (int)：页码。
+        page_size (int)：每页数量。
 
     返回：
-        dict：包含 note 字段的响应字典。
+        dict：包含 note 字段的字典。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     conditions = ["user_id=%s"]
     params: list = [current_user.id]
@@ -345,19 +346,18 @@ async def tangkang_order_detail(
     order_id: int,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
-    """糖康订单详情（接口 GET /orders/{order_id}）。
-
-    功能说明：后端接口 GET /orders/{order_id} 的处理函数，糖康订单详情并返回结果。
+    """糖康订单详情（GET /orders/{order_id}）。
 
     参数：
-        order_id（int）：记录 ID。
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        order_id (int)：记录 ID。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        返回处理结果。
+        结果：处理后的 order（糖康订单详情（GET /orders/{order_id}） 的结果）。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(404)：订单不存在或无权访问。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     order = await tangkang.fetch_one(
         """

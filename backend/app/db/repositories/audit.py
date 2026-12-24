@@ -22,20 +22,18 @@ async def write_audit(
 ) -> None:
     """write审计。
 
-    功能说明：write审计。
-
     参数：
-        actor_username（str）：actor用户名。
-        action（str）：入参 action。
-        resource_type（str）：类型。
-        resource_id（Optional[str]，str）：记录 ID。
-        owner_username（Optional[str]，str）：所有者用户名。
-        ip_address（Optional[str]，str）：IP地址。
-        detail（Optional[dict]，dict）：详情。
+        actor_username (str)：actor用户名。
+        action (str)：参数 action。
+        resource_type (str)：类型。
+        resource_id (Optional[str])：记录 ID。
+        owner_username (Optional[str])：所有者用户名。
+        ip_address (Optional[str])：IP地址。
+        detail (Optional[dict])：详情。
         session：数据库会话对象。
 
     返回：
-        无返回值（None）。
+        无返回值。
     """
     owns_session = session is None
     if owns_session:
@@ -65,15 +63,13 @@ async def write_audit(
 async def list_audit_logs(username: str, page: int = 1, page_size: int = 20) -> dict:
     """列出审计日志。
 
-    功能说明：列出审计日志。
-
     参数：
-        username（str）：用户名。
-        page（int）：页码。
-        page_size（int）：每页数量。
+        username (str)：用户名。
+        page (int)：页码。
+        page_size (int)：每页数量。
 
     返回：
-        dict：函数处理结果。
+        dict：分页信息，包含 items、total、page、page_size。
     """
     page = max(1, page)
     page_size = min(max(1, page_size), 100)

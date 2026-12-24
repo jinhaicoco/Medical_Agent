@@ -25,14 +25,12 @@ if engine.dialect.name == "sqlite":
     def _enable_sqlite_constraints(dbapi_connection, _connection_record):
         """启用SQLiteconstraints。
 
-        功能说明：启用SQLiteconstraints。
-
         参数：
             dbapi_connection：dbapi连接。
             _connection_record：连接记录。
 
         返回：
-            无返回值（None）。
+            无返回值。
         """
         cursor = dbapi_connection.cursor()
         cursor.execute("PRAGMA foreign_keys=ON")
@@ -55,10 +53,8 @@ class Gender(IntEnum):
 def _timestamp_kwargs():
     """时间戳kwargs。
 
-    功能说明：时间戳kwargs。
-
     返回：
-        dict：包含 created_at、updated_at 字段的响应字典。
+        dict：包含 created_at、updated_at 字段的字典。
     """
     return {
         "created_at": mapped_column(DateTime(), default=datetime.now, nullable=False),
@@ -69,10 +65,8 @@ def _timestamp_kwargs():
 async def create_all_tables():
     """创建全部数据表。
 
-    功能说明：创建全部数据表。
-
     返回：
-        无返回值（None）。
+        无返回值。
     """
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)

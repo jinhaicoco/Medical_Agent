@@ -27,6 +27,7 @@ from typing import Optional
 import httpx
 from fastapi import APIRouter, Body, Depends, File, HTTPException, Query, UploadFile
 
+from app.api.common import like_contains
 from app.api.schemas.tangkang import TkDietRecordCreate, TkDietRecordUpdate, TkExerciseCreate, TkExerciseUpdate
 from app.api.tangkang_dependencies import TkUserContext, get_tangkang_current_user
 from app.config.config import settings
@@ -69,16 +70,16 @@ def _parse_legacy_food(food_content: str, amount: Optional[str], calories: Optio
 async def _build_legacy_item(record: dict, kcal_hint: Optional[float]) -> dict:
     """构建旧版数据项。
 
-    功能说明：构建旧版数据项。
-
     参数：
-        record（dict）：记录。
-        kcal_hint（Optional[float]，float）：入参 kcal_hint。
+        record (dict)：记录。
+        kcal_hint (Optional[float])：参数 kcal_hint。
 
     返回：
-        dict：函数处理结果。
+        dict：包含 food_id、food_name、weight_g、calorie、carbohydrate、protein、fat、gi 字段的字典。
     """
     parsed = _parse_legacy_food(record["food_content"], record.get("amount"), kcal_hint)
+    food_name_key = parsed["name"]
+    food_name_like = like_contains(food_name_key)
     food = await tangkang.fetch_one(
         """
         SELECT id, calorie, carbohydrate, protein, fat, gi
@@ -87,7 +88,7 @@ async def _build_legacy_item(record: dict, kcal_hint: Optional[float]) -> dict:
          ORDER BY (food_name=%s) DESC, is_common DESC, id
          LIMIT 1
         """,
-        (parsed["name"], f"%{parsed['name']}%", f"%{parsed['name']}%", parsed["name"]),
+        (food_name_key, food_name_like, food_name_like, food_name_key),
     )
     if food is not None:
         factor = parsed["weight_g"] / 100.0
@@ -116,14 +117,12 @@ async def _build_legacy_item(record: dict, kcal_hint: Optional[float]) -> dict:
 async def _insert_diet_item(record_id: int, item: dict) -> None:
     """插入饮食数据项。
 
-    功能说明：插入饮食数据项。
-
     参数：
-        record_id（int）：记录 ID。
-        item（dict）：单条数据对象。
+        record_id (int)：记录 ID。
+        item (dict)：已通过 Pydantic 校验的请求体。
 
     返回：
-        无返回值（None）。
+        无返回值。
     """
     await tangkang.execute(
         """
@@ -148,14 +147,12 @@ async def _insert_diet_item(record_id: int, item: dict) -> None:
 async def _refresh_diet_totals(record_id: int, user_id: int) -> None:
     """刷新饮食总数。
 
-    功能说明：刷新饮食总数。
-
     参数：
-        record_id（int）：记录 ID。
-        user_id（int）：用户 ID。
+        record_id (int)：记录 ID。
+        user_id (int)：用户 ID。
 
     返回：
-        无返回值（None）。
+        无返回值。
     """
     await tangkang.execute(
         """
@@ -170,20 +167,130 @@ async def _refresh_diet_totals(record_id: int, user_id: int) -> None:
     )
 
 
+FOOD_RECOGNITION_PROMPT = (
+    "你是临床营养与糖尿病饮食管理助手。请仔细识别图片中的食物（主食、菜肴、汤饮、水果等），"
+    "结合烹饪方式（如油炸、加糖、勾芡）和常见餐具/手掌参照估算份量。"
+    "food 只填这道菜/这餐的简短名称（2~10字，如“红油米粉”“番茄炒蛋”“白米饭”），"
+    "不要把配料逐个写进 food；如果图片里是几种相互独立的食物拼成一餐，"
+    "food 用中文顿号“、”连接各食物名称（最多3种，如“米饭、番茄炒蛋”）。"
+    "ingredients 填这道菜的主要配料/食材明细，用中文顿号“、”连接"
+    "（如“米粉、红油汤、小葱、香菜、肉酱”），按主次排列，最多10项；单一食材或无法分辨配料时填 null。"
+    "grams、calories、carbohydrate、protein、fat、fiber、sugar 均为图片中全部食物的合计估算，"
+    "单位分别为 g 和 kcal。看不清或无法判断时数值填 null，不要编造；"
+    "完全无法识别食物时 food 填“未知食物”，ingredients 填 null。"
+    "严格只返回JSON："
+    "{\"food\":\"菜品名称\",\"ingredients\":\"配料明细或null\",\"grams\":数字或null,"
+    "\"calories\":数字或null,\"carbohydrate\":数字或null,\"protein\":数字或null,"
+    "\"fat\":数字或null,\"fiber\":数字或null,\"sugar\":数字或null}"
+)
+NUTRITION_KEYS = ("carbohydrate", "protein", "fat", "fiber", "sugar")
+UNKNOWN_FOOD = "未知食物"
+
+
+def _is_supported_image(content: bytes) -> bool:
+    """通过文件头魔数判断是否为 JPEG / PNG / WebP 图片。"""
+    return (
+        content.startswith(b"\xff\xd8\xff")
+        or content.startswith(b"\x89PNG\r\n\x1a\n")
+        or (content.startswith(b"RIFF") and content[8:12] == b"WEBP")
+    )
+
+
+def _extract_model_text(response_data: dict) -> str:
+    """从模型响应中取出正文文本（忽略 reasoning 内容）。"""
+    choice = response_data["choices"][0]
+    return (choice["message"].get("content") or "").strip()
+
+
+def _load_json_object(result_text: str) -> dict:
+    """解析模型返回的 JSON，兼容 ```json 代码块和 JSON 前后的说明文字。"""
+    if result_text.startswith("```"):
+        result_text = result_text.strip("`").removeprefix("json").strip()
+    else:
+        match = re.search(r"\{[\s\S]*\}", result_text)
+        if match:
+            result_text = match.group(0)
+    return json.loads(result_text)
+
+
+async def _request_vision_estimate(content: bytes, mime: str) -> dict:
+    """调用视觉模型识别食物图片，返回解析后的 JSON 字典。"""
+    data_url = f"data:{mime};base64,{base64.b64encode(content).decode('ascii')}"
+    payload = {
+        "model": settings.MIMO_MODEL,
+        "messages": [
+            {
+                "role": "user",
+                "content": [
+                    {"type": "image_url", "image_url": {"url": data_url}},
+                    {"type": "text", "text": FOOD_RECOGNITION_PROMPT},
+                ],
+            }
+        ],
+        "max_tokens": 4096,
+    }
+    async with httpx.AsyncClient(timeout=settings.VISION_REQUEST_TIMEOUT_SECONDS) as client:
+        response = await client.post(
+            settings.MIMO_BASE_URL.rstrip("/") + "/chat/completions",
+            headers={"Authorization": "Bearer " + settings.MIMO_API_KEY},
+            json=payload,
+        )
+    response.raise_for_status()
+    result_text = _extract_model_text(response.json())
+    if not result_text:
+        # 推理模型 max_tokens 过小时可能把额度全用于 reasoning_content，导致正文为空
+        raise HTTPException(status_code=502, detail="视觉识别结果为空，请重试或手动录入")
+    return _load_json_object(result_text)
+
+
+def _optional_estimate(info: dict, name: str, maximum: float) -> Optional[float]:
+    """读取可选数值估算；缺失或超出合理范围时返回 None。"""
+    value = info.get(name)
+    if value is None:
+        return None
+    number = float(value)
+    if not 0 <= number <= maximum:
+        return None
+    return round(number, 1)
+
+
+def _normalize_recognition(info: dict) -> dict:
+    """将模型返回的字段整理为接口输出：校验名称、拆分误写在 food 里的配料、限制数值范围。"""
+    food = str(info.get("food") or UNKNOWN_FOOD).strip()[:100] or UNKNOWN_FOOD
+    ingredients = str(info.get("ingredients") or "").strip()[:200] or None
+    if ingredients is None and food != UNKNOWN_FOOD:
+        # 模型偶尔仍把配料列表写进 food（如“米粉、红油汤、小葱、香菜、肉酱”）：
+        # 出现 3 项及以上时把首项当作菜名，其余保留为配料明细。
+        parts = [part.strip() for part in food.split("、") if part.strip()]
+        if len(parts) >= 3:
+            food = parts[0][:100]
+            ingredients = "、".join(parts)[:200]
+
+    grams = _optional_estimate(info, "grams", 10000)
+    calories_value = _optional_estimate(info, "calories", 10000)
+    calories = int(round(calories_value)) if calories_value is not None else None
+    nutrition = {key: _optional_estimate(info, key, 1000) for key in NUTRITION_KEYS}
+    return {
+        "food": food,
+        "ingredients": ingredients,
+        "grams": grams,
+        "calories": calories,
+        **nutrition,
+    }
+
+
 def _page(total: int, items: list, page: int, page_size: int) -> dict:
     # data 别名兼容现有小程序；新前端使用 items。
     """页面。
 
-    功能说明：页面。
-
     参数：
-        total（int）：总数。
-        items（list）：数据对象列表。
-        page（int）：页码。
-        page_size（int）：每页数量。
+        total (int)：总数。
+        items (list)：数据对象列表。
+        page (int)：页码。
+        page_size (int)：每页数量。
 
     返回：
-        dict：函数处理结果。
+        dict：包含 items、data、total、page、page_size 字段的字典。
     """
     return {"items": items, "data": items, "total": total, "page": page, "page_size": page_size}
 
@@ -195,24 +302,25 @@ async def search_tangkang_foods(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
 ):
-    """搜索糖康食物（接口 GET /diet/foods）。
-
-    功能说明：后端接口 GET /diet/foods 的处理函数，搜索糖康食物并返回结果。
+    """搜索糖康食物（GET /diet/foods）。
 
     参数：
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
-        search（Optional[str]，str）：搜索。
-        page（int）：页码。
-        page_size（int）：每页数量。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
+        search (Optional[str])：搜索。
+        page (int)：页码。
+        page_size (int)：每页数量。
 
     返回：
-        返回处理结果（结构见调用处）。
+        结果：`_page` 的处理结果。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     conditions = ["status=1"]
     params: list = []
-    if search:
+    if search and search.strip():
         conditions.append("(food_name LIKE %s OR alias LIKE %s)")
-        pattern = f"%{search.strip()}%"
+        pattern = like_contains(search)
         params.extend([pattern, pattern])
     where = " AND ".join(conditions)
     total_row = await tangkang.fetch_one(
@@ -231,65 +339,45 @@ async def search_tangkang_foods(
     return _page(int(total_row["total"]) if total_row else 0, rows, page, page_size)
 
 
-@router.post("/diet/add", status_code=201)
-async def add_tangkang_diet(
-    item: TkDietRecordCreate,
-    current_user: TkUserContext = Depends(get_tangkang_current_user),
-):
-    """新增糖康饮食（接口 POST /diet/add）。
+async def _create_legacy_diet_record(item: TkDietRecordCreate, user_id: int) -> int:
+    """兼容旧版小程序：只传 ``food_content + calories``，先建记录再写入单条明细。"""
+    legacy = {
+        "food_content": item.food_content or "",
+        "amount": item.amount,
+    }
+    built = await _build_legacy_item(legacy, item.calories)
+    async with tangkang.connection() as conn:
+        async with conn.cursor() as cursor:
+            await cursor.execute(
+                """
+                INSERT INTO tk_diet_record
+                    (user_id, meal_type, eat_at, total_calorie, total_carb,
+                     total_protein, total_fat, photo_url, remark)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                """,
+                (
+                    user_id,
+                    item.meal_type,
+                    item.eat_at or datetime.now(),
+                    built["calorie"],
+                    built["carbohydrate"],
+                    built["protein"],
+                    built["fat"],
+                    item.photo_url,
+                    item.remark,
+                ),
+            )
+            record_id = int(cursor.lastrowid)
+    await _insert_diet_item(record_id, built)
+    return record_id
 
-    功能说明：后端接口 POST /diet/add 的处理函数，新增糖康饮食并返回结果。
 
-    参数：
-        item（TkDietRecordCreate，糖康饮食记录创建）：单条数据对象。
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
-
-    返回：
-        返回处理结果（结构见调用处）。
+async def _create_structured_diet_record(item: TkDietRecordCreate, user_id: int) -> int:
+    """新版点选食物：校验食物上架状态，建记录后逐条调用存储过程写入明细。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(400)：存在不存在或已下架的食物 ID。
     """
-    if not item.items:
-        # 旧版小程序：仅传 food_content + calories
-        legacy = {
-            "food_content": item.food_content or "",
-            "amount": item.amount,
-        }
-        built = await _build_legacy_item(legacy, item.calories)
-        async with tangkang.connection() as conn:
-            async with conn.cursor() as cursor:
-                await cursor.execute(
-                    """
-                    INSERT INTO tk_diet_record
-                        (user_id, meal_type, eat_at, total_calorie, total_carb,
-                         total_protein, total_fat, photo_url, remark)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
-                    """,
-                    (
-                        current_user.id,
-                        item.meal_type,
-                        item.eat_at or datetime.now(),
-                        built["calorie"],
-                        built["carbohydrate"],
-                        built["protein"],
-                        built["fat"],
-                        item.photo_url,
-                        item.remark,
-                    ),
-                )
-                record_id = int(cursor.lastrowid)
-        await _insert_diet_item(record_id, built)
-        record = await tangkang.fetch_one(
-            "SELECT * FROM tk_diet_record WHERE id=%s AND user_id=%s",
-            (record_id, current_user.id),
-        )
-        items = await tangkang.fetch_all(
-            "SELECT * FROM tk_diet_record_item WHERE record_id=%s ORDER BY id",
-            (record_id,),
-        )
-        return _diet_payload(record, items)
-
     food_ids = sorted({entry.food_id for entry in item.items})
     placeholders = ", ".join(["%s"] * len(food_ids))
     available = {
@@ -301,10 +389,8 @@ async def add_tangkang_diet(
     }
     missing = [food_id for food_id in food_ids if food_id not in available]
     if missing:
-        raise HTTPException(
-            status_code=400,
-            detail=f"食物不存在或已下架：{missing}",
-        )
+        raise HTTPException(status_code=400, detail=f"食物不存在或已下架：{missing}")
+
     async with tangkang.connection() as conn:
         async with conn.cursor() as cursor:
             await cursor.execute(
@@ -314,7 +400,7 @@ async def add_tangkang_diet(
                 VALUES (%s, %s, %s, %s, %s)
                 """,
                 (
-                    current_user.id,
+                    user_id,
                     item.meal_type,
                     item.eat_at or datetime.now(),
                     item.photo_url,
@@ -333,12 +419,17 @@ async def add_tangkang_diet(
         # 存储过程已自行提交、无法回滚；失败时补偿删除本次饮食记录及其明细。
         await tangkang.execute(
             "DELETE FROM tk_diet_record WHERE id=%s AND user_id=%s",
-            (record_id, current_user.id),
+            (record_id, user_id),
         )
         raise
+    return record_id
+
+
+async def _load_diet_payload(record_id: int, user_id: int) -> dict:
+    """读取刚写入的饮食记录与全部明细，并组装为接口返回结构。"""
     record = await tangkang.fetch_one(
         "SELECT * FROM tk_diet_record WHERE id=%s AND user_id=%s",
-        (record_id, current_user.id),
+        (record_id, user_id),
     )
     items = await tangkang.fetch_all(
         "SELECT * FROM tk_diet_record_item WHERE record_id=%s ORDER BY id",
@@ -347,17 +438,37 @@ async def add_tangkang_diet(
     return _diet_payload(record, items)
 
 
+@router.post("/diet/add", status_code=201)
+async def add_tangkang_diet(
+    item: TkDietRecordCreate,
+    current_user: TkUserContext = Depends(get_tangkang_current_user),
+):
+    """新增糖康饮食记录（POST /diet/add），成功后返回完整记录与明细。
+
+    两条写入路径：
+    - 旧版小程序（未传 ``items``）：按 ``food_content`` 自动匹配食物并写一条明细；
+    - 新版点选食物：逐个调用 ``sp_add_diet_item`` 计算营养并写明细，失败时补偿删除。
+
+    异常：
+        HTTPException(400)：点选的食物不存在或已下架。
+        HTTPException(401)：未登录、令牌无效/过期或账号失效。
+    """
+    if not item.items:
+        record_id = await _create_legacy_diet_record(item, current_user.id)
+    else:
+        record_id = await _create_structured_diet_record(item, current_user.id)
+    return await _load_diet_payload(record_id, current_user.id)
+
+
 def _diet_payload(record: dict, items: list[dict]) -> dict:
     """饮食数据。
 
-    功能说明：饮食数据。
-
     参数：
-        record（dict）：记录。
-        items（list[dict]，列表）：数据对象列表。
+        record (dict)：记录。
+        items (list[dict])：数据对象列表。
 
     返回：
-        dict：函数处理结果。
+        dict：包含 id、meal_type、meal_type_name、eat_at、total_calorie、total_carb、total_protein、total_fat、photo_url、remark 等 字段的字典。
     """
     return {
         "id": int(record["id"]),
@@ -402,17 +513,18 @@ async def list_tangkang_diet(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
 ):
-    """列出糖康饮食（接口 GET /diet/list）。
-
-    功能说明：后端接口 GET /diet/list 的处理函数，列出糖康饮食并返回结果。
+    """列出糖康饮食（GET /diet/list）。
 
     参数：
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
-        page（int）：页码。
-        page_size（int）：每页数量。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
+        page (int)：页码。
+        page_size (int)：每页数量。
 
     返回：
-        返回处理结果（结构见调用处）。
+        结果：`_page` 的处理结果。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     total_row = await tangkang.fetch_one(
         "SELECT COUNT(*) AS total FROM tk_diet_record WHERE user_id=%s",
@@ -447,19 +559,18 @@ async def delete_tangkang_diet(
     record_id: int,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
-    """删除糖康饮食（接口 DELETE /diet/delete/{record_id}）。
-
-    功能说明：后端接口 DELETE /diet/delete/{record_id} 的处理函数，删除糖康饮食并返回结果。
+    """删除糖康饮食（DELETE /diet/delete/{record_id}）。
 
     参数：
-        record_id（int）：记录 ID。
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        record_id (int)：记录 ID。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 msg 字段的响应字典。
+        dict：包含 msg 字段的字典。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(404)：饮食记录不存在或无权删除。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     affected = await tangkang.execute(
         "DELETE FROM tk_diet_record WHERE id=%s AND user_id=%s",
@@ -476,20 +587,19 @@ async def update_tangkang_diet(
     item: TkDietRecordUpdate,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
-    """更新糖康饮食（接口 PUT /diet/update/{record_id}）。
-
-    功能说明：后端接口 PUT /diet/update/{record_id} 的处理函数，更新糖康饮食并返回结果。
+    """更新糖康饮食（PUT /diet/update/{record_id}）。
 
     参数：
-        record_id（int）：记录 ID。
-        item（TkDietRecordUpdate，糖康饮食记录更新）：单条数据对象。
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        record_id (int)：记录 ID。
+        item (TkDietRecordUpdate)：已通过 Pydantic 校验的请求体。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        返回处理结果（结构见调用处）。
+        结果：`_diet_payload` 的处理结果。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(404)：饮食记录不存在或无权更新。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     record = await tangkang.fetch_one(
         "SELECT * FROM tk_diet_record WHERE id=%s AND user_id=%s",
@@ -560,115 +670,17 @@ async def recognize_tangkang_diet(
         raise HTTPException(status_code=400, detail="图片内容为空")
     if len(content) > settings.MAX_IMAGE_BYTES:
         raise HTTPException(status_code=413, detail="图片大小不能超过5MB")
-    is_image = (
-        content.startswith(b"\xff\xd8\xff")
-        or content.startswith(b"\x89PNG\r\n\x1a\n")
-        or (content.startswith(b"RIFF") and content[8:12] == b"WEBP")
-    )
-    if not is_image or not (file.content_type or "").startswith("image/"):
+    if not _is_supported_image(content) or not (file.content_type or "").startswith("image/"):
         raise HTTPException(status_code=415, detail="仅支持 JPEG、PNG、WebP 图片")
     if not settings.MIMO_API_KEY or not settings.MIMO_BASE_URL:
         raise HTTPException(status_code=503, detail="视觉识别服务未配置")
-    mime = file.content_type or "image/jpeg"
-    data_url = f"data:{mime};base64,{base64.b64encode(content).decode('ascii')}"
-    payload = {
-        "model": settings.MIMO_MODEL,
-        "messages": [
-            {
-                "role": "user",
-                "content": [
-                    {"type": "image_url", "image_url": {"url": data_url}},
-                    {
-                        "type": "text",
-                        "text": (
-                            "你是临床营养与糖尿病饮食管理助手。请仔细识别图片中的食物（主食、菜肴、汤饮、水果等），"
-                            "结合烹饪方式（如油炸、加糖、勾芡）和常见餐具/手掌参照估算份量。"
-                            "food 只填这道菜/这餐的简短名称（2~10字，如“红油米粉”“番茄炒蛋”“白米饭”），"
-                            "不要把配料逐个写进 food；如果图片里是几种相互独立的食物拼成一餐，"
-                            "food 用中文顿号“、”连接各食物名称（最多3种，如“米饭、番茄炒蛋”）。"
-                            "ingredients 填这道菜的主要配料/食材明细，用中文顿号“、”连接"
-                            "（如“米粉、红油汤、小葱、香菜、肉酱”），按主次排列，最多10项；单一食材或无法分辨配料时填 null。"
-                            "grams、calories、carbohydrate、protein、fat、fiber、sugar 均为图片中全部食物的合计估算，"
-                            "单位分别为 g 和 kcal。看不清或无法判断时数值填 null，不要编造；"
-                            "完全无法识别食物时 food 填“未知食物”，ingredients 填 null。"
-                            "严格只返回JSON："
-                            "{\"food\":\"菜品名称\",\"ingredients\":\"配料明细或null\",\"grams\":数字或null,"
-                            "\"calories\":数字或null,\"carbohydrate\":数字或null,\"protein\":数字或null,"
-                            "\"fat\":数字或null,\"fiber\":数字或null,\"sugar\":数字或null}"
-                        ),
-                    },
-                ],
-            }
-        ],
-        "max_tokens": 4096,
-    }
+
     try:
-        async with httpx.AsyncClient(timeout=settings.VISION_REQUEST_TIMEOUT_SECONDS) as client:
-            response = await client.post(
-                settings.MIMO_BASE_URL.rstrip("/") + "/chat/completions",
-                headers={"Authorization": "Bearer " + settings.MIMO_API_KEY},
-                json=payload,
-            )
-        response.raise_for_status()
-        response_data = response.json()
-        choice = response_data["choices"][0]
-        result_text = (choice["message"].get("content") or "").strip()
-        if not result_text:
-            # 推理模型 max_tokens 过小时可能把额度全用于 reasoning_content，导致正文为空
-            raise HTTPException(status_code=502, detail="视觉识别结果为空，请重试或手动录入")
-        if result_text.startswith("```"):
-            result_text = result_text.strip("`").removeprefix("json").strip()
-        else:
-            # 模型偶尔在 JSON 前后附带说明文字，截取首个对象再解析
-            match = re.search(r"\{[\s\S]*\}", result_text)
-            if match:
-                result_text = match.group(0)
-        info = json.loads(result_text)
-        food = str(info.get("food") or "未知食物").strip()[:100] or "未知食物"
-        ingredients = str(info.get("ingredients") or "").strip()[:200] or None
-        if ingredients is None and food != "未知食物":
-            # 模型偶尔仍把配料列表写进 food（如“米粉、红油汤、小葱、香菜、肉酱”）：
-            # 出现 3 项及以上时把首项当作菜名，其余保留为配料明细。
-            parts = [part.strip() for part in food.split("、") if part.strip()]
-            if len(parts) >= 3:
-                food = parts[0][:100]
-                ingredients = "、".join(parts)[:200]
-
-        def optional_estimate(name: str, maximum: float) -> Optional[float]:
-            """可选估算。
-
-            功能说明：可选估算。
-
-            参数：
-                name（str）：名称。
-                maximum（float）：入参 maximum。
-
-            返回：
-                Optional[float]（float）：函数处理结果。
-            """
-            value = info.get(name)
-            if value is None:
-                return None
-            number = float(value)
-            if not 0 <= number <= maximum:
-                return None
-            return round(number, 1)
-
-        grams = optional_estimate("grams", 10000)
-        calories_value = optional_estimate("calories", 10000)
-        calories = int(round(calories_value)) if calories_value is not None else None
-        nutrition = {
-            key: optional_estimate(key, 1000)
-            for key in ("carbohydrate", "protein", "fat", "fiber", "sugar")
-        }
+        info = await _request_vision_estimate(content, file.content_type or "image/jpeg")
     except (httpx.HTTPError, ValueError, TypeError, KeyError, IndexError, json.JSONDecodeError):
         raise HTTPException(status_code=502, detail="视觉识别服务调用或结果解析失败")
     return {
-        "food": food,
-        "ingredients": ingredients,
-        "grams": grams,
-        "calories": calories,
-        **nutrition,
+        **_normalize_recognition(info),
         "is_estimate": True,
         "disclaimer": "营养值为图片模型估算，仅供参考，建议按实际份量核对。",
     }
@@ -678,15 +690,16 @@ async def recognize_tangkang_diet(
 async def tangkang_diet_summary(
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
-    """糖康饮食摘要（接口 GET /diet/summary）。
-
-    功能说明：后端接口 GET /diet/summary 的处理函数，糖康饮食摘要并返回结果。
+    """糖康饮食摘要（GET /diet/summary）。
 
     参数：
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 source、items 字段的响应字典。
+        dict：包含 source、items 字段的字典。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     rows = await tangkang.fetch_all(
         """
@@ -703,26 +716,33 @@ async def list_tangkang_exercises(
     current_user: TkUserContext = Depends(get_tangkang_current_user),
     search: Optional[str] = Query(None, max_length=50),
 ):
-    """列出糖康运动（接口 GET /sport/exercises）。
-
-    功能说明：后端接口 GET /sport/exercises 的处理函数，列出糖康运动并返回结果。
+    """列出糖康运动（GET /sport/exercises）。
 
     参数：
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
-        search（Optional[str]，str）：搜索。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
+        search (Optional[str])：搜索。
 
     返回：
-        dict：包含 items 字段的响应字典。
+        dict：包含 items 字段的字典。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
+    conditions = ["status=1"]
+    params: list = []
+    if search and search.strip():
+        conditions.append("exercise_name LIKE %s")
+        params.append(like_contains(search))
+    where = " AND ".join(conditions)
     rows = await tangkang.fetch_all(
-        """
+        f"""
         SELECT id, exercise_name, category, met, description
           FROM tk_exercise
-         WHERE status=1 AND (%s IS NULL OR exercise_name LIKE %s)
+         WHERE {where}
          ORDER BY category, exercise_name
          LIMIT 200
         """,
-        (search, f"%{search}%" if search else None),
+        tuple(params),
     )
     return {"items": rows}
 
@@ -732,19 +752,18 @@ async def add_tangkang_exercise(
     item: TkExerciseCreate,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
-    """新增糖康运动（接口 POST /sport/add）。
-
-    功能说明：后端接口 POST /sport/add 的处理函数，新增糖康运动并返回结果。
+    """新增糖康运动（POST /sport/add）。
 
     参数：
-        item（TkExerciseCreate，糖康运动创建）：单条数据对象。
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        item (TkExerciseCreate)：已通过 Pydantic 校验的请求体。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        返回处理结果（结构见调用处）。
+        结果：`_exercise_payload` 的处理结果。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(400)：运动项目不存在或已下架。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     weight_kg = current_user.weight_kg or DEFAULT_WEIGHT_KG
     exercise_name = item.exercise_name
@@ -792,13 +811,11 @@ async def add_tangkang_exercise(
 def _exercise_payload(row: dict) -> dict:
     """运动数据。
 
-    功能说明：运动数据。
-
     参数：
-        row（dict）：行。
+        row (dict)：行。
 
     返回：
-        dict：函数处理结果。
+        dict：包含 id、exercise_id、exercise_name、start_at、duration_min、intensity、intensity_name、met、weight_kg、calorie 等 字段的字典。
     """
     return {
         "id": int(row["id"]),
@@ -830,17 +847,18 @@ async def list_tangkang_exercise(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
 ):
-    """列出糖康运动（接口 GET /sport/list）。
-
-    功能说明：后端接口 GET /sport/list 的处理函数，列出糖康运动并返回结果。
+    """列出糖康运动（GET /sport/list）。
 
     参数：
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
-        page（int）：页码。
-        page_size（int）：每页数量。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
+        page (int)：页码。
+        page_size (int)：每页数量。
 
     返回：
-        返回处理结果（结构见调用处）。
+        结果：`_page` 的处理结果。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     total_row = await tangkang.fetch_one(
         "SELECT COUNT(*) AS total FROM tk_exercise_record WHERE user_id=%s",
@@ -866,19 +884,18 @@ async def delete_tangkang_exercise(
     record_id: int,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
-    """删除糖康运动（接口 DELETE /sport/delete/{record_id}）。
-
-    功能说明：后端接口 DELETE /sport/delete/{record_id} 的处理函数，删除糖康运动并返回结果。
+    """删除糖康运动（DELETE /sport/delete/{record_id}）。
 
     参数：
-        record_id（int）：记录 ID。
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        record_id (int)：记录 ID。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 msg 字段的响应字典。
+        dict：包含 msg 字段的字典。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(404)：运动记录不存在或无权删除。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     affected = await tangkang.execute(
         "DELETE FROM tk_exercise_record WHERE id=%s AND user_id=%s",
@@ -895,20 +912,20 @@ async def update_tangkang_exercise(
     item: TkExerciseUpdate,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
-    """更新糖康运动（接口 PUT /sport/update/{record_id}）。
-
-    功能说明：后端接口 PUT /sport/update/{record_id} 的处理函数，更新糖康运动并返回结果。
+    """更新糖康运动（PUT /sport/update/{record_id}）。
 
     参数：
-        record_id（int）：记录 ID。
-        item（TkExerciseUpdate，糖康运动更新）：单条数据对象。
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        record_id (int)：记录 ID。
+        item (TkExerciseUpdate)：已通过 Pydantic 校验的请求体。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        返回处理结果（结构见调用处）。
+        结果：`_exercise_payload` 的处理结果。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(422)：没有需要更新的字段。
+        HTTPException(404)：运动记录不存在或无权更新。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     values = item.model_dump(exclude_unset=True)
     if not values:
@@ -971,15 +988,16 @@ async def sync_tangkang_werun(
 async def tangkang_exercise_summary(
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
-    """糖康运动摘要（接口 GET /sport/summary）。
-
-    功能说明：后端接口 GET /sport/summary 的处理函数，糖康运动摘要并返回结果。
+    """糖康运动摘要（GET /sport/summary）。
 
     参数：
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 source、items 字段的响应字典。
+        dict：包含 source、items 字段的字典。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     rows = await tangkang.fetch_all(
         "SELECT * FROM v_exercise_daily_summary WHERE user_id=%s ORDER BY stat_date",

@@ -60,7 +60,7 @@ Page({
    * 跳转到步数页面
    *
    * @param {Object} e 事件对象
-   * @returns {Object} 封装后的结果对象
+   * @returns {void} 无返回值
    */
   goStep(e) {
     const route = e.currentTarget.dataset.route;
@@ -71,7 +71,7 @@ Page({
   /**
    * 跳转到帮助中心页面
    *
-   * @returns {Object} 封装后的结果对象
+   * @returns {void} 无返回值
    */
   goHelp() {
     wx.navigateTo({ url: '/pages/help/help' });
@@ -80,7 +80,7 @@ Page({
   /**
    * 跳转到文章页面
    *
-   * @returns {Object} 封装后的结果对象
+   * @returns {void} 无返回值
    */
   goArticle() {
     wx.navigateTo({ url: '/pages/science/science' });

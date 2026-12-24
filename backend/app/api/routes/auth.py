@@ -39,14 +39,12 @@ router = APIRouter(tags=["认证"])
 def _rate_keys(request: Request, username: str) -> tuple[str, str]:
     """速率键。
 
-    功能说明：速率键。
-
     参数：
-        request（Request，请求）：请求对象。
-        username（str）：用户名。
+        request (Request)：当前 HTTP 请求对象。
+        username (str)：用户名。
 
     返回：
-        tuple[str, str]（tuplestrstr）：函数处理结果。
+        tuple[str, str]：速率键的结果。
     """
     client_key = f"ip:{get_client_ip(request)}"
     return client_key, f"account:{username.strip().lower()[:80]}"
@@ -55,17 +53,15 @@ def _rate_keys(request: Request, username: str) -> tuple[str, str]:
 async def _check_login_rate(request: Request, username: str) -> tuple[str, str]:
     """校验登录速率。
 
-    功能说明：校验登录速率。
-
     参数：
-        request（Request，请求）：请求对象。
-        username（str）：用户名。
+        request (Request)：当前 HTTP 请求对象。
+        username (str)：用户名。
 
     返回：
-        tuple[str, str]（tuplestrstr）：函数处理结果。
+        tuple[str, str]：变量 keys 的值。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(429)：尝试次数过多，请稍后再试。
     """
     keys = _rate_keys(request, username)
     for key in keys:
@@ -82,19 +78,17 @@ async def _check_login_rate(request: Request, username: str) -> tuple[str, str]:
 
 @router.post("/register", status_code=status.HTTP_201_CREATED)
 async def register(item: UserRegister, db: AsyncSession = Depends(get_db)):
-    """注册（接口 POST /register）。
-
-    功能说明：后端接口 POST /register 的处理函数，注册并返回结果。
+    """注册（POST /register）。
 
     参数：
-        item（UserRegister，用户注册）：单条数据对象。
-        db（AsyncSession，Async会话）：数据库会话对象。
+        item (UserRegister)：已通过 Pydantic 校验的请求体。
+        db (AsyncSession)：数据库会话对象。
 
     返回：
-        dict：包含 msg、username 字段的响应字典。
+        dict：包含 msg、username 字段的字典。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(409)：用户名已存在。
     """
     existing = await db.scalar(select(User).where(User.username == item.username))
     if existing:
@@ -124,20 +118,19 @@ async def login(
     form_data: OAuth2PasswordRequestForm = Depends(),
     db: AsyncSession = Depends(get_db),
 ):
-    """登录（接口 POST /login）。
-
-    功能说明：后端接口 POST /login 的处理函数，登录并返回结果。
+    """登录（POST /login）。
 
     参数：
-        request（Request，请求）：请求对象。
-        form_data（OAuth2PasswordRequestForm，O认证2密码请求Form）：请求数据。
-        db（AsyncSession，Async会话）：数据库会话对象。
+        request (Request)：当前 HTTP 请求对象。
+        form_data (OAuth2PasswordRequestForm)：请求数据。
+        db (AsyncSession)：数据库会话对象。
 
     返回：
-        dict：包含 username 字段的响应字典。
+        dict：包含 username 字段的字典。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(401)：用户名或密码错误。
+        HTTPException(503)：透传底层异常信息（exc）。
     """
     keys = await _check_login_rate(request, form_data.username)
     if len(form_data.username) > 100 or len(form_data.password.encode("utf-8")) > 72:
@@ -168,20 +161,20 @@ async def login(
 
 @router.post("/login/wechat")
 async def wechat_login(item: WechatLogin, request: Request, db: AsyncSession = Depends(get_db)):
-    """微信登录（接口 POST /login/wechat）。
-
-    功能说明：后端接口 POST /login/wechat 的处理函数，微信登录并返回结果。
+    """微信登录（POST /login/wechat）。
 
     参数：
-        item（WechatLogin，微信登录）：单条数据对象。
-        request（Request，请求）：请求对象。
-        db（AsyncSession，Async会话）：数据库会话对象。
+        item (WechatLogin)：已通过 Pydantic 校验的请求体。
+        request (Request)：当前 HTTP 请求对象。
+        db (AsyncSession)：数据库会话对象。
 
     返回：
-        dict：包含 username、is_new 字段的响应字典。
+        dict：包含 username、is_new 字段的字典。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(502)：透传底层异常信息（exc）。
+        HTTPException(409)：微信账号注册冲突，请重试。
+        HTTPException(503)：透传底层异常信息（exc）。
     """
     try:
         session_data = await code2session(item.code)
@@ -226,19 +219,17 @@ async def wechat_login(item: WechatLogin, request: Request, db: AsyncSession = D
 
 @router.post("/auth/refresh")
 async def refresh_token(item: RefreshRequest, request: Request):
-    """刷新令牌（接口 POST /auth/refresh）。
-
-    功能说明：后端接口 POST /auth/refresh 的处理函数，刷新令牌并返回结果。
+    """刷新令牌（POST /auth/refresh）。
 
     参数：
-        item（RefreshRequest，刷新请求）：单条数据对象。
-        request（Request，请求）：请求对象。
+        item (RefreshRequest)：已通过 Pydantic 校验的请求体。
+        request (Request)：当前 HTTP 请求对象。
 
     返回：
-        返回处理结果。
+        结果：处理后的 tokens（刷新令牌（POST /auth/refresh） 的结果）。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(401)：刷新令牌无效、已过期或已被撤销。
     """
     tokens = await rotate_refresh_token(item.refresh_token, request.headers.get("user-agent"), get_client_ip(request))
     if tokens is None:
@@ -253,18 +244,19 @@ async def logout(
     current_user: User = Depends(get_current_user),
     credentials: HTTPAuthorizationCredentials = Depends(HTTPBearer(auto_error=False)),
 ):
-    """退出登录（接口 POST /auth/logout）。
-
-    功能说明：后端接口 POST /auth/logout 的处理函数，退出登录并返回结果。
+    """退出登录（POST /auth/logout）。
 
     参数：
-        request（Request，请求）：请求对象。
-        item（LogoutRequest，Logout请求）：单条数据对象。
-        current_user（User，用户）：当前登录用户。
-        credentials（HTTPAuthorizationCredentials）：入参 credentials。
+        request (Request)：当前 HTTP 请求对象。
+        item (LogoutRequest)：已通过 Pydantic 校验的请求体。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
+        credentials (HTTPAuthorizationCredentials)：参数 credentials。
 
     返回：
-        dict：包含 msg 字段的响应字典。
+        dict：包含 msg 字段的字典。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     from app.config.jwt_auth import verify_token
 
@@ -277,16 +269,17 @@ async def logout(
 
 @router.get("/auth/sessions")
 async def active_session_count(current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
-    """活跃会话统计（接口 GET /auth/sessions）。
-
-    功能说明：后端接口 GET /auth/sessions 的处理函数，活跃会话统计并返回结果。
+    """活跃会话统计（GET /auth/sessions）。
 
     参数：
-        current_user（User，用户）：当前登录用户。
-        db（AsyncSession，Async会话）：数据库会话对象。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
+        db (AsyncSession)：数据库会话对象。
 
     返回：
-        dict：包含 active_sessions 字段的响应字典。
+        dict：包含 active_sessions 字段的字典。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     from sqlalchemy import func
     from app.db.models import AuthSession

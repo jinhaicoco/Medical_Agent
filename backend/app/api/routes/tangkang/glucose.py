@@ -45,19 +45,18 @@ async def add_tangkang_glucose(
     item: TkGlucoseAdd,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
-    """新增糖康血糖（接口 POST /glucose/add）。
-
-    功能说明：后端接口 POST /glucose/add 的处理函数，新增糖康血糖并返回结果。
+    """新增糖康血糖（POST /glucose/add）。
 
     参数：
-        item（TkGlucoseAdd，糖康血糖新增）：单条数据对象。
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        item (TkGlucoseAdd)：已通过 Pydantic 校验的请求体。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 msg、id、status、status_name 字段的响应字典。
+        dict：包含 msg、id、status、status_name 字段的字典。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(400)：透传底层异常信息（exc）。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     try:
         record_id, status_value = await tangkang.call_procedure(
@@ -91,22 +90,21 @@ async def list_tangkang_glucose(
     page: int = Query(1, ge=1, le=10000),
     page_size: int = Query(20, ge=1, le=100),
 ):
-    """列出糖康血糖（接口 GET /glucose/list）。
-
-    功能说明：后端接口 GET /glucose/list 的处理函数，列出糖康血糖并返回结果。
+    """列出糖康血糖（GET /glucose/list）。
 
     参数：
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
-        start（Optional[date]，date）：开始。
-        end（Optional[date]，date）：结束。
-        page（int）：页码。
-        page_size（int）：每页数量。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
+        start (Optional[date])：开始日期（含）。
+        end (Optional[date])：结束日期（含）。
+        page (int)：页码。
+        page_size (int)：每页数量。
 
     返回：
-        dict：包含 items、data、total、page、page_size 字段的响应字典。
+        dict：包含 items、data、total、page、page_size 字段的字典。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(422)：start 不能晚于 end。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     if start and end and start > end:
         raise HTTPException(status_code=422, detail="start 不能晚于 end")
@@ -165,15 +163,16 @@ async def list_tangkang_glucose(
 async def tangkang_glucose_trend(
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
-    """糖康血糖趋势（接口 GET /glucose/trend）。
-
-    功能说明：后端接口 GET /glucose/trend 的处理函数，糖康血糖趋势并返回结果。
+    """糖康血糖趋势（GET /glucose/trend）。
 
     参数：
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 items 字段的响应字典。
+        dict：包含 items 字段的字典。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     rows = await tangkang.fetch_all(
         """
@@ -196,21 +195,21 @@ async def tangkang_glucose_stats(
     end: Optional[date] = Query(None),
     days: int = Query(7, ge=1, le=90),
 ):
-    """糖康血糖统计（接口 GET /glucose/stats）。
-
-    功能说明：后端接口 GET /glucose/stats 的处理函数，糖康血糖统计并返回结果。
+    """糖康血糖统计（GET /glucose/stats）。
 
     参数：
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
-        start（Optional[date]，date）：开始。
-        end（Optional[date]，date）：结束。
-        days（int）：天数。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
+        start (Optional[date])：开始日期（含）。
+        end (Optional[date])：结束日期（含）。
+        days (int)：统计天数（决定默认查询区间长度）。
 
     返回：
-        dict：包含 source、items 字段的响应字典。
+        dict：包含 source、items 字段的字典。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(422)：start 不能晚于 end。
+        HTTPException(422)：血糖统计范围最多90天。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     if start and end and start > end:
         raise HTTPException(status_code=422, detail="start 不能晚于 end")
@@ -252,20 +251,20 @@ async def update_tangkang_glucose(
     item: TkGlucoseUpdate,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
-    """更新糖康血糖（接口 PUT /glucose/update/{record_id}）。
-
-    功能说明：后端接口 PUT /glucose/update/{record_id} 的处理函数，更新糖康血糖并返回结果。
+    """更新糖康血糖（PUT /glucose/update/{record_id}）。
 
     参数：
-        record_id（int）：记录 ID。
-        item（TkGlucoseUpdate，糖康血糖更新）：单条数据对象。
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        record_id (int)：记录 ID。
+        item (TkGlucoseUpdate)：已通过 Pydantic 校验的请求体。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 msg 字段的响应字典。
+        dict：包含 msg 字段的字典。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(422)：没有需要更新的字段。
+        HTTPException(404)：记录不存在或无权更新。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     values = item.model_dump(exclude_unset=True)
     assignments = []
@@ -311,19 +310,18 @@ async def delete_tangkang_glucose(
     record_id: int,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
-    """删除糖康血糖（接口 DELETE /glucose/delete/{record_id}）。
-
-    功能说明：后端接口 DELETE /glucose/delete/{record_id} 的处理函数，删除糖康血糖并返回结果。
+    """删除糖康血糖（DELETE /glucose/delete/{record_id}）。
 
     参数：
-        record_id（int）：记录 ID。
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        record_id (int)：记录 ID。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 msg 字段的响应字典。
+        dict：包含 msg 字段的字典。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(404)：记录不存在或无权删除。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     affected = await tangkang.execute(
         "UPDATE tk_glucose_record SET is_deleted=1 WHERE id=%s AND user_id=%s AND is_deleted=0",

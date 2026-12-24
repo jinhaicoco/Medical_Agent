@@ -27,10 +27,10 @@ const CODE_TO_STATUS = {
 };
 
 /**
- * 格式化时间
+ * 将后端时间文本裁剪为 YYYY-MM-DD HH:mm
  *
- * @param {*} value 数值或取值
- * @returns {Promise<*>} 异步处理结果
+ * @param {string} value 后端返回的时间文本
+ * @returns {string} YYYY-MM-DD HH:mm 时间文本；空值返回空串
  */
 const formatTime = (value) => {
   const text = String(value || '').replace('T', ' ').trim();
@@ -61,7 +61,7 @@ Page({
   /**
    * 加载历史
    *
-   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   * @returns {Promise<void>} 无返回值；加载后刷新技术反馈列表
    */
   async loadHistory() {
     if (api.isLoggedIn()) {
@@ -91,7 +91,7 @@ Page({
    * 选择类型
    *
    * @param {Object} e 事件对象
-   * @returns {Promise<*>} 异步处理结果
+   * @returns {void} 无返回值
    */
   selectType(e) {
     this.setData({ activeType: e.currentTarget.dataset.type });
@@ -101,7 +101,7 @@ Page({
    * 处理内容输入事件
    *
    * @param {Object} e 事件对象
-   * @returns {Promise<*>} 异步处理结果
+   * @returns {void} 无返回值
    */
   onContentInput(e) {
     this.setData({ content: e.detail.value });
@@ -111,7 +111,7 @@ Page({
    * 处理联系人输入事件
    *
    * @param {Object} e 事件对象
-   * @returns {Promise<*>} 异步处理结果
+   * @returns {void} 无返回值
    */
   onContactInput(e) {
     this.setData({ contact: e.detail.value });
@@ -120,7 +120,7 @@ Page({
   /**
    * 选择图片
    *
-   * @returns {Promise<*>} 异步处理结果
+   * @returns {void} 无返回值
    */
   chooseImage() {
     const remain = 3 - this.data.images.length;
@@ -151,7 +151,7 @@ Page({
    * 预览图片
    *
    * @param {Object} e 事件对象
-   * @returns {Promise<*>} 异步处理结果
+   * @returns {void} 无返回值
    */
   previewImage(e) {
     const index = e.currentTarget.dataset.index;
@@ -165,7 +165,7 @@ Page({
    * 移除图片
    *
    * @param {Object} e 事件对象
-   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   * @returns {void} 无返回值
    */
   removeImage(e) {
     const index = e.currentTarget.dataset.index;
@@ -176,9 +176,10 @@ Page({
   /**
    * 提交反馈
    *
-   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   * @returns {Promise<void>} 无返回值；提交成功后清空表单并刷新历史
    */
   async submitFeedback() {
+    if (this.data.submitting) return;
     const content = this.data.content.trim();
     if (content.length < 5) {
       wx.showToast({ title: '请至少输入 5 个字，方便我们了解问题', icon: 'none' });
@@ -250,7 +251,7 @@ Page({
   /**
    * 跳转到在线客服页面
    *
-   * @returns {Object} 封装后的结果对象
+   * @returns {void} 无返回值
    */
   goService() {
     wx.navigateTo({ url: '/pages/service/service' });

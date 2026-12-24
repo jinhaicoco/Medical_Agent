@@ -34,16 +34,14 @@ class DietTemplateCreate(BaseModel):
     def strip_required_text(cls, value):
         """去除必填文本。
 
-        功能说明：去除必填文本。
-
         参数：
-            value：数值。
+            value：字段值。
 
         返回：
-            返回处理结果。
+            返回规范化后的字段值（可为 None），不合法时抛出 ValueError。
 
         异常：
-            ValueError：参数取值不合法时抛出。
+            ValueError：内容不能为空。
         """
         value = value.strip()
         if not value:
@@ -55,13 +53,11 @@ class DietTemplateCreate(BaseModel):
     def strip_remark(cls, value):
         """去除备注。
 
-        功能说明：去除备注。
-
         参数：
-            value：数值。
+            value：字段值。
 
         返回：
-            返回处理结果。
+            返回规范化后的字段值（可为 None），不合法时抛出 ValueError。
         """
         return value.strip() or None if value is not None else None
 
@@ -84,16 +80,14 @@ class DietTemplateUpdate(BaseModel):
     def strip_optional_text(cls, value):
         """去除可选文本。
 
-        功能说明：去除可选文本。
-
         参数：
-            value：数值。
+            value：字段值。
 
         返回：
-            返回处理结果。
+            返回规范化后的字段值（可为 None），不合法时抛出 ValueError。
 
         异常：
-            ValueError：参数取值不合法时抛出。
+            ValueError：内容不能为空。
         """
         if value is None:
             return None
@@ -107,13 +101,11 @@ class DietTemplateUpdate(BaseModel):
     def strip_optional_remark(cls, value):
         """去除可选备注。
 
-        功能说明：去除可选备注。
-
         参数：
-            value：数值。
+            value：字段值。
 
         返回：
-            返回处理结果。
+            返回规范化后的字段值（可为 None），不合法时抛出 ValueError。
         """
         return value.strip() or None if value is not None else None
 
@@ -127,13 +119,11 @@ class DietTemplateFromRecord(BaseModel):
     def strip_name(cls, value):
         """去除名称。
 
-        功能说明：去除名称。
-
         参数：
-            value：数值。
+            value：字段值。
 
         返回：
-            返回处理结果。
+            返回规范化后的字段值（可为 None），不合法时抛出 ValueError。
         """
         return value.strip() or None if value is not None else None
 
@@ -151,13 +141,11 @@ class DietTemplateUse(BaseModel):
     def strip_remark(cls, value):
         """去除备注。
 
-        功能说明：去除备注。
-
         参数：
-            value：数值。
+            value：字段值。
 
         返回：
-            返回处理结果。
+            返回规范化后的字段值（可为 None），不合法时抛出 ValueError。
         """
         return value.strip() or None if value is not None else None
 

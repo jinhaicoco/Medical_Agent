@@ -32,12 +32,11 @@ class TokenData:
 def get_secret_key() -> str:
     """获取密钥键。
 
-    功能说明：获取密钥键。
-
     返回：
-        str：函数处理结果。
+        str：变量 secret 的值。
 
     异常：
+        RuntimeError：JWT_SECRET_KEY 未配置、仍为示例值或长度不足32位，请在 .env 中设置随机密钥后再使用认证接口。
         RuntimeError：运行环境或状态异常时抛出。
     """
     secret = settings.JWT_SECRET_KEY.strip()
@@ -52,13 +51,11 @@ def get_password_hash(plain_password: str) -> str:
     # bcrypt 最多处理72字节，统一截断以保证哈希与校验一致。
     """获取密码哈希。
 
-    功能说明：获取密码哈希。
-
     参数：
-        plain_password（str）：明文密码。
+        plain_password (str)：明文密码。
 
     返回：
-        str：函数处理结果。
+        str：`hash` 的返回结果。
     """
     pwd_bytes = plain_password.encode("utf-8")[:72]
     pwd_truncated = pwd_bytes.decode("utf-8", errors="ignore")
@@ -68,14 +65,12 @@ def get_password_hash(plain_password: str) -> str:
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     """校验明文密码与哈希是否匹配。
 
-    功能说明：校验明文密码与哈希是否匹配。
-
     参数：
-        plain_password（str）：明文密码。
-        hashed_password（str）：明文密码。
+        plain_password (str)：明文密码。
+        hashed_password (str)：明文密码。
 
     返回：
-        bool：函数处理结果。
+        bool：`verify` 的返回结果。
     """
     try:
         pwd_bytes = plain_password.encode("utf-8")[:72]
@@ -88,13 +83,11 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 def hash_token(token: str) -> str:
     """哈希令牌。
 
-    功能说明：哈希令牌。
-
     参数：
-        token（str）：令牌字符串。
+        token (str)：令牌字符串。
 
     返回：
-        str：函数处理结果。
+        str：`hexdigest` 的返回结果。
     """
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
@@ -107,16 +100,14 @@ def _create_token(
 ) -> str:
     """创建令牌。
 
-    功能说明：创建令牌。
-
     参数：
-        data（dict）：请求数据。
-        expires_delta（timedelta）：过期时间delta。
-        token_type（str）：令牌字符串。
-        token_version（int）：令牌字符串。
+        data (dict)：请求数据。
+        expires_delta (timedelta)：过期时间delta。
+        token_type (str)：令牌字符串。
+        token_version (int)：令牌字符串。
 
     返回：
-        str：函数处理结果。
+        str：`encode` 的返回结果。
     """
     now = datetime.now(timezone.utc)
     payload = data.copy()
@@ -140,15 +131,13 @@ def create_access_token(
 ) -> str:
     """签发访问令牌。
 
-    功能说明：签发访问令牌。
-
     参数：
-        data（dict）：请求数据。
-        expires_delta（Optional[timedelta]，timedelta）：过期时间delta。
-        token_version（int）：令牌字符串。
+        data (dict)：请求数据。
+        expires_delta (Optional[timedelta])：过期时间delta。
+        token_version (int)：令牌字符串。
 
     返回：
-        str：函数处理结果。
+        str：`_create_token` 的处理结果。
     """
     return _create_token(
         data,
@@ -165,15 +154,13 @@ def create_refresh_token(
 ) -> str:
     """签发刷新令牌。
 
-    功能说明：签发刷新令牌。
-
     参数：
-        data（dict）：请求数据。
-        expires_delta（Optional[timedelta]，timedelta）：过期时间delta。
-        token_version（int）：令牌字符串。
+        data (dict)：请求数据。
+        expires_delta (Optional[timedelta])：过期时间delta。
+        token_version (int)：令牌字符串。
 
     返回：
-        str：函数处理结果。
+        str：`_create_token` 的处理结果。
     """
     return _create_token(
         data,
@@ -186,14 +173,12 @@ def create_refresh_token(
 def verify_token(token: str, expected_type: str = "access") -> Optional[TokenData]:
     """验证令牌。
 
-    功能说明：验证令牌。
-
     参数：
-        token（str）：令牌字符串。
-        expected_type（str）：类型。
+        token (str)：令牌字符串。
+        expected_type (str)：类型。
 
     返回：
-        Optional[TokenData]（令牌数据）：函数处理结果。
+        Optional[TokenData]：`TokenData` 的返回结果。
     """
     try:
         payload = jwt.decode(token, get_secret_key(), algorithms=[ALGORITHM])

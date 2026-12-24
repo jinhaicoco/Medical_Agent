@@ -10,15 +10,27 @@ from app.config.config import Settings, settings
 def validate_runtime_settings(config: Settings = settings) -> None:
     """校验运行时设置。
 
-    功能说明：校验运行时设置。
-
     参数：
-        config（Settings）：配置。
+        config (Settings)：运行配置（含当前用户与会话标识）。
 
     返回：
-        无返回值（None）。
+        无返回值。
 
     异常：
+        RuntimeError：DATABASE_SCHEMA_MODE 仅支持 legacy 或 tangkang。
+        RuntimeError：tangkang 模式要求 DATABASE_URL 指向 MySQL tangkang 数据库。
+        RuntimeError：tangkang 模式禁止使用 root/admin/sa，请配置 tk_app 应用账号。
+        RuntimeError：ENVIRONMENT 仅支持 development、test 或 production。
+        RuntimeError：生产环境必须设置至少32位且非示例值的 JWT_SECRET_KEY。
+        RuntimeError：生产环境禁止启用 DB_ECHO，避免在日志中写入健康数据。
+        RuntimeError：生产环境默认关闭 ACCESS_LOG，避免请求路径泄露账号信息。
+        RuntimeError：生产环境目前要求使用 MySQL；SQLite 仅建议用于开发和单机试用。
+        RuntimeError：生产环境禁止使用 root/admin/sa 数据库账号，请配置最小权限专用账号。
+        RuntimeError：生产环境 CORS_ORIGINS 必须明确指定 HTTPS 来源，不能使用通配符。
+        RuntimeError：生产环境 CORS_ORIGINS 中的每个来源都必须使用 HTTPS。
+        RuntimeError：生产环境必须配置 DEEPSEEK_API_KEY 才能启用 AI 问答。
+        RuntimeError：启用生产微信提醒时必须配置 WECHAT_APPID、WECHAT_SECRET、WECHAT_REMINDER_TEMPLATE_ID 和 INTERNAL_API_TOKEN。
+        RuntimeError：生产 INTERNAL_API_TOKEN 至少需要32位随机值。
         RuntimeError：运行环境或状态异常时抛出。
     """
     environment = config.ENVIRONMENT.strip().lower()

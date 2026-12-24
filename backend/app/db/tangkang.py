@@ -1,8 +1,11 @@
-"""Parameterized async access to the pre-provisioned TangKang MySQL schema.
+"""TangKang（tk_*）MySQL 数据访问层。
 
-The pool uses autocommit. This is intentional: TangKang stored procedures own
-their transactions and must not be wrapped in an application transaction.
-This module never executes DDL.
+设计约束：
+- 连接池开启 autocommit：存储过程自行管理事务边界，应用层不应再包一层事务；
+- 只允许执行参数化查询与预置存储过程，模块内不执行任何 DDL；
+- 存储过程通过 ``SIGNAL SQLSTATE '45000'`` 抛出的业务错误（错误码 1644）转换为
+  ``TangKangBusinessError``，其余数据库错误转换为 ``TangKangDatabaseError``，
+  避免把底层 SQL 细节泄露给接口调用方。
 """
 
 from __future__ import annotations
@@ -31,13 +34,7 @@ _pool_lock: Optional[asyncio.Lock] = None
 
 
 def _get_pool_lock() -> asyncio.Lock:
-    """获取连接池加锁。
-
-    功能说明：获取连接池加锁。
-
-    返回：
-        asyncio.Lock（asyncioLock）：函数处理结果。
-    """
+    """惰性返回连接池初始化锁（首次调用时创建，避免导入阶段依赖事件循环）。"""
     global _pool_lock
     if _pool_lock is None:
         _pool_lock = asyncio.Lock()
@@ -45,24 +42,18 @@ def _get_pool_lock() -> asyncio.Lock:
 
 
 class TangKangDatabaseError(RuntimeError):
-    """TangKangDatabaseError 业务异常类：TangKang数据库错误异常类。"""
-    pass
+    """TangKang 数据库访问失败（连接、SQL 执行或 schema 校验异常）。"""
 
 
 class TangKangBusinessError(ValueError):
-    """A SIGNAL SQLSTATE 45000 returned by a stored procedure."""
+    """存储过程主动抛出的业务错误（MySQL 错误码 1644），消息可直接展示给用户。"""
 
 
 def _url():
-    """地址。
+    """校验并返回 TangKang 数据库连接 URL。
 
-    功能说明：地址。
-
-    返回：
-        返回处理结果。
-
-    异常：
-        RuntimeError：运行环境或状态异常时抛出。
+    仅允许连接 MySQL 的 ``tangkang`` 库，且禁止使用 root/admin/sa 等高权限账号，
+    防止误连旧库或生产库越权操作。
     """
     url = make_url(settings.DATABASE_URL)
     if url.get_backend_name() != "mysql" or url.database != "tangkang":
@@ -73,15 +64,10 @@ def _url():
 
 
 async def open_pool() -> None:
-    """打开连接池。
+    """创建全局连接池（幂等，双重检查 + 锁防止并发重复创建）。
 
-    功能说明：打开连接池。
-
-    返回：
-        无返回值（None）。
-
-    异常：
-        TangKangDatabaseError：出现该错误时抛出，具体条件见函数内 raise 语句。
+    连接参数：utf8mb4 字符集、autocommit、1~10 个连接、10 秒连接超时，
+    会话时区固定为东八区以与业务时间口径一致。
     """
     global _pool
     if _pool is not None:
@@ -111,13 +97,7 @@ async def open_pool() -> None:
 
 
 async def close_pool() -> None:
-    """关闭连接池。
-
-    功能说明：关闭连接池。
-
-    返回：
-        无返回值（None）。
-    """
+    """关闭全局连接池并等待所有连接释放；重复调用安全。"""
     global _pool
     if _pool is None:
         return
@@ -128,15 +108,10 @@ async def close_pool() -> None:
 
 @asynccontextmanager
 async def connection():
-    """连接。
-
-    功能说明：连接。
-
-    返回：
-        无返回值（None）。
+    """从连接池借出一个连接的异步上下文管理器，退出时自动归还。
 
     异常：
-        RuntimeError：运行环境或状态异常时抛出。
+        RuntimeError：应用尚未执行 ``open_pool``（lifespan 启动阶段完成）。
     """
     if _pool is None:
         raise RuntimeError("TangKang 连接池尚未初始化")
@@ -145,17 +120,7 @@ async def connection():
 
 
 async def fetch_all(sql: str, params: tuple = ()) -> list[dict]:
-    """获取全部。
-
-    功能说明：获取全部。
-
-    参数：
-        sql（str）：入参 sql。
-        params（tuple）：参数。
-
-    返回：
-        list[dict]（列表）：函数处理结果。
-    """
+    """执行参数化 SELECT 并返回全部行（每行为 ``dict``）。"""
     async with connection() as conn:
         async with conn.cursor(aiomysql.DictCursor) as cursor:
             await cursor.execute(sql, params)
@@ -163,17 +128,7 @@ async def fetch_all(sql: str, params: tuple = ()) -> list[dict]:
 
 
 async def fetch_one(sql: str, params: tuple = ()) -> Optional[dict]:
-    """获取单个。
-
-    功能说明：获取单个。
-
-    参数：
-        sql（str）：入参 sql。
-        params（tuple）：参数。
-
-    返回：
-        Optional[dict]（dict）：函数处理结果。
-    """
+    """执行参数化 SELECT 并返回第一行字典；无结果时返回 None。"""
     async with connection() as conn:
         async with conn.cursor(aiomysql.DictCursor) as cursor:
             await cursor.execute(sql, params)
@@ -181,7 +136,7 @@ async def fetch_one(sql: str, params: tuple = ()) -> Optional[dict]:
 
 
 async def execute(sql: str, params: tuple = ()) -> int:
-    """Execute one parameterized ordinary DML statement in autocommit mode."""
+    """执行单条参数化 DML（autocommit）并返回受影响行数。"""
     async with connection() as conn:
         async with conn.cursor() as cursor:
             await cursor.execute(sql, params)
@@ -219,16 +174,7 @@ LEFT JOIN tk_user_profile p ON p.user_id = u.id
 
 
 async def get_user_by_login(identifier: str) -> Optional[dict]:
-    """获取用户按登录。
-
-    功能说明：获取用户按登录。
-
-    参数：
-        identifier（str）：入参 identifier。
-
-    返回：
-        Optional[dict]（dict）：函数处理结果。
-    """
+    """按登录标识查询用户：同时匹配用户名与手机号（含资料表字段）。"""
     return await fetch_one(
         _USER_SELECT + " WHERE (u.username=%s OR u.phone=%s) LIMIT 1",
         (identifier, identifier),
@@ -236,16 +182,7 @@ async def get_user_by_login(identifier: str) -> Optional[dict]:
 
 
 async def get_user_by_username(username: str) -> Optional[dict]:
-    """获取用户按用户名。
-
-    功能说明：获取用户按用户名。
-
-    参数：
-        username（str）：用户名。
-
-    返回：
-        Optional[dict]（dict）：函数处理结果。
-    """
+    """按用户名精确查询用户（含资料表字段），不存在返回 None。"""
     return await fetch_one(
         _USER_SELECT + " WHERE u.username=%s LIMIT 1",
         (username,),
@@ -253,16 +190,7 @@ async def get_user_by_username(username: str) -> Optional[dict]:
 
 
 async def get_user_by_openid(openid: str) -> Optional[dict]:
-    """获取用户按OpenID。
-
-    功能说明：获取用户按OpenID。
-
-    参数：
-        openid（str）：入参 openid。
-
-    返回：
-        Optional[dict]（dict）：函数处理结果。
-    """
+    """按微信 openid 反查已绑定用户（含资料表字段）。"""
     return await fetch_one(
         _USER_SELECT
         + " WHERE u.id = (SELECT user_id FROM tk_user_wechat WHERE openid=%s) LIMIT 1",
@@ -275,7 +203,12 @@ async def bind_wechat(
     openid: str,
     unionid: Optional[str] = None,
 ) -> None:
-    """Bind one WeChat identity to a TangKang user without cross-account takeover."""
+    """把微信 openid/unionid 绑定到指定用户。
+
+    先对 ``tk_user_wechat`` 行加排他锁（``FOR UPDATE``）再判断归属：若该 openid
+    已绑定到其他账号则抛出 ``ValueError``，防止跨账号抢占；同一用户重复绑定
+    通过 ``ON DUPLICATE KEY UPDATE`` 幂等覆盖。
+    """
     async with connection() as conn:
         try:
             await conn.begin()
@@ -313,19 +246,17 @@ async def insert_user(
 ) -> int:
     """插入用户。
 
-    功能说明：插入用户。
-
     参数：
-        username（str）：用户名。
-        phone（str）：手机号。
-        password_hash（str）：明文密码。
-        nickname（str）：昵称。
-        gender（int）：性别。
+        username (str)：用户名。
+        phone (str)：手机号。
+        password_hash (str)：明文密码。
+        nickname (str)：昵称。
+        gender (int)：性别。
         birthday：生日。
-        register_source（int）：注册来源。
+        register_source (int)：注册来源。
 
     返回：
-        int：函数处理结果。
+        返回 int() 转换后的值。
     """
     async with connection() as conn:
         async with conn.cursor() as cursor:
@@ -358,18 +289,16 @@ async def create_auth_session(
 ) -> int:
     """创建认证会话。
 
-    功能说明：创建认证会话。
-
     参数：
-        user_id（int）：用户 ID。
-        refresh_jti（str）：刷新jti。
-        refresh_hash（str）：刷新哈希。
-        user_agent（Optional[str]，str）：当前用户对象。
-        ip_address（Optional[str]，str）：IP地址。
+        user_id (int)：用户 ID。
+        refresh_jti (str)：刷新jti。
+        refresh_hash (str)：刷新哈希。
+        user_agent (Optional[str])：当前用户对象。
+        ip_address (Optional[str])：IP地址。
         expires_at：过期时间at。
 
     返回：
-        int：函数处理结果。
+        返回 int() 转换后的值。
     """
     async with connection() as conn:
         async with conn.cursor() as cursor:
@@ -394,13 +323,11 @@ async def create_auth_session(
 async def get_auth_session(refresh_jti: str) -> Optional[dict]:
     """获取认证会话。
 
-    功能说明：获取认证会话。
-
     参数：
-        refresh_jti（str）：刷新jti。
+        refresh_jti (str)：刷新jti。
 
     返回：
-        Optional[dict]（dict）：函数处理结果。
+        Optional[dict]：获取认证会话的结果。
     """
     return await fetch_one(
         "SELECT * FROM tk_auth_session WHERE refresh_jti=%s",
@@ -411,13 +338,11 @@ async def get_auth_session(refresh_jti: str) -> Optional[dict]:
 async def revoke_auth_session(session_id: int) -> bool:
     """撤销认证会话。
 
-    功能说明：撤销认证会话。
-
     参数：
-        session_id（int）：数据库会话对象。
+        session_id (int)：数据库会话对象。
 
     返回：
-        bool：函数处理结果。
+        bool：条件成立返回 True，否则返回 False。
     """
     async with connection() as conn:
         async with conn.cursor() as cursor:
@@ -446,13 +371,11 @@ async def rotate_auth_session(session_id: int, expected_hash: str) -> bool:
 async def revoke_all_auth_sessions(user_id: int) -> int:
     """撤销全部认证会话。
 
-    功能说明：撤销全部认证会话。
-
     参数：
-        user_id（int）：用户 ID。
+        user_id (int)：用户 ID。
 
     返回：
-        int：函数处理结果。
+        返回 int() 转换后的值。
     """
     async with connection() as conn:
         async with conn.cursor() as cursor:
@@ -465,16 +388,7 @@ async def revoke_all_auth_sessions(user_id: int) -> int:
 
 
 async def list_auth_sessions(user_id: int) -> list[dict]:
-    """列出认证会话。
-
-    功能说明：列出认证会话。
-
-    参数：
-        user_id（int）：用户 ID。
-
-    返回：
-        list[dict]（列表）：函数处理结果。
-    """
+    """列出用户当前有效会话（未撤销且未过期），最多返回最近 100 条。"""
     return await fetch_all(
         """
         SELECT id, user_agent, ip, expires_at, revoked_at, created_at
@@ -490,14 +404,12 @@ async def list_auth_sessions(user_id: int) -> list[dict]:
 async def revoke_owned_auth_session(user_id: int, session_id: int) -> bool:
     """撤销已拥有认证会话。
 
-    功能说明：撤销已拥有认证会话。
-
     参数：
-        user_id（int）：用户 ID。
-        session_id（int）：数据库会话对象。
+        user_id (int)：用户 ID。
+        session_id (int)：数据库会话对象。
 
     返回：
-        bool：函数处理结果。
+        bool：条件成立返回 True，否则返回 False。
     """
     async with connection() as conn:
         async with conn.cursor() as cursor:
@@ -510,7 +422,11 @@ async def revoke_owned_auth_session(user_id: int, session_id: int) -> bool:
 
 
 def time_text(value) -> Optional[str]:
-    """Normalize MySQL TIME (aiomysql returns timedelta) to HH:MM."""
+    """把 MySQL TIME 值统一格式化 ``HH:MM``。
+
+    aiomysql 对 TIME 列可能返回 ``timedelta``、``time`` 或字符串，这里兼容三种
+    形态，便于按时间字符串与用药计划比对。
+    """
     if value is None:
         return None
     if isinstance(value, timedelta):
@@ -533,7 +449,12 @@ async def sync_medication_plan_times(
     times: list[str],
     repeat_days: Optional[list[int]] = None,
 ) -> None:
-    """Align reminder rows with the edited times without deleting historical logs."""
+    """同步用药提醒计划（``tk_medication_plan``）与编辑后的服药时间。
+
+    采用“软对齐”而非删除重建：新时间对应的行置 ``status=1``，被移除的时间对应
+    行置 ``status=0``，从而保留历史服药日志的关联。同时更新
+    ``tk_medication.frequency`` 为新的服药次数。
+    """
     normalized = sorted(set(times))
     repeat_text = ",".join(str(day) for day in repeat_days) if repeat_days else None
     async with connection() as conn:
@@ -596,7 +517,12 @@ async def call_procedure(
     params: tuple = (),
     out_variables: tuple[str, ...] = (),
 ) -> tuple:
-    """Call a statically named stored procedure; never open an outer transaction."""
+    """调用预置存储过程并返回所有 OUT 变量的值元组。
+
+    安全约束：过程名只允许字母数字下划线，OUT 变量必须以 ``@out_`` 开头，
+    防止通过接口参数拼入任意 SQL。若存储过程抛出业务错误（1644）则转为
+    ``TangKangBusinessError``；其它数据库错误转为 ``TangKangDatabaseError``。
+    """
     if not procedure.replace("_", "").isalnum():
         raise ValueError("Invalid stored-procedure identifier")
     if any(
@@ -629,13 +555,7 @@ async def call_procedure(
 
 
 async def object_counts() -> dict[str, int]:
-    """对象计数。
-
-    功能说明：对象计数。
-
-    返回：
-        dict[str, int]（dictstrint）：函数处理结果。
-    """
+    """统计 ``tangkang`` 库中表、视图、函数、存储过程的数量。"""
     row = await fetch_one(
         """
         SELECT
@@ -659,15 +579,10 @@ async def object_counts() -> dict[str, int]:
 
 
 async def verify_schema() -> dict[str, int]:
-    """验证数据模型。
-
-    功能说明：验证数据模型。
-
-    返回：
-        dict[str, int]（dictstrint）：函数处理结果。
+    """校验 TangKang schema 与约定对象数量一致，并确认核心视图可读。
 
     异常：
-        TangKangDatabaseError：出现该错误时抛出，具体条件见函数内 raise 语句。
+        TangKangDatabaseError：对象数量与 ``EXPECTED_OBJECT_COUNTS`` 不一致。
     """
     counts = await object_counts()
     if counts != EXPECTED_OBJECT_COUNTS:

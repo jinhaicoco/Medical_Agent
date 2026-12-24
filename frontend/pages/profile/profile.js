@@ -15,6 +15,7 @@ Page({
     genderIndex: 0,
     age: '',
     genders: GENDERS,
+    saving: false,
   },
 
   /**
@@ -41,7 +42,7 @@ Page({
   /**
    * 加载个人资料
    *
-   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   * @returns {Promise<void>} 无返回值；加载后刷新页面资料
    */
   async loadProfile() {
     const userInfo = wx.getStorageSync('userInfo');
@@ -130,7 +131,7 @@ Page({
    * 处理昵称输入事件
    *
    * @param {Object} e 事件对象
-   * @returns {Promise<*>} 异步处理结果
+   * @returns {void} 无返回值
    */
   onNicknameInput(e) {
     this.setData({ nickName: e.detail.value });
@@ -140,7 +141,7 @@ Page({
    * 处理年龄输入事件
    *
    * @param {Object} e 事件对象
-   * @returns {Promise<*>} 异步处理结果
+   * @returns {void} 无返回值
    */
   onAgeInput(e) {
     this.setData({ age: e.detail.value });
@@ -150,7 +151,7 @@ Page({
    * 处理性别变更事件
    *
    * @param {Object} e 事件对象
-   * @returns {Promise<*>} 异步处理结果
+   * @returns {void} 无返回值
    */
   onGenderChange(e) {
     this.setData({ genderIndex: Number(e.detail.value) });
@@ -159,9 +160,10 @@ Page({
   /**
    * 保存个人资料
    *
-   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   * @returns {Promise<void>} 无返回值；保存成功后更新本地缓存与提示
    */
   async saveProfile() {
+    if (this.data.saving) return;
     const { avatarUrl, nickName, genderIndex, age } = this.data;
     const trimmedName = nickName.trim();
 
@@ -173,6 +175,7 @@ Page({
       wx.showToast({ title: '请输入有效年龄', icon: 'none' });
       return;
     }
+    this.setData({ saving: true });
 
     const current = wx.getStorageSync('userInfo') || {};
     const rawPhone = current.rawPhone || current.phone || '';
@@ -215,13 +218,13 @@ Page({
       } catch (error) {
         wx.showToast({ title: (error && error.message) || '资料同步失败，已保存到本机', icon: 'none' });
         app.setUserInfo(nextUser);
-        this.setData({ isLoggedIn: true });
+        this.setData({ isLoggedIn: true, saving: false });
         return;
       }
     }
 
     app.setUserInfo(nextUser);
-    this.setData({ isLoggedIn: true });
+    this.setData({ isLoggedIn: true, saving: false });
     wx.showToast({ title: '资料已保存', icon: 'success' });
 
     setTimeout(() => {
@@ -232,7 +235,7 @@ Page({
   /**
    * 变更手机号
    *
-   * @returns {Object} 封装后的结果对象
+   * @returns {void} 无返回值
    */
   changePhone() {
     wx.showModal({

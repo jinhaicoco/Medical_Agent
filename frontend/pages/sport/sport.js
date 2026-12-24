@@ -33,6 +33,7 @@ Page({
     exerciseHistory: [],
     // 今日运动汇总（后端 /sport/summary）
     todaySummary: null,
+    saving: false,
     elderMode: false,
   },
 
@@ -239,7 +240,7 @@ Page({
       /**
        * 接口调用失败的回调函数
        *
-       * @param {*} err 传入的 err
+       * @param {Error|Object} err 请求失败时返回的错误对象（含 errMsg）
        * @returns {void} 无返回值
        */
       fail: (err) => {
@@ -346,6 +347,7 @@ Page({
    */
   saveExercise: async function () {
     const that = this;
+    if (this.data.saving) return;
     const { typeIndex, duration, intensity } = this.data.formData;
 
     // 表单校验
@@ -353,6 +355,7 @@ Page({
       util.showToast('请输入有效的运动时长');
       return;
     }
+    this.setData({ saving: true });
 
     // 计算消耗卡路里（粗略估算）
     // 不同强度的MET值：低=3，中=5，高=8
@@ -391,6 +394,7 @@ Page({
     }
 
     if (remoteError && [400, 422].includes(remoteError.statusCode)) {
+      that.setData({ saving: false });
       util.showToast(remoteError.message || '运动记录保存失败，请检查输入', 'none');
       return;
     }
@@ -421,7 +425,7 @@ Page({
       util.showToast('运动记录保存成功', 'success');
     }
 
-    that.setData({ 'formData.duration': '' });
+    that.setData({ 'formData.duration': '', saving: false });
 
     if (remoteSaved) {
       that.loadExerciseHistory();

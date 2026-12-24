@@ -167,7 +167,7 @@ Page({
      * 失败登录
      *
      * @param {string} message 消息内容
-     * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+     * @returns {void} 无返回值；重置登录中状态并提示失败原因
      */
     const failLogin = (message) => {
       this.setData({ wechatLoading: false });
@@ -243,7 +243,7 @@ Page({
      * 登录使用手机号编码
      *
      * @param {*} wechatCode 微信编码
-     * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+     * @returns {Promise<void>} 无返回值；完成微信手机号登录并同步本机记录
      */
     const loginWithPhoneCode = async (wechatCode) => {
       try {

@@ -17,6 +17,7 @@ Page({
   data: {
     plan: { ...DEFAULT_PLAN },
     savedAt: '',
+    saving: false,
     actions: [
       { icon: '🩸', title: '记录一次血糖', desc: '空腹、餐后或睡前均可', route: '/pages/blood/blood' },
       { icon: '💊', title: '完成用药打卡', desc: '按计划服药并记录', route: '/pages/medicine/medicine' },
@@ -44,7 +45,7 @@ Page({
   /**
    * 加载远程计划
    *
-   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   * @returns {Promise<void>} 无返回值；加载后写入页面计划数据
    */
   async loadRemotePlan() {
     if (!api.isLoggedIn()) return;
@@ -92,7 +93,7 @@ Page({
    * 处理计划输入事件
    *
    * @param {Object} e 事件对象
-   * @returns {Promise<*>} 异步处理结果
+   * @returns {void} 无返回值
    */
   onPlanInput(e) {
     const field = e.currentTarget.dataset.field;
@@ -103,8 +104,8 @@ Page({
    * 持久化计划
    *
    * @param {*} plan 计划
-   * @param {*} savedAt 传入的 savedAt
-   * @returns {Promise<*>} 异步处理结果
+   * @param {number} savedAt 保存时间戳（毫秒）
+   * @returns {Promise<void>} 无返回值；远程失败时回退本地缓存
    */
   async persistPlan(plan, savedAt) {
     wx.setStorageSync('healthPlan', { plan, savedAt });
@@ -139,9 +140,10 @@ Page({
   /**
    * 保存计划
    *
-   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   * @returns {Promise<void>} 无返回值；保存成功后给出提示
    */
   async savePlan() {
+    if (this.data.saving) return;
     const plan = this.data.plan;
     const numericFields = ['fastingMin', 'fastingMax', 'postMealMax', 'stepsGoal', 'exerciseMinutes', 'waterCups'];
     const invalid = numericFields.some((field) => !plan[field] || Number(plan[field]) <= 0);
@@ -158,21 +160,22 @@ Page({
     const now = new Date();
     const savedAt = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 
+    this.setData({ saving: true });
     try {
       await this.persistPlan(plan, savedAt);
     } catch (error) {
       wx.showToast({ title: (error && error.message) || '同步失败，已保存到本机', icon: 'none' });
-      this.setData({ savedAt });
+      this.setData({ savedAt, saving: false });
       return;
     }
-    this.setData({ savedAt });
+    this.setData({ savedAt, saving: false });
     wx.showToast({ title: '健康计划已保存', icon: 'success' });
   },
 
   /**
    * 重置计划
    *
-   * @returns {Promise<*>} 异步处理结果
+   * @returns {void} 无返回值
    */
   resetPlan() {
     wx.showModal({
@@ -203,7 +206,7 @@ Page({
    * 跳转到指定页面
    *
    * @param {Object} e 事件对象
-   * @returns {Object} 封装后的结果对象
+   * @returns {void} 无返回值
    */
   goPage(e) {
     const route = e.currentTarget.dataset.route;
@@ -213,7 +216,7 @@ Page({
   /**
    * 跳转到报告页面
    *
-   * @returns {Object} 封装后的结果对象
+   * @returns {void} 无返回值
    */
   goReport() {
     wx.navigateTo({ url: '/pages/report/report' });

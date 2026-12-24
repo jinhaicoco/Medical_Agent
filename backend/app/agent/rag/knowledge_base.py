@@ -15,17 +15,15 @@ logger = logging.getLogger(__name__)
 def init_document(doc_path=str(APP_DIR / "agent" / "knowledge_base")):
     """初始化文档。
 
-    功能说明：初始化文档。
-
     参数：
         doc_path：doc路径。
 
     返回：
-        返回处理结果。
+        结果：变量 doc 的值。
 
     异常：
-        ValueError：参数取值不合法时抛出。
-        FileNotFoundError：出现该错误时抛出，具体条件见函数内 raise 语句。
+        FileNotFoundError。
+        ValueError：知识库文档是空的。
     """
     doc_path=Path(doc_path)
     if not doc_path.exists():
@@ -40,13 +38,11 @@ def init_document(doc_path=str(APP_DIR / "agent" / "knowledge_base")):
 def cut_chunks(doc):
     """切分chunks。
 
-    功能说明：切分chunks。
-
     参数：
-        doc：入参 doc。
+        doc：参数 doc。
 
     返回：
-        返回处理结果。
+        结果：变量 chunks 的值。
     """
     spliter=RecursiveCharacterTextSplitter(
         chunk_size=750,chunk_overlap=150)
@@ -57,13 +53,11 @@ def cut_chunks(doc):
 def init_embedding():
     """初始化嵌入。
 
-    功能说明：初始化嵌入。
-
     返回：
-        返回处理结果。
+        结果：变量 embedding 的值。
 
     异常：
-        FileNotFoundError：出现该错误时抛出，具体条件见函数内 raise 语句。
+        FileNotFoundError。
     """
     embedding_path=str(APP_DIR/"agent"/"embedding_models"/"BAAI"/'bge-base-zh-v1___5')
     embedding_path=Path(embedding_path)
@@ -77,12 +71,11 @@ def init_embedding():
 def init_vector():
     """初始化向量。
 
-    功能说明：初始化向量。
-
     返回：
-        返回处理结果。
+        结果：变量 vector 的值。
 
     异常：
+        RuntimeError：已有向量库无法加载，未执行自动删除。
         RuntimeError：运行环境或状态异常时抛出。
     """
     db_file=Path(settings.vector_dir)/"chroma.sqlite3"

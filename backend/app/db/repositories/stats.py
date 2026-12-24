@@ -18,14 +18,12 @@ from app.db.models import (
 def _round(value, digits: int = 1):
     """轮次。
 
-    功能说明：轮次。
-
     参数：
-        value：数值。
-        digits（int）：入参 digits。
+        value：字段值。
+        digits (int)：参数 digits。
 
     返回：
-        返回处理结果。
+        返回函数处理后的结果。
     """
     return round(float(value), digits) if value is not None else None
 
@@ -39,17 +37,15 @@ async def glucose_stats(
 ) -> dict:
     """血糖统计。
 
-    功能说明：血糖统计。
-
     参数：
-        username（str）：用户名。
-        start（datetime）：开始。
-        end（datetime）：结束。
-        target_min（float）：入参 target_min。
-        target_max（float）：入参 target_max。
+        username (str)：用户名。
+        start (datetime)：开始日期（含）。
+        end (datetime)：结束日期（含）。
+        target_min (float)：参数 target_min。
+        target_max (float)：参数 target_max。
 
     返回：
-        dict：函数处理结果。
+        dict：包含 count、average、min、max、target_min、target_max、target_rate、trend 字段的字典。
     """
     async with AsyncSessionLocal() as session:
         conditions = [
@@ -110,15 +106,13 @@ async def glucose_stats(
 async def sport_stats(username: str, start: datetime, end: datetime) -> dict:
     """运动统计。
 
-    功能说明：运动统计。
-
     参数：
-        username（str）：用户名。
-        start（datetime）：开始。
-        end（datetime）：结束。
+        username (str)：用户名。
+        start (datetime)：开始日期（含）。
+        end (datetime)：结束日期（含）。
 
     返回：
-        dict：函数处理结果。
+        dict：包含 count、total_duration、total_calories、average_duration、total_steps、average_steps、step_days 字段的字典。
     """
     async with AsyncSessionLocal() as session:
         result = await session.execute(
@@ -160,15 +154,13 @@ async def sport_stats(username: str, start: datetime, end: datetime) -> dict:
 async def medicine_stats(username: str, start: datetime, end: datetime) -> dict:
     """药品统计。
 
-    功能说明：药品统计。
-
     参数：
-        username（str）：用户名。
-        start（datetime）：开始。
-        end（datetime）：结束。
+        username (str)：用户名。
+        start (datetime)：开始日期（含）。
+        end (datetime)：结束日期（含）。
 
     返回：
-        dict：函数处理结果。
+        dict：包含 source、scheduled_count、taken_count、missed_count、skipped_count、adherence_rate 字段的字典。
     """
     from app.db.repositories.medicine_plan import adherence_stats
 
@@ -215,18 +207,16 @@ async def report_summary(
 ) -> dict:
     """报告摘要。
 
-    功能说明：报告摘要。
-
     参数：
-        username（str）：用户名。
-        start（datetime）：开始。
-        end（datetime）：结束。
-        report_type（str）：类型。
-        target_min（float）：入参 target_min。
-        target_max（float）：入参 target_max。
+        username (str)：用户名。
+        start (datetime)：开始日期（含）。
+        end (datetime)：结束日期（含）。
+        report_type (str)：类型。
+        target_min (float)：参数 target_min。
+        target_max (float)：参数 target_max。
 
     返回：
-        dict：函数处理结果。
+        dict：包含 type、start、end、score、glucose、sport、medicine、diet、exercise_goal_minutes、exercise_goal_rate 等 字段的字典。
     """
     glucose = await glucose_stats(username, start, end, target_min, target_max)
     sport = await sport_stats(username, start, end)

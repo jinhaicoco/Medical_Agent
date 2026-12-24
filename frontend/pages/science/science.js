@@ -16,6 +16,7 @@ Page({
     list: [],
     featured: [],
     featuredIndex: 0,
+    refreshing: false,
     total: articles.length,
   },
 
@@ -37,12 +38,12 @@ Page({
   /**
    * 加载远程文章
    *
-   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   * @returns {Promise<void>} 无返回值；加载后刷新文章列表
    */
   async loadRemoteArticles() {
     if (!api.isLoggedIn()) return;
     try {
-      const res = await api.listArticles({ page: 1, page_size: 50 });
+      const res = await api.listArticles({ page: 1, page_size: 100 });
       const remote = (res.items || [])
         .map(mapBackendArticle)
         .filter((item) => item && item.title);
@@ -63,7 +64,7 @@ Page({
    * 处理精选变更事件
    *
    * @param {Object} e 事件对象
-   * @returns {Object} 封装后的结果对象
+   * @returns {void} 无返回值
    */
   onFeaturedChange(e) {
     this.setData({ featuredIndex: e.detail.current });
@@ -73,7 +74,7 @@ Page({
    * 切换到 tabBar 页面
    *
    * @param {Object} e 事件对象
-   * @returns {Object} 封装后的结果对象
+   * @returns {void} 无返回值
    */
   switchTab(e) {
     const tab = e.currentTarget.dataset.tab;
@@ -85,7 +86,7 @@ Page({
    * 处理搜索输入事件
    *
    * @param {Object} e 事件对象
-   * @returns {Object} 封装后的结果对象
+   * @returns {void} 无返回值
    */
   onSearchInput(e) {
     const keyword = e.detail.value;
@@ -96,9 +97,9 @@ Page({
   /**
    * 应用筛选
    *
-   * @param {*} tab 传入的 tab
+   * @param {string} tab 标签标识
    * @param {string} keyword 搜索关键词
-   * @returns {Object} 封装后的结果对象
+   * @returns {void} 无返回值
    */
   applyFilter(tab, keyword) {
     const kw = (keyword || '').trim();
@@ -123,7 +124,7 @@ Page({
   /**
    * 清空搜索
    *
-   * @returns {Object} 封装后的结果对象
+   * @returns {void} 无返回值
    */
   clearSearch() {
     this.setData({ keyword: '' });
@@ -134,7 +135,7 @@ Page({
    * 跳转到文章页面
    *
    * @param {Object} e 事件对象
-   * @returns {Object} 封装后的结果对象
+   * @returns {void} 无返回值
    */
   goArticle(e) {
     const id = e.currentTarget.dataset.id;
@@ -144,7 +145,7 @@ Page({
   /**
    * 跳转到AI页面
    *
-   * @returns {Object} 封装后的结果对象
+   * @returns {void} 无返回值
    */
   goAI() {
     wx.navigateTo({ url: '/pages/ai/ai' });
@@ -153,16 +154,60 @@ Page({
   /**
    * 跳转到收藏页面
    *
-   * @returns {Object} 封装后的结果对象
+   * @returns {void} 无返回值
    */
   goFav() {
     wx.navigateTo({ url: '/pages/favorites/favorites' });
   },
 
   /**
-   * 页面生命周期：用户点击分享时触发，返回分享内容
+   * 更新最近与血糖相关的科普文章（从网络资讯源采集）
    *
-   * @returns {void} 无返回值
+   * @returns {Promise<void>} 无返回值；刷新完成后提示新增篇数
+   */
+  async onRefreshArticles() {
+    if (this.data.refreshing) return;
+
+    if (!api.isLoggedIn()) {
+      wx.showModal({
+        title: '需要登录',
+        content: '登录后才能更新最新科普文章',
+        confirmText: '去登录',
+        success: (res) => {
+          if (res.confirm) {
+            wx.navigateTo({ url: '/pages/login/login' });
+          }
+        },
+      });
+      return;
+    }
+
+    this.setData({ refreshing: true });
+    wx.showLoading({ title: '更新中...', mask: true });
+    try {
+      const res = await api.refreshArticles();
+      await this.loadRemoteArticles();
+      wx.hideLoading();
+      const added = Number(res && res.added) || 0;
+      wx.showToast({
+        title: added > 0 ? `已更新 ${added} 篇新文章` : '暂无新的血糖相关文章',
+        icon: 'none',
+      });
+    } catch (error) {
+      wx.hideLoading();
+      wx.showToast({
+        title: (error && error.message) || '更新失败，请稍后重试',
+        icon: 'none',
+      });
+    } finally {
+      this.setData({ refreshing: false });
+    }
+  },
+
+  /**
+   * 页面生命周期：用户点击分享时触发，返回分享标题与路径
+   *
+   * @returns {{title: string, path: string}} 微信分享卡片配置
    */
   onShareAppMessage() {
     return {

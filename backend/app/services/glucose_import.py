@@ -42,16 +42,15 @@ class GlucoseImportError(ValueError):
 def _decode_csv(content: bytes) -> str:
     """解码CSV。
 
-    功能说明：解码CSV。
-
     参数：
-        content（bytes）：内容。
+        content (bytes)：正文内容。
 
     返回：
-        str：函数处理结果。
+        str：`decode` 的返回结果。
 
     异常：
-        GlucoseImportError：出现该错误时抛出，具体条件见函数内 raise 语句。
+        GlucoseImportError：CSV 文件为空。
+        GlucoseImportError：CSV 编码不支持，请保存为 UTF-8 或 GB18030。
     """
     if not content:
         raise GlucoseImportError("CSV 文件为空")
@@ -66,16 +65,16 @@ def _decode_csv(content: bytes) -> str:
 def _parse_datetime(value: str) -> datetime:
     """解析日期时间。
 
-    功能说明：解析日期时间。
-
     参数：
-        value（str）：数值。
+        value (str)：字段值。
 
     返回：
-        datetime：函数处理结果。
+        datetime：变量 parsed 的值。
 
     异常：
-        ValueError：参数取值不合法时抛出。
+        ValueError：记录时间不能为空。
+        ValueError：时间格式无效，请使用 YYYY-MM-DD HH:MM。
+        ValueError：记录时间不能晚于当前时间。
     """
     raw = value.strip()
     if not raw:
@@ -112,16 +111,17 @@ def _parse_datetime(value: str) -> datetime:
 def _normalized_headers(fieldnames: Optional[list[str]]) -> dict[str, str]:
     """规范化请求头。
 
-    功能说明：规范化请求头。
-
     参数：
-        fieldnames（Optional[list[str]]，列表）：入参 fieldnames。
+        fieldnames (Optional[list[str]])：参数 fieldnames。
 
     返回：
-        dict[str, str]（dictstrstr）：函数处理结果。
+        dict[str, str]：变量 normalized 的值。
 
     异常：
-        GlucoseImportError：出现该错误时抛出，具体条件见函数内 raise 语句。
+        GlucoseImportError：CSV 缺少表头。
+        GlucoseImportError：缺少记录时间列；需要 record_time 或 date+time。
+        GlucoseImportError：缺少 glucose_value（mmol/L）列。
+        GlucoseImportError：缺少 measure_period 列。
     """
     if not fieldnames:
         raise GlucoseImportError("CSV 缺少表头")
@@ -144,18 +144,19 @@ def _normalized_headers(fieldnames: Optional[list[str]]) -> dict[str, str]:
 def parse_glucose_csv(content: bytes, source: str) -> tuple[list[dict], int]:
     """解析血糖CSV。
 
-    功能说明：解析血糖CSV。
-
     参数：
-        content（bytes）：内容。
-        source（str）：来源。
+        content (bytes)：正文内容。
+        source (str)：来源。
 
     返回：
-        tuple[list[dict], int]（tuplelistdictint）：函数处理结果。
+        tuple[list[dict], int]：解析血糖CSV的结果。
 
     异常：
-        GlucoseImportError：出现该错误时抛出，具体条件见函数内 raise 语句。
-        ValueError：参数取值不合法时抛出。
+        GlucoseImportError。
+        ValueError：血糖值必须在0.1-33.3 mmol/L之间。
+        ValueError：测量时段无效，可选：空腹、餐前、餐后2h、睡前、随机。
+        ValueError：source_record_id 最长64个字符。
+        GlucoseImportError：CSV 中没有数据行。
     """
     text = _decode_csv(content)
     try:
@@ -230,18 +231,16 @@ def parse_glucose_csv(content: bytes, source: str) -> tuple[list[dict], int]:
 async def import_glucose_csv(username: str, content: bytes, source: str) -> dict:
     """导入血糖CSV。
 
-    功能说明：导入血糖CSV。
-
     参数：
-        username（str）：用户名。
-        content（bytes）：内容。
-        source（str）：来源。
+        username (str)：用户名。
+        content (bytes)：正文内容。
+        source (str)：来源。
 
     返回：
-        dict：函数处理结果。
+        dict：包含 source、rows_in_file、imported、duplicates、message 字段的字典。
 
     异常：
-        GlucoseImportError：出现该错误时抛出，具体条件见函数内 raise 语句。
+        GlucoseImportError：导入时检测到并发重复记录，请重新上传文件。
     """
     rows, total_rows = parse_glucose_csv(content, source)
     source_ids = [row["source_record_id"] for row in rows]

@@ -30,7 +30,7 @@ Page({
   /**
    * 加载设置
    *
-   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   * @returns {Promise<void>} 无返回值；加载后刷新设置项
    */
   async loadSettings() {
     const settings = wx.getStorageSync('userSettings') || {};
@@ -156,7 +156,7 @@ Page({
       /**
        * 接口调用成功的回调函数
        *
-       * @param {*} res1 传入的 res1
+       * @param {Object} res1 第一个接口响应
        * @returns {void} 无返回值
        */
       success: (res1) => {
@@ -174,7 +174,7 @@ Page({
           /**
            * 接口调用成功的回调函数
            *
-           * @param {*} res2 传入的 res2
+           * @param {Object} res2 第二个接口响应
            * @returns {void} 无返回值
            */
           success: (res2) => {
@@ -192,7 +192,7 @@ Page({
               /**
                * 接口调用成功的回调函数
                *
-               * @param {*} res3 传入的 res3
+               * @param {Object} res3 第三个接口响应
                * @returns {void} 无返回值
                */
               success: async (res3) => {
@@ -245,8 +245,8 @@ Page({
    * 保存设置
    *
    * @param {string} key 键名
-   * @param {*} value 数值或取值
-   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   * @param {*} value 设置项取值
+   * @returns {void} 无返回值；仅写入本地 userSettings 缓存
    */
   saveSetting(key, value) {
     const settings = wx.getStorageSync('userSettings') || {};
@@ -259,7 +259,7 @@ Page({
    *
    * @param {Object} payload 请求/业务数据
    * @param {string} fallbackMessage fallback消息
-   * @returns {Promise<*>} 异步处理结果
+   * @returns {Promise<void>} 无返回值；同步成功后提示保存结果
    */
   async syncSetting(payload, fallbackMessage) {
     if (!api.isLoggedIn()) return;
@@ -386,7 +386,7 @@ Page({
   /**
    * 跳转到个人资料页面
    *
-   * @returns {Promise<*>} 异步处理结果
+   * @returns {void} 无返回值
    */
   goProfile() {
     wx.navigateTo({ url: '/pages/profile/profile' });
@@ -396,7 +396,7 @@ Page({
    * 跳转到用户协议页面
    *
    * @param {Object} e 事件对象
-   * @returns {Promise<*>} 异步处理结果
+   * @returns {void} 无返回值
    */
   goAgreement(e) {
     const type = e.currentTarget.dataset.type || 'user';
@@ -406,7 +406,7 @@ Page({
   /**
    * 跳转到关于页面
    *
-   * @returns {Promise<*>} 异步处理结果
+   * @returns {void} 无返回值
    */
   goAbout() {
     wx.navigateTo({ url: '/pages/about/about' });
@@ -415,7 +415,7 @@ Page({
   /**
    * 跳转到帮助中心页面
    *
-   * @returns {Promise<*>} 异步处理结果
+   * @returns {void} 无返回值
    */
   goHelp() {
     wx.navigateTo({ url: '/pages/help/help' });
@@ -424,7 +424,7 @@ Page({
   /**
    * 跳转到反馈页面
    *
-   * @returns {Promise<*>} 异步处理结果
+   * @returns {void} 无返回值
    */
   goFeedback() {
     wx.navigateTo({ url: '/pages/feedback/feedback' });
@@ -433,7 +433,7 @@ Page({
   /**
    * 跳转到在线客服页面
    *
-   * @returns {Promise<*>} 异步处理结果
+   * @returns {void} 无返回值
    */
   goService() {
     wx.navigateTo({ url: '/pages/service/service' });
@@ -442,7 +442,7 @@ Page({
   /**
    * 退出登录
    *
-   * @returns {Promise<*>} 异步处理结果
+   * @returns {void} 无返回值
    */
   logout() {
     if (!this.data.isLoggedIn) {

@@ -1,4 +1,11 @@
-"""FastAPI 使用的 LangGraph 持久化 checkpointer 生命周期管理。"""
+"""LangGraph 持久化 checkpointer 的生命周期管理与线程级并发控制。
+
+负责：
+- 在应用启动时建立 LangGraph checkpoint SQLite 表结构（WAL 模式，支持并发读）；
+- 惰性初始化 ``AsyncSqliteSaver`` 与对话图实例；
+- 通过 ``thread_lock`` 保证同一会话线程的请求串行执行，避免消息历史乱序；
+- 关闭时释放数据库连接。
+"""
 
 import asyncio
 from contextlib import asynccontextmanager
@@ -54,12 +61,10 @@ async def setup_checkpointer(saver: AsyncSqliteSaver) -> None:
 class PersistentAgentManager:
     """Persistent智能体Manager类：Persistent智能体Manager。"""
     def __init__(self):
-        """初始化实例属性。
-
-        功能说明：初始化实例属性。
+        """初始化实例字段。
 
         返回：
-            无返回值（None）。
+            返回函数处理后的结果。
         """
         self._graph = None
         self._saver: Optional[AsyncSqliteSaver] = None
@@ -73,10 +78,8 @@ class PersistentAgentManager:
     def init_lock(self) -> asyncio.Lock:
         """初始化加锁。
 
-        功能说明：初始化加锁。
-
         返回：
-            asyncio.Lock（asyncioLock）：函数处理结果。
+            返回内部字段 `_init_lock` 的取值。
         """
         if self._init_lock is None:
             self._init_lock = asyncio.Lock()
@@ -85,12 +88,11 @@ class PersistentAgentManager:
     async def _open_saver(self):
         """打开保存器。
 
-        功能说明：打开保存器。
-
         返回：
-            返回处理结果。
+            返回内部字段 `_saver` 的取值。
 
         异常：
+            RuntimeError：CHECKPOINT_DATABASE_URL 必须指向 SQLite 数据库。
             RuntimeError：运行环境或状态异常时抛出。
         """
         if self._saver is not None:
@@ -110,10 +112,8 @@ class PersistentAgentManager:
     async def check_ready(self) -> None:
         """校验就绪。
 
-        功能说明：校验就绪。
-
         返回：
-            无返回值（None）。
+            无返回值。
         """
         async with self.init_lock:
             saver = await self._open_saver()
@@ -124,10 +124,8 @@ class PersistentAgentManager:
     async def get_graph(self):
         """获取图。
 
-        功能说明：获取图。
-
         返回：
-            返回处理结果。
+            返回内部字段 `_graph` 的取值。
         """
         if self._graph is not None:
             return self._graph
@@ -142,15 +140,10 @@ class PersistentAgentManager:
 
     @asynccontextmanager
     async def thread_lock(self, thread_id: str):
-        """线程加锁。
+        """按会话线程 ID 串行化同一用户的并发对话请求（进程内锁）。
 
-        功能说明：线程加锁。
-
-        参数：
-            thread_id（str）：记录 ID。
-
-        返回：
-            无返回值（None）。
+        引用计数记录等待/持有该锁的协程数；最后一个使用者释放后清理字典条目，
+        避免长期运行后线程锁无限累积。
         """
         lock = self._thread_locks.setdefault(thread_id, asyncio.Lock())
         self._lock_users[thread_id] = self._lock_users.get(thread_id, 0) + 1
@@ -180,14 +173,12 @@ class PersistentAgentManager:
     async def delete_thread(self, thread_id: str, acquire_lock: bool = True) -> None:
         """删除线程。
 
-        功能说明：删除线程。
-
         参数：
-            thread_id（str）：记录 ID。
-            acquire_lock（bool）：获取加锁。
+            thread_id (str)：记录 ID。
+            acquire_lock (bool)：获取加锁。
 
         返回：
-            无返回值（None）。
+            无返回值。
         """
         async with self.init_lock:
             saver = await self._open_saver()
@@ -200,10 +191,8 @@ class PersistentAgentManager:
     async def close(self) -> None:
         """关闭。
 
-        功能说明：关闭。
-
         返回：
-            无返回值（None）。
+            无返回值。
         """
         if self._context is not None:
             await self._context.__aexit__(None, None, None)

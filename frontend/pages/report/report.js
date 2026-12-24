@@ -318,7 +318,7 @@ Page({
    * 汇总血液
    *
    * @param {Array} records 记录列表
-   * @returns {Promise<*>} 异步处理结果
+   * @returns {Object} 血糖统计：平均血糖、达标率与记录条数
    */
   summarizeBlood: function (records) {
     const values = records.map((item) => Number(item.value)).filter((v) => !isNaN(v));
@@ -383,7 +383,7 @@ Page({
    * 汇总运动
    *
    * @param {Array} records 记录列表
-   * @returns {Promise<*>} 异步处理结果
+   * @returns {Object} 运动汇总：次数、总时长与总消耗
    */
   summarizeExercise: function (records) {
     return {
@@ -470,7 +470,7 @@ Page({
   /**
    * 分享报告
    *
-   * @returns {Object} 封装后的结果对象
+   * @returns {void} 无返回值
    */
   shareReport: function () {
     wx.showShareMenu({ withShareTicket: true });
@@ -480,7 +480,7 @@ Page({
   /**
    * 保存图片
    *
-   * @returns {Object} 封装后的结果对象
+   * @returns {void} 无返回值
    */
   saveAsImage: function () {
     wx.showLoading({ title: '正在生成图片...' });

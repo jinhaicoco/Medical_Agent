@@ -11,13 +11,11 @@ from app.db.models import AsyncSessionLocal, CareAppointment, UserNotification
 def appointment_payload(item: CareAppointment) -> dict:
     """预约数据。
 
-    功能说明：预约数据。
-
     参数：
-        item（CareAppointment，Care预约）：单条数据对象。
+        item (CareAppointment)：已通过 Pydantic 校验的请求体。
 
     返回：
-        dict：函数处理结果。
+        dict：包含 id、title、provider、location、appointment_at、reminder_at、reminder_minutes_before、reminder_acknowledged_at、status、notes 等 字段的字典。
     """
     return {
         "id": item.id,
@@ -40,14 +38,12 @@ def appointment_payload(item: CareAppointment) -> dict:
 async def create_appointment(username: str, values: dict) -> dict:
     """创建预约。
 
-    功能说明：创建预约。
-
     参数：
-        username（str）：用户名。
-        values（dict）：数值。
+        username (str)：用户名。
+        values (dict)：待写入字段字典。
 
     返回：
-        dict：函数处理结果。
+        dict：`appointment_payload` 的返回结果。
     """
     appointment_at = values.pop("appointment_at")
     reminder_minutes = values.pop("reminder_minutes_before", 1440)
@@ -73,17 +69,15 @@ async def list_appointments(
 ) -> list[dict]:
     """列出预约。
 
-    功能说明：列出预约。
-
     参数：
-        username（str）：用户名。
-        start（Optional[datetime]，datetime）：开始。
-        end（Optional[datetime]，datetime）：结束。
-        status（Optional[str]，str）：状态值。
-        limit（int）：数量上限。
+        username (str)：用户名。
+        start (Optional[datetime])：开始日期（含）。
+        end (Optional[datetime])：结束日期（含）。
+        status (Optional[str])：状态值。
+        limit (int)：数量上限。
 
     返回：
-        list[dict]（列表）：函数处理结果。
+        list[dict]：由推导式构造的列表。
     """
     conditions = [CareAppointment.username == username]
     if start is not None:
@@ -109,15 +103,13 @@ async def update_appointment(
 ) -> Optional[dict]:
     """更新预约。
 
-    功能说明：更新预约。
-
     参数：
-        username（str）：用户名。
-        appointment_id（int）：记录 ID。
-        values（dict）：数值。
+        username (str)：用户名。
+        appointment_id (int)：记录 ID。
+        values (dict)：待写入字段字典。
 
     返回：
-        Optional[dict]（dict）：函数处理结果。
+        Optional[dict]：`appointment_payload` 的返回结果。
     """
     async with AsyncSessionLocal() as session:
         item = await session.scalar(
@@ -177,14 +169,12 @@ async def update_appointment(
 async def delete_appointment(username: str, appointment_id: int) -> bool:
     """删除预约。
 
-    功能说明：删除预约。
-
     参数：
-        username（str）：用户名。
-        appointment_id（int）：记录 ID。
+        username (str)：用户名。
+        appointment_id (int)：记录 ID。
 
     返回：
-        bool：函数处理结果。
+        bool：固定返回的布尔结果。
     """
     async with AsyncSessionLocal() as session:
         item = await session.scalar(
@@ -214,14 +204,12 @@ async def delete_appointment(username: str, appointment_id: int) -> bool:
 async def due_appointment_reminders(username: str, now: Optional[datetime] = None) -> list[dict]:
     """到期预约提醒。
 
-    功能说明：到期预约提醒。
-
     参数：
-        username（str）：用户名。
-        now（Optional[datetime]，datetime）：当前时间。
+        username (str)：用户名。
+        now (Optional[datetime])：当前时间。
 
     返回：
-        list[dict]（列表）：函数处理结果。
+        list[dict]：由推导式构造的列表。
     """
     now = now or datetime.now()
     async with AsyncSessionLocal() as session:
@@ -247,18 +235,16 @@ async def acknowledge_appointment_reminder(
 ) -> Optional[dict]:
     """确认预约提醒。
 
-    功能说明：确认预约提醒。
-
     参数：
-        username（str）：用户名。
-        appointment_id（int）：记录 ID。
-        now（Optional[datetime]，datetime）：当前时间。
+        username (str)：用户名。
+        appointment_id (int)：记录 ID。
+        now (Optional[datetime])：当前时间。
 
     返回：
-        Optional[dict]（dict）：函数处理结果。
+        Optional[dict]：`appointment_payload` 的返回结果。
 
     异常：
-        ValueError：参数取值不合法时抛出。
+        ValueError：该复诊提醒当前不在可确认时间范围。
     """
     now = now or datetime.now()
     async with AsyncSessionLocal() as session:

@@ -21,19 +21,17 @@ async def add_glucose(
 ) -> int:
     """新增血糖。
 
-    功能说明：新增血糖。
-
     参数：
-        username（str）：用户名。
-        glucose_value（float）：数值。
-        measure_period（str）：测量时段。
-        remark（Optional[str]，str）：备注。
-        record_time（Optional[datetime]，datetime）：记录时间。
-        source（str）：来源。
-        source_record_id（Optional[str]，str）：记录 ID。
+        username (str)：用户名。
+        glucose_value (float)：数值。
+        measure_period (str)：测量时段。
+        remark (Optional[str])：备注。
+        record_time (Optional[datetime])：记录时间。
+        source (str)：来源。
+        source_record_id (Optional[str])：记录 ID。
 
     返回：
-        int：函数处理结果。
+        int：新建或目标记录的主键 ID。
     """
     async with AsyncSessionLocal() as session:
         record = BloodGlucoseRecord(
@@ -60,17 +58,15 @@ async def query_glucose(
 ):
     """查询血糖。
 
-    功能说明：查询血糖。
-
     参数：
-        username（str）：用户名。
-        start（Optional[datetime]，datetime）：开始。
-        end（Optional[datetime]，datetime）：结束。
-        page（Optional[int]，int）：页码。
-        page_size（int）：每页数量。
+        username (str)：用户名。
+        start (Optional[datetime])：开始日期（含）。
+        end (Optional[datetime])：结束日期（含）。
+        page (Optional[int])：页码。
+        page_size (int)：每页数量。
 
     返回：
-        返回处理结果。
+        返回函数处理后的结果。
     """
     async with AsyncSessionLocal() as session:
         return await paginated_records(
@@ -88,14 +84,12 @@ async def query_glucose(
 async def delete_glucose(username: str, record_id: int) -> bool:
     """删除血糖。
 
-    功能说明：删除血糖。
-
     参数：
-        username（str）：用户名。
-        record_id（int）：记录 ID。
+        username (str)：用户名。
+        record_id (int)：记录 ID。
 
     返回：
-        bool：函数处理结果。
+        bool：固定返回的布尔结果。
     """
     async with AsyncSessionLocal() as session:
         record = await session.scalar(
@@ -121,18 +115,16 @@ async def update_glucose(
 ) -> bool:
     """更新血糖。
 
-    功能说明：更新血糖。
-
     参数：
-        username（str）：用户名。
-        record_id（int）：记录 ID。
-        glucose_value（Optional[float]，float）：数值。
-        measure_period（Optional[str]，str）：测量时段。
-        remark（Optional[str]，str）：备注。
-        record_time（Optional[datetime]，datetime）：记录时间。
+        username (str)：用户名。
+        record_id (int)：记录 ID。
+        glucose_value (Optional[float])：数值。
+        measure_period (Optional[str])：测量时段。
+        remark (Optional[str])：备注。
+        record_time (Optional[datetime])：记录时间。
 
     返回：
-        bool：函数处理结果。
+        bool：固定返回的布尔结果。
     """
     async with AsyncSessionLocal() as session:
         record = await session.scalar(

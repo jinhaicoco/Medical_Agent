@@ -10,7 +10,16 @@
       </view>
       <view class="hero-book" bindtap="goFav">⭐</view>
     </view>
-    <view class="hero-badge">共 {{total}} 篇科普 · 持续更新</view>
+    <view class="hero-actions">
+      <view class="hero-badge">共 {{total}} 篇科普 · 持续更新</view>
+      <view
+        class="hero-refresh {{refreshing ? 'is-loading' : ''}}"
+        bindtap="onRefreshArticles"
+      >
+        <text class="hero-refresh-icon">⟳</text>
+        <text>{{refreshing ? '更新中…' : '更新最新文章'}}</text>
+      </view>
+    </view>
   </view>
 
   <!-- 搜索 -->

@@ -23,6 +23,7 @@ Page({
     // 弹窗控制
     showDialog: false,
     editingId: null,
+    saving: false,
     // 表单数据
     formData: {
       name: '',
@@ -389,6 +390,7 @@ Page({
    */
   saveMedicine: async function () {
     const that = this;
+    if (this.data.saving) return;
     const { name, dosage, times, frequencyIndex } = this.data.formData;
 
     // 表单校验
@@ -407,6 +409,7 @@ Page({
 
     const frequency = this.data.frequencies[frequencyIndex];
     const sortedTimes = times.slice().sort();
+    this.setData({ saving: true });
 
     // 解析剂量文本（如 "5mg"、"2 片"、"10"）
     const parseDosage = (text) => {
@@ -442,11 +445,13 @@ Page({
           member.addGrowth({ title: '添加用药计划', points: 10 });
           util.showToast('药品添加成功', 'success');
         }
+        that.setData({ saving: false });
         that.hideDialog();
         await that.loadMedicines();
         return;
       } catch (error) {
         if ([400, 422, 404].includes(error.statusCode)) {
+          that.setData({ saving: false });
           util.showToast((error && error.message) || '保存药品失败，请检查输入', 'none');
           return;
         }
@@ -481,6 +486,7 @@ Page({
         util.showToast('药品添加成功', 'success');
       }
 
+      that.setData({ saving: false });
       that.hideDialog();
       that.loadMedicines();
     } catch (error) {
@@ -502,7 +508,7 @@ Page({
       wx.setStorageSync('medicines', localMeds);
 
       that.hideDialog();
-      that.setData({ allMeds: localMeds });
+      that.setData({ allMeds: localMeds, saving: false });
       that.groupMedicines(localMeds);
       that.updateStats(localMeds);
       util.showToast('已保存（离线模式）', 'success');
@@ -582,7 +588,7 @@ Page({
   /**
    * 关闭药品日志
    *
-   * @returns {Object} 封装后的结果对象
+   * @returns {void} 无返回值
    */
   closeMedLogs: function () {
     this.setData({ showLogs: false, medLogs: [] });

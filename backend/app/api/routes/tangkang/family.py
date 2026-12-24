@@ -48,13 +48,11 @@ _store_lock = threading.RLock()
 def _load_store(path: Path) -> dict:
     """加载存储。
 
-    功能说明：加载存储。
-
     参数：
-        path（Path）：路径。
+        path (Path)：路径。
 
     返回：
-        dict：函数处理结果。
+        dict：加载存储的结果。
     """
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
@@ -66,14 +64,12 @@ def _load_store(path: Path) -> dict:
 def _save_store(path: Path, data: dict) -> None:
     """保存存储。
 
-    功能说明：保存存储。
-
     参数：
-        path（Path）：路径。
-        data（dict）：请求数据。
+        path (Path)：路径。
+        data (dict)：请求数据。
 
     返回：
-        无返回值（None）。
+        无返回值。
     """
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + ".tmp")
@@ -84,14 +80,12 @@ def _save_store(path: Path, data: dict) -> None:
 def _user_contacts(store: dict, user_id: int) -> list:
     """用户联系人。
 
-    功能说明：用户联系人。
-
     参数：
-        store（dict）：存储。
-        user_id（int）：用户 ID。
+        store (dict)：存储。
+        user_id (int)：用户 ID。
 
     返回：
-        list：函数处理结果。
+        list：`setdefault` 的返回结果。
     """
     contacts = store.setdefault("contacts", {})
     return contacts.setdefault(str(user_id), [])
@@ -100,10 +94,8 @@ def _user_contacts(store: dict, user_id: int) -> list:
 def _new_invite_code() -> str:
     """新的邀请编码。
 
-    功能说明：新的邀请编码。
-
     返回：
-        str：函数处理结果。
+        str：`join` 的返回结果。
     """
     return "".join(secrets.choice(_INVITE_ALPHABET) for _ in range(8))
 
@@ -111,13 +103,11 @@ def _new_invite_code() -> str:
 def _permission_names(value: int) -> list[str]:
     """权限名称。
 
-    功能说明：权限名称。
-
     参数：
-        value（int）：数值。
+        value (int)：字段值。
 
     返回：
-        list[str]（列表）：函数处理结果。
+        list[str]：由推导式构造的列表。
     """
     return [name for bit, name in PERMISSION_NAMES.items() if value & bit]
 
@@ -125,14 +115,12 @@ def _permission_names(value: int) -> list[str]:
 def _relation_payload(row: dict, current_user_id: int) -> dict:
     """relation数据。
 
-    功能说明：relation数据。
-
     参数：
-        row（dict）：行。
-        current_user_id（int）：当前登录用户。
+        row (dict)：行。
+        current_user_id (int)：当前登录用户。
 
     返回：
-        dict：函数处理结果。
+        dict：包含 id、role、elder_id、elder_name、relative_id、relative_name、relation、permission、permission_names、status 等 字段的字典。
     """
     return {
         "id": int(row["id"]),
@@ -167,19 +155,19 @@ async def bind_tangkang_family(
     item: TkFamilyBindCreate,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
-    """绑定糖康家庭（接口 POST /family/bind）。
-
-    功能说明：后端接口 POST /family/bind 的处理函数，绑定糖康家庭并返回结果。
+    """绑定糖康家庭（POST /family/bind）。
 
     参数：
-        item（TkFamilyBindCreate，糖康家庭Bind创建）：单条数据对象。
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        item (TkFamilyBindCreate)：已通过 Pydantic 校验的请求体。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        返回处理结果（结构见调用处）。
+        结果：`_relation_payload` 的处理结果。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(400)：透传底层异常信息（exc）。
+        HTTPException(500)：亲友绑定未返回关系ID。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     try:
         values = await tangkang.call_procedure(
@@ -203,15 +191,16 @@ async def bind_tangkang_family(
 async def list_tangkang_contacts(
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
-    """列出糖康联系人（接口 GET /family/contact/list）。
-
-    功能说明：后端接口 GET /family/contact/list 的处理函数，列出糖康联系人并返回结果。
+    """列出糖康联系人（GET /family/contact/list）。
 
     参数：
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 data 字段的响应字典。
+        dict：包含 data 字段的字典。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     with _store_lock:
         store = _load_store(_CONTACT_FILE)
@@ -224,19 +213,19 @@ async def add_tangkang_contact(
     payload: dict = Body(...),
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
-    """新增糖康联系人（接口 POST /family/contact/add）。
-
-    功能说明：后端接口 POST /family/contact/add 的处理函数，新增糖康联系人并返回结果。
+    """新增糖康联系人（POST /family/contact/add）。
 
     参数：
-        payload（dict）：请求/令牌载荷字典。
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        payload (dict)：请求/令牌载荷字典。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 msg、id 字段的响应字典。
+        dict：包含 msg、id 字段的字典。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(422)：关系、姓名、手机号均不能为空。
+        HTTPException(422)：请输入有效的11位手机号。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     relation = str(payload.get("relation") or "").strip()[:20]
     name = str(payload.get("name") or "").strip()[:50]
@@ -262,20 +251,21 @@ async def update_tangkang_contact(
     payload: dict = Body(...),
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
-    """更新糖康联系人（接口 PUT /family/contact/update/{contact_id}）。
-
-    功能说明：后端接口 PUT /family/contact/update/{contact_id} 的处理函数，更新糖康联系人并返回结果。
+    """更新糖康联系人（PUT /family/contact/update/{contact_id}）。
 
     参数：
-        contact_id（int）：记录 ID。
-        payload（dict）：请求/令牌载荷字典。
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        contact_id (int)：记录 ID。
+        payload (dict)：请求/令牌载荷字典。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 msg 字段的响应字典。
+        dict：包含 msg 字段的字典。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(404)：联系人不存在或无权更新。
+        HTTPException(422)：关系、姓名、手机号均不能为空。
+        HTTPException(422)：请输入有效的11位手机号。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     with _store_lock:
         store = _load_store(_CONTACT_FILE)
@@ -300,19 +290,18 @@ async def delete_tangkang_contact(
     contact_id: int,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
-    """删除糖康联系人（接口 DELETE /family/contact/delete/{contact_id}）。
-
-    功能说明：后端接口 DELETE /family/contact/delete/{contact_id} 的处理函数，删除糖康联系人并返回结果。
+    """删除糖康联系人（DELETE /family/contact/delete/{contact_id}）。
 
     参数：
-        contact_id（int）：记录 ID。
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        contact_id (int)：记录 ID。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 msg 字段的响应字典。
+        dict：包含 msg 字段的字典。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(404)：联系人不存在或无权删除。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     with _store_lock:
         store = _load_store(_CONTACT_FILE)
@@ -329,15 +318,16 @@ async def delete_tangkang_contact(
 async def create_invite_code(
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
-    """创建邀请编码（接口 POST /family/bind/create）。
-
-    功能说明：后端接口 POST /family/bind/create 的处理函数，创建邀请编码并返回结果。
+    """创建邀请编码（POST /family/bind/create）。
 
     参数：
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 invite_code 字段的响应字典。
+        dict：包含 invite_code 字段的字典。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     with _store_lock:
         store = _load_store(_INVITE_FILE)
@@ -362,19 +352,22 @@ async def accept_invite_code(
     payload: dict = Body(...),
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
-    """接受邀请编码（接口 POST /family/bind/accept）。
-
-    功能说明：后端接口 POST /family/bind/accept 的处理函数，接受邀请编码并返回结果。
+    """接受邀请编码（POST /family/bind/accept）。
 
     参数：
-        payload（dict）：请求/令牌载荷字典。
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        payload (dict)：请求/令牌载荷字典。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 msg 字段的响应字典。
+        dict：包含 msg 字段的字典。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(422)：请输入邀请码。
+        HTTPException(404)：邀请码不存在或已被使用。
+        HTTPException(400)：不能绑定自己。
+        HTTPException(409)：透传底层异常信息（exc）。
+        HTTPException(500)：亲友绑定未返回关系ID。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     code = str(payload.get("invite_code") or "").strip().upper()
     if not code:
@@ -457,19 +450,18 @@ async def delete_invite_binding(
     relation_id: int,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
-    """删除邀请绑定（接口 DELETE /family/bind/delete/{relation_id}）。
-
-    功能说明：后端接口 DELETE /family/bind/delete/{relation_id} 的处理函数，删除邀请绑定并返回结果。
+    """删除邀请绑定（DELETE /family/bind/delete/{relation_id}）。
 
     参数：
-        relation_id（int）：记录 ID。
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        relation_id (int)：记录 ID。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 msg 字段的响应字典。
+        dict：包含 msg 字段的字典。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(404)：亲友关系不存在或无权解除。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     affected = await tangkang.execute(
         """
@@ -492,15 +484,16 @@ async def delete_invite_binding(
 async def list_tangkang_family_bindings(
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
-    """列出糖康家庭绑定（接口 GET /family/bindings）。
-
-    功能说明：后端接口 GET /family/bindings 的处理函数，列出糖康家庭绑定并返回结果。
+    """列出糖康家庭绑定（GET /family/bindings）。
 
     参数：
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 items、as_elder、as_relative 字段的响应字典。
+        dict：包含 items、as_elder、as_relative 字段的字典。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     rows = await tangkang.fetch_all(
         _RELATION_SELECT
@@ -531,19 +524,18 @@ async def accept_tangkang_family_binding(
     relation_id: int,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
-    """接受糖康家庭绑定（接口 PUT /family/bind/{relation_id}/accept）。
-
-    功能说明：后端接口 PUT /family/bind/{relation_id}/accept 的处理函数，接受糖康家庭绑定并返回结果。
+    """接受糖康家庭绑定（PUT /family/bind/{relation_id}/accept）。
 
     参数：
-        relation_id（int）：记录 ID。
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        relation_id (int)：记录 ID。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 msg 字段的响应字典。
+        dict：包含 msg 字段的字典。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(404)：待确认的亲友请求不存在或无权确认。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     affected = await tangkang.execute(
         """
@@ -567,20 +559,19 @@ async def update_tangkang_family_permission(
     item: TkFamilyPermissionUpdate,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
-    """更新糖康家庭权限（接口 PUT /family/bind/{relation_id}/permission）。
-
-    功能说明：后端接口 PUT /family/bind/{relation_id}/permission 的处理函数，更新糖康家庭权限并返回结果。
+    """更新糖康家庭权限（PUT /family/bind/{relation_id}/permission）。
 
     参数：
-        relation_id（int）：记录 ID。
-        item（TkFamilyPermissionUpdate，糖康家庭Permission更新）：单条数据对象。
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        relation_id (int)：记录 ID。
+        item (TkFamilyPermissionUpdate)：已通过 Pydantic 校验的请求体。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 msg、permission、permission_names 字段的响应字典。
+        dict：包含 msg、permission、permission_names 字段的字典。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(404)：已绑定的亲友关系不存在或只有被关注者可设置权限。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     owned = await tangkang.fetch_one(
         """
@@ -611,19 +602,18 @@ async def delete_tangkang_family_binding(
     relation_id: int,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
-    """删除糖康家庭绑定（接口 DELETE /family/bind/{relation_id}）。
-
-    功能说明：后端接口 DELETE /family/bind/{relation_id} 的处理函数，删除糖康家庭绑定并返回结果。
+    """删除糖康家庭绑定（DELETE /family/bind/{relation_id}）。
 
     参数：
-        relation_id（int）：记录 ID。
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        relation_id (int)：记录 ID。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 msg 字段的响应字典。
+        dict：包含 msg 字段的字典。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(404)：亲友关系不存在或无权解除。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     affected = await tangkang.execute(
         """
@@ -637,6 +627,112 @@ async def delete_tangkang_family_binding(
     return {"msg": "亲友绑定已解除"}
 
 
+async def _add_shared_glucose(
+    result: dict,
+    owner_id: int,
+    owner_name: str,
+    relation_id: int,
+    start: date,
+    end: date,
+) -> None:
+    """填充共享摘要中的血糖数据（同时写入旧版小程序展示字段）。"""
+    latest = await tangkang.fetch_one(
+        """
+        SELECT measure_value, measure_at, status_name
+          FROM v_family_glucose_latest
+         WHERE relation_id=%s
+        """,
+        (relation_id,),
+    )
+    records = await tangkang.fetch_all(
+        """
+        SELECT measure_value, measure_type, meal_type, measure_at, status, remark
+          FROM tk_glucose_record
+         WHERE user_id=%s AND is_deleted=0 AND measure_at >= %s AND measure_at < %s
+         ORDER BY measure_at DESC LIMIT 100
+        """,
+        (owner_id, start, end),
+    )
+    result["glucose"] = {"latest": latest, "records": records, "count": len(records)}
+    result["owner"] = owner_name
+    result["latest_glucose"] = (
+        {"value": latest["measure_value"], "time": latest.get("measure_at")}
+        if latest
+        else {"value": None, "time": None}
+    )
+    values = [float(row["measure_value"]) for row in records if row.get("measure_value") is not None]
+    result["avg_glucose"] = round(sum(values) / len(values), 1) if values else None
+    result["glucose_count"] = len(records)
+    sport_sum = await tangkang.fetch_one(
+        """
+        SELECT COALESCE(SUM(calorie), 0) AS total_calories
+          FROM tk_exercise_record
+         WHERE user_id=%s AND start_at >= %s AND start_at < %s
+        """,
+        (owner_id, start, end),
+    )
+    result["total_calories"] = round(float(sport_sum["total_calories"] or 0), 1) if sport_sum else 0
+
+
+async def _add_shared_medication(result: dict, owner_id: int) -> None:
+    """填充共享摘要中的用药依从性与今日待服药数量。"""
+    adherence = await tangkang.fetch_one(
+        "SELECT * FROM v_medication_adherence_30d WHERE user_id=%s",
+        (owner_id,),
+    )
+    today = await tangkang.fetch_one(
+        "SELECT today_pending_medication FROM v_user_overview WHERE user_id=%s",
+        (owner_id,),
+    )
+    result["medication"] = {
+        "adherence_30d": adherence,
+        "today_pending": int(today["today_pending_medication"]) if today else 0,
+    }
+    result["medicine_adherence"] = (
+        round(float(adherence["adherence_rate"]), 1)
+        if adherence and adherence.get("adherence_rate") is not None
+        else 0
+    )
+
+
+async def _add_shared_reports(result: dict, owner_id: int) -> None:
+    """填充共享摘要中的最新健康报告列表。"""
+    result["reports"] = await tangkang.fetch_all(
+        """
+        SELECT id, report_type, period_start, period_end, health_score,
+               suggestion, generated_at, status
+          FROM v_latest_health_report
+         WHERE user_id=%s ORDER BY report_type
+        """,
+        (owner_id,),
+    )
+
+
+async def _log_shared_access(
+    request: Request,
+    current_user: TkUserContext,
+    started: datetime,
+    owner_id: int,
+    days: int,
+    permission: int,
+) -> None:
+    """共享访问审计：写入操作日志，不记录共享健康数据正文。"""
+    await tangkang.execute(
+        """
+        INSERT INTO tk_operation_log
+            (user_id, module, action, request_uri, request_param, ip, cost_ms, result_code)
+        VALUES (%s, 'family', 'view_shared_health', %s, %s, %s, %s, 200)
+        """,
+        (
+            current_user.id,
+            str(request.url.path)[:200],
+            f'{{"ownerId": {owner_id}, "days": {days}, "permission": {permission}}}',
+            (request.client.host if request.client else None),
+            int((datetime.now() - started).total_seconds() * 1000),
+        ),
+    )
+
+
 @router.get("/family/shared/{owner_id}/summary")
 async def shared_family_summary(
     owner_id: int,
@@ -644,21 +740,22 @@ async def shared_family_summary(
     current_user: TkUserContext = Depends(get_tangkang_current_user),
     days: int = Query(7, ge=1, le=90),
 ):
-    """共享家庭摘要（接口 GET /family/shared/{owner_id}/summary）。
-
-    功能说明：后端接口 GET /family/shared/{owner_id}/summary 的处理函数，共享家庭摘要并返回结果。
+    """共享家庭摘要（GET /family/shared/{owner_id}/summary）。
 
     参数：
-        owner_id（int）：记录 ID。
-        request（Request，请求）：请求对象。
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
-        days（int）：天数。
+        owner_id (int)：记录 ID。
+        request (Request)：当前 HTTP 请求对象。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
+        days (int)：统计天数（决定默认查询区间长度）。
 
     返回：
-        返回处理结果。
+        结果：处理后的 result（共享家庭摘要（GET /family/shared/{owner_id}/summary） 的结果）。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(403)：未绑定或无权查看。
+        HTTPException(403)：被关注者尚未授权任何共享数据。
+        HTTPException(404)：被关注用户不存在或已停用。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     relation = await tangkang.fetch_one(
         """
@@ -699,90 +796,11 @@ async def shared_family_summary(
     }
 
     if permission & 1:
-        latest = await tangkang.fetch_one(
-            """
-            SELECT measure_value, measure_at, status_name
-              FROM v_family_glucose_latest
-             WHERE relation_id=%s
-            """,
-            (int(relation["id"]),),
-        )
-        records = await tangkang.fetch_all(
-            """
-            SELECT measure_value, measure_type, meal_type, measure_at, status, remark
-              FROM tk_glucose_record
-             WHERE user_id=%s AND is_deleted=0 AND measure_at >= %s AND measure_at < %s
-             ORDER BY measure_at DESC LIMIT 100
-            """,
-            (owner_id, start, end),
-        )
-        result["glucose"] = {
-            "latest": latest,
-            "records": records,
-            "count": len(records),
-        }
-        # 旧版小程序展示字段
-        values = [float(row["measure_value"]) for row in records if row.get("measure_value") is not None]
-        result["owner"] = overview["nickname"]
-        result["latest_glucose"] = (
-            {"value": latest["measure_value"], "time": latest.get("measure_at")}
-            if latest else {"value": None, "time": None}
-        )
-        result["avg_glucose"] = round(sum(values) / len(values), 1) if values else None
-        result["glucose_count"] = len(records)
-        sport_sum = await tangkang.fetch_one(
-            """
-            SELECT COALESCE(SUM(calorie), 0) AS total_calories
-              FROM tk_exercise_record
-             WHERE user_id=%s AND start_at >= %s AND start_at < %s
-            """,
-            (owner_id, start, end),
-        )
-        result["total_calories"] = round(float(sport_sum["total_calories"] or 0), 1) if sport_sum else 0
-
+        await _add_shared_glucose(result, owner_id, overview["nickname"], int(relation["id"]), start, end)
     if permission & 2:
-        adherence = await tangkang.fetch_one(
-            "SELECT * FROM v_medication_adherence_30d WHERE user_id=%s",
-            (owner_id,),
-        )
-        today = await tangkang.fetch_one(
-            "SELECT today_pending_medication FROM v_user_overview WHERE user_id=%s",
-            (owner_id,),
-        )
-        result["medication"] = {
-            "adherence_30d": adherence,
-            "today_pending": int(today["today_pending_medication"]) if today else 0,
-        }
-        result["medicine_adherence"] = (
-            round(float(adherence["adherence_rate"]), 1)
-            if adherence and adherence.get("adherence_rate") is not None else 0
-        )
-
+        await _add_shared_medication(result, owner_id)
     if permission & 4:
-        reports = await tangkang.fetch_all(
-            """
-            SELECT id, report_type, period_start, period_end, health_score,
-                   suggestion, generated_at, status
-              FROM v_latest_health_report
-             WHERE user_id=%s ORDER BY report_type
-            """,
-            (owner_id,),
-        )
-        result["reports"] = reports
+        await _add_shared_reports(result, owner_id)
 
-    # 共享访问审计：写入 TangKang 操作日志，不记录共享健康数据正文。
-    await tangkang.execute(
-        """
-        INSERT INTO tk_operation_log
-            (user_id, module, action, request_uri, request_param, ip, cost_ms, result_code)
-        VALUES (%s, 'family', 'view_shared_health', %s, %s, %s, %s, 200)
-        """,
-        (
-            current_user.id,
-            str(request.url.path)[:200],
-            f'{{"ownerId": {owner_id}, "days": {days}, "permission": {permission}}}',
-            (request.client.host if request.client else None),
-            int((datetime.now() - started).total_seconds() * 1000),
-        ),
-    )
+    await _log_shared_access(request, current_user, started, owner_id, days, permission)
     return result

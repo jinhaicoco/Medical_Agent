@@ -30,7 +30,7 @@ Page({
   /**
    * 加载热门常见问题
    *
-   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   * @returns {Promise<void>} 无返回值；加载后刷新热门问题列表
    */
   async loadHotQuestions() {
     if (!api.isLoggedIn()) return;
@@ -57,7 +57,7 @@ Page({
   /**
    * 跳转到AI页面
    *
-   * @returns {Object} 封装后的结果对象
+   * @returns {void} 无返回值
    */
   goAI() {
     wx.navigateTo({ url: '/pages/ai/ai' });
@@ -67,7 +67,7 @@ Page({
    * 切换分类
    *
    * @param {Object} e 事件对象
-   * @returns {Object} 封装后的结果对象
+   * @returns {void} 无返回值
    */
   switchCategory(e) {
     const category = e.currentTarget.dataset.category;
@@ -79,7 +79,7 @@ Page({
    * 处理搜索输入事件
    *
    * @param {Object} e 事件对象
-   * @returns {Object} 封装后的结果对象
+   * @returns {void} 无返回值
    */
   onSearchInput(e) {
     const keyword = e.detail.value;
@@ -90,7 +90,7 @@ Page({
   /**
    * 清空搜索
    *
-   * @returns {Object} 封装后的结果对象
+   * @returns {void} 无返回值
    */
   clearSearch() {
     this.setData({ keyword: '' });
@@ -102,7 +102,7 @@ Page({
    *
    * @param {*} category 分类
    * @param {string} keyword 搜索关键词
-   * @returns {Object} 封装后的结果对象
+   * @returns {void} 无返回值
    */
   applyFilter(category, keyword) {
     const kw = (keyword || '').trim();
@@ -124,7 +124,7 @@ Page({
    * 切换常见问题
    *
    * @param {Object} e 事件对象
-   * @returns {Object} 封装后的结果对象
+   * @returns {void} 无返回值
    */
   toggleFaq(e) {
     const id = e.currentTarget.dataset.id;
@@ -134,7 +134,7 @@ Page({
   /**
    * 跳转到在线客服页面
    *
-   * @returns {Object} 封装后的结果对象
+   * @returns {void} 无返回值
    */
   goService() {
     wx.navigateTo({ url: '/pages/service/service' });
@@ -143,7 +143,7 @@ Page({
   /**
    * 跳转到反馈页面
    *
-   * @returns {Object} 封装后的结果对象
+   * @returns {void} 无返回值
    */
   goFeedback() {
     wx.navigateTo({ url: '/pages/feedback/feedback' });
@@ -152,7 +152,7 @@ Page({
   /**
    * 跳转到使用指南页面
    *
-   * @returns {Object} 封装后的结果对象
+   * @returns {void} 无返回值
    */
   goGuide() {
     wx.navigateTo({ url: '/pages/guide/guide' });

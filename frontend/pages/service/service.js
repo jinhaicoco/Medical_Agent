@@ -25,7 +25,7 @@ Page({
   /**
    * 调用在线客服
    *
-   * @returns {Object} 封装后的结果对象
+   * @returns {void} 无返回值
    */
   callService() {
     wx.makePhoneCall({
@@ -33,7 +33,7 @@ Page({
       /**
        * 接口调用失败的回调函数
        *
-       * @param {*} err 传入的 err
+       * @param {Error|Object} err 请求失败时返回的错误对象（含 errMsg）
        * @returns {void} 无返回值
        */
       fail: (err) => {
@@ -46,7 +46,7 @@ Page({
   /**
    * 复制手机号
    *
-   * @returns {Object} 封装后的结果对象
+   * @returns {void} 无返回值
    */
   copyPhone() {
     wx.setClipboardData({
@@ -66,7 +66,7 @@ Page({
    * 跳转到链接页面
    *
    * @param {Object} e 事件对象
-   * @returns {Object} 封装后的结果对象
+   * @returns {void} 无返回值
    */
   goLink(e) {
     const url = e.currentTarget.dataset.url;
@@ -76,7 +76,7 @@ Page({
   /**
    * 跳转到AI页面
    *
-   * @returns {Object} 封装后的结果对象
+   * @returns {void} 无返回值
    */
   goAI() {
     wx.navigateTo({ url: '/pages/ai/ai' });
@@ -86,7 +86,7 @@ Page({
    * 提问
    *
    * @param {Object} e 事件对象
-   * @returns {Object} 封装后的结果对象
+   * @returns {void} 无返回值
    */
   askQuestion(e) {
     const question = e.currentTarget.dataset.question;

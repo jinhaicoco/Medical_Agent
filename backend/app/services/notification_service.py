@@ -21,13 +21,11 @@ from app.db.repositories.medicine_plan import due_reminders
 def _preference_payload(item: UserNotificationPreference) -> dict:
     """偏好设置数据。
 
-    功能说明：偏好设置数据。
-
     参数：
-        item（UserNotificationPreference，用户通知Preference）：单条数据对象。
+        item (UserNotificationPreference)：已通过 Pydantic 校验的请求体。
 
     返回：
-        dict：函数处理结果。
+        dict：包含 in_app_enabled、wechat_enabled、quiet_start、quiet_end、timezone、updated_at 字段的字典。
     """
     return {
         "in_app_enabled": item.in_app_enabled,
@@ -42,13 +40,11 @@ def _preference_payload(item: UserNotificationPreference) -> dict:
 async def get_preferences(username: str) -> dict:
     """获取偏好设置。
 
-    功能说明：获取偏好设置。
-
     参数：
-        username（str）：用户名。
+        username (str)：用户名。
 
     返回：
-        dict：函数处理结果。
+        dict：包含 in_app_enabled、wechat_enabled、quiet_start、quiet_end、timezone、updated_at 字段的字典。
     """
     async with AsyncSessionLocal() as session:
         item = await session.scalar(
@@ -71,14 +67,12 @@ async def get_preferences(username: str) -> dict:
 async def update_preferences(username: str, values: dict) -> dict:
     """更新偏好设置。
 
-    功能说明：更新偏好设置。
-
     参数：
-        username（str）：用户名。
-        values（dict）：数值。
+        username (str)：用户名。
+        values (dict)：待写入字段字典。
 
     返回：
-        dict：函数处理结果。
+        dict：`_preference_payload` 的处理结果。
     """
     async with AsyncSessionLocal() as session:
         item = await session.scalar(
@@ -101,15 +95,13 @@ async def update_preferences(username: str, values: dict) -> dict:
 def _inside_quiet_hours(now: datetime, start, end) -> bool:
     """insidequiet小时。
 
-    功能说明：insidequiet小时。
-
     参数：
-        now（datetime）：当前时间。
-        start：开始。
-        end：结束。
+        now (datetime)：当前时间。
+        start：开始日期（含）。
+        end：结束日期（含）。
 
     返回：
-        bool：函数处理结果。
+        bool：条件成立返回 True，否则返回 False。
     """
     current_time = now.time().replace(tzinfo=None)
     if start < end:
@@ -121,14 +113,12 @@ def _inside_quiet_hours(now: datetime, start, end) -> bool:
 async def can_send_wechat(username: str, now: datetime | None = None) -> bool:
     """判断能否发送微信。
 
-    功能说明：判断能否发送微信。
-
     参数：
-        username（str）：用户名。
-        now（datetime | None，datetimeNone）：当前时间。
+        username (str)：用户名。
+        now (datetime | None)：当前时间。
 
     返回：
-        bool：函数处理结果。
+        bool：固定返回的布尔结果。
     """
     preferences = await get_preferences(username)
     if not preferences["wechat_enabled"]:
@@ -145,13 +135,11 @@ async def can_send_wechat(username: str, now: datetime | None = None) -> bool:
 def _notification_payload(item: UserNotification) -> dict:
     """通知数据。
 
-    功能说明：通知数据。
-
     参数：
-        item（UserNotification，用户通知）：单条数据对象。
+        item (UserNotification)：已通过 Pydantic 校验的请求体。
 
     返回：
-        dict：函数处理结果。
+        dict：包含 id、kind、title、body、resource_type、resource_id、data、is_read、created_at、updated_at 字段的字典。
     """
     return {
         "id": item.id,
@@ -175,16 +163,14 @@ async def list_notifications(
 ) -> dict:
     """列出通知。
 
-    功能说明：列出通知。
-
     参数：
-        username（str）：用户名。
-        page（int）：页码。
-        page_size（int）：每页数量。
-        unread_only（bool）：未读仅。
+        username (str)：用户名。
+        page (int)：页码。
+        page_size (int)：每页数量。
+        unread_only (bool)：未读仅。
 
     返回：
-        dict：函数处理结果。
+        dict：包含 items、total、page、page_size、unread_count 字段的字典。
     """
     from sqlalchemy import func
 
@@ -229,14 +215,12 @@ async def list_notifications(
 async def mark_notification_read(username: str, notification_id: int) -> bool:
     """标记通知读取。
 
-    功能说明：标记通知读取。
-
     参数：
-        username（str）：用户名。
-        notification_id（int）：记录 ID。
+        username (str)：用户名。
+        notification_id (int)：记录 ID。
 
     返回：
-        bool：函数处理结果。
+        bool：固定返回的布尔结果。
     """
     now = datetime.now()
     async with AsyncSessionLocal() as session:
@@ -259,13 +243,11 @@ async def mark_notification_read(username: str, notification_id: int) -> bool:
 async def mark_all_notifications_read(username: str) -> int:
     """标记全部通知读取。
 
-    功能说明：标记全部通知读取。
-
     参数：
-        username（str）：用户名。
+        username (str)：用户名。
 
     返回：
-        int：函数处理结果。
+        返回 int() 转换后的值。
     """
     async with AsyncSessionLocal() as session:
         result = await session.execute(
@@ -284,14 +266,12 @@ async def mark_all_notifications_read(username: str) -> int:
 async def dismiss_notification(username: str, notification_id: int) -> bool:
     """忽略通知。
 
-    功能说明：忽略通知。
-
     参数：
-        username（str）：用户名。
-        notification_id（int）：记录 ID。
+        username (str)：用户名。
+        notification_id (int)：记录 ID。
 
     返回：
-        bool：函数处理结果。
+        bool：固定返回的布尔结果。
     """
     async with AsyncSessionLocal() as session:
         item = await session.scalar(
@@ -321,17 +301,15 @@ async def resolve_notifications(
 ) -> int:
     """解析通知。
 
-    功能说明：解析通知。
-
     参数：
-        username（str）：用户名。
-        kind（str | None，strNone）：入参 kind。
-        resource_type（str | None，strNone）：类型。
-        resource_id（str | None，strNone）：记录 ID。
-        idempotency_key（str | None，strNone）：idempotency键。
+        username (str)：用户名。
+        kind (str | None)：参数 kind。
+        resource_type (str | None)：类型。
+        resource_id (str | None)：记录 ID。
+        idempotency_key (str | None)：idempotency键。
 
     返回：
-        int：函数处理结果。
+        返回 int() 转换后的值。
     """
     conditions = [UserNotification.username == username, UserNotification.is_active.is_(True)]
     if kind:
@@ -355,14 +333,12 @@ async def resolve_notifications(
 async def _upsert_notification(session, event: dict) -> bool:
     """新增或更新通知。
 
-    功能说明：新增或更新通知。
-
     参数：
         session：数据库会话对象。
-        event（dict）：事件。
+        event (dict)：事件。
 
     返回：
-        bool：函数处理结果。
+        bool：固定返回的布尔结果。
     """
     item = await session.scalar(
         select(UserNotification).where(
@@ -394,40 +370,126 @@ async def _upsert_notification(session, event: dict) -> bool:
     return False
 
 
+def _medication_event(reminder: dict) -> dict:
+    """把到期用药提醒转换为通知事件（幂等键精确到分钟，避免同轮重复插入）。"""
+    scheduled = reminder["scheduled_time"]
+    plan_id = reminder["plan_id"]
+    return {
+        "username": reminder["username"],
+        "kind": "medication_due",
+        "title": "用药时间提醒",
+        "body": f"{reminder['medicine_name']}计划服用时间已到，请核对后记录。",
+        "resource_type": "medicine_plan",
+        "resource_id": str(plan_id),
+        "idempotency_key": f"medication:{plan_id}:{scheduled.isoformat(timespec='minutes')}",
+        "data_json": {
+            "plan_id": plan_id,
+            "scheduled_time": scheduled.isoformat(),
+            "dosage": reminder.get("dosage"),
+        },
+    }
+
+
+def _appointment_event(appointment: CareAppointment) -> dict:
+    """把到达提醒时间的复诊预约转换为通知事件。"""
+    return {
+        "username": appointment.username,
+        "kind": "appointment_due",
+        "title": "复诊提醒",
+        "body": f"{appointment.title}的预约时间为{appointment.appointment_at.strftime('%Y-%m-%d %H:%M')}。",
+        "resource_type": "appointment",
+        "resource_id": str(appointment.id),
+        "idempotency_key": f"appointment:{appointment.id}:{appointment.reminder_at.isoformat(timespec='minutes')}",
+        "data_json": {
+            "appointment_id": appointment.id,
+            "appointment_at": appointment.appointment_at.isoformat(),
+            "location": appointment.location,
+        },
+    }
+
+
+def _low_stock_event(plan: MedicinePlan) -> dict:
+    """把库存低于阈值的启用计划转换为通知事件（每个计划只保留一条）。"""
+    return {
+        "username": plan.username,
+        "kind": "low_stock",
+        "title": "药品库存偏低",
+        "body": f"{plan.medicine_name}剩余约{plan.stock_quantity:g} {plan.stock_unit or '单位'}，请核对库存。",
+        "resource_type": "medicine_plan",
+        "resource_id": str(plan.id),
+        "idempotency_key": f"low_stock:{plan.id}",
+        "data_json": {
+            "plan_id": plan.id,
+            "stock_quantity": plan.stock_quantity,
+            "stock_unit": plan.stock_unit,
+            "low_stock_threshold": plan.low_stock_threshold,
+        },
+    }
+
+
+async def _disable_in_app_notifications(session, disabled_users: list[str], now: datetime) -> None:
+    """关闭已禁用站内通知的用户的所有活跃通知。"""
+    if not disabled_users:
+        return
+    await session.execute(
+        update(UserNotification)
+        .where(
+            UserNotification.username.in_(disabled_users),
+            UserNotification.is_active.is_(True),
+        )
+        .values(is_active=False, is_read=True, read_at=now, updated_at=now)
+    )
+
+
+async def _deactivate_stale_low_stock(session, low_stock_plans: list[MedicinePlan], now: datetime) -> None:
+    """补货后库存已恢复正常的计划，关闭其仍活跃的低库存通知。"""
+    active_low_stock_ids = {(item.username, str(item.id)) for item in low_stock_plans}
+    active_low_notifications = (
+        await session.execute(
+            select(UserNotification).where(
+                UserNotification.kind == "low_stock",
+                UserNotification.is_active.is_(True),
+            )
+        )
+    ).scalars().all()
+    for item in active_low_notifications:
+        if (item.username, item.resource_id) not in active_low_stock_ids:
+            item.is_active = False
+            item.is_read = True
+            item.read_at = item.read_at or now
+            item.updated_at = now
+
+
+async def _upsert_events(session, events: list[dict], preference_map: dict) -> int:
+    """按用户偏好过滤后写入通知事件，返回新增或重新激活的条数。"""
+    changed = 0
+    for event in events:
+        preference = preference_map.get(event["username"])
+        if preference is not None and not preference.in_app_enabled:
+            continue
+        if await _upsert_notification(session, event):
+            changed += 1
+    return changed
+
+
 async def sync_notification_inbox(now: datetime | None = None) -> dict:
-    """同步通知收件箱。
+    """同步站内通知收件箱：把到期用药、复诊与低库存事件写入通知表。
 
-    功能说明：同步通知收件箱。
-
-    参数：
-        now（datetime | None，datetimeNone）：当前时间。
+    处理步骤：
+    1. 收集三类事件（到期用药提醒、到达提醒时间的预约、低库存计划）；
+    2. 对关闭站内通知的用户，停用其既有活跃通知；
+    3. 库存恢复正常的计划，关闭对应低库存通知；
+    4. 按偏好过滤后幂等 upsert 事件；并发唯一键冲突时回滚，下一轮重试。
 
     返回：
-        dict：函数处理结果。
+        dict：``created_or_reactivated`` 为本次新增/激活条数，
+        ``due_events`` 为收集到的事件总数。
     """
     now = now or datetime.now()
-    events = []
-    for reminder in await due_reminders(now):
-        scheduled = reminder["scheduled_time"]
-        plan_id = reminder["plan_id"]
-        events.append(
-            {
-                "username": reminder["username"],
-                "kind": "medication_due",
-                "title": "用药时间提醒",
-                "body": f"{reminder['medicine_name']}计划服用时间已到，请核对后记录。",
-                "resource_type": "medicine_plan",
-                "resource_id": str(plan_id),
-                "idempotency_key": f"medication:{plan_id}:{scheduled.isoformat(timespec='minutes')}",
-                "data_json": {
-                    "plan_id": plan_id,
-                    "scheduled_time": scheduled.isoformat(),
-                    "dosage": reminder.get("dosage"),
-                },
-            }
-        )
+    events = [_medication_event(reminder) for reminder in await due_reminders(now)]
 
     async with AsyncSessionLocal() as session:
+        # 仅提醒尚未确认且预约时间未到的记录，避免提醒已结束的预约。
         due_appointments = (
             await session.execute(
                 select(CareAppointment).where(
@@ -455,82 +517,13 @@ async def sync_notification_inbox(now: datetime | None = None) -> dict:
         disabled_users = [
             item.username for item in all_preferences if not item.in_app_enabled
         ]
-        if disabled_users:
-            await session.execute(
-                update(UserNotification)
-                .where(
-                    UserNotification.username.in_(disabled_users),
-                    UserNotification.is_active.is_(True),
-                )
-                .values(
-                    is_active=False,
-                    is_read=True,
-                    read_at=now,
-                    updated_at=now,
-                )
-            )
+        await _disable_in_app_notifications(session, disabled_users, now)
 
-        for appointment in due_appointments:
-            events.append(
-                {
-                    "username": appointment.username,
-                    "kind": "appointment_due",
-                    "title": "复诊提醒",
-                    "body": f"{appointment.title}的预约时间为{appointment.appointment_at.strftime('%Y-%m-%d %H:%M')}。",
-                    "resource_type": "appointment",
-                    "resource_id": str(appointment.id),
-                    "idempotency_key": f"appointment:{appointment.id}:{appointment.reminder_at.isoformat(timespec='minutes')}",
-                    "data_json": {
-                        "appointment_id": appointment.id,
-                        "appointment_at": appointment.appointment_at.isoformat(),
-                        "location": appointment.location,
-                    },
-                }
-            )
-        for plan in low_stock_plans:
-            events.append(
-                {
-                    "username": plan.username,
-                    "kind": "low_stock",
-                    "title": "药品库存偏低",
-                    "body": f"{plan.medicine_name}剩余约{plan.stock_quantity:g} {plan.stock_unit or '单位'}，请核对库存。",
-                    "resource_type": "medicine_plan",
-                    "resource_id": str(plan.id),
-                    "idempotency_key": f"low_stock:{plan.id}",
-                    "data_json": {
-                        "plan_id": plan.id,
-                        "stock_quantity": plan.stock_quantity,
-                        "stock_unit": plan.stock_unit,
-                        "low_stock_threshold": plan.low_stock_threshold,
-                    },
-                }
-            )
+        events.extend(_appointment_event(item) for item in due_appointments)
+        events.extend(_low_stock_event(plan) for plan in low_stock_plans)
+        await _deactivate_stale_low_stock(session, low_stock_plans, now)
 
-        active_low_stock_ids = {
-            (item.username, str(item.id)) for item in low_stock_plans
-        }
-        active_low_notifications = (
-            await session.execute(
-                select(UserNotification).where(
-                    UserNotification.kind == "low_stock",
-                    UserNotification.is_active.is_(True),
-                )
-            )
-        ).scalars().all()
-        for item in active_low_notifications:
-            if (item.username, item.resource_id) not in active_low_stock_ids:
-                item.is_active = False
-                item.is_read = True
-                item.read_at = item.read_at or now
-                item.updated_at = now
-
-        changed = 0
-        for event in events:
-            preference = preference_map.get(event["username"])
-            if preference is not None and not preference.in_app_enabled:
-                continue
-            if await _upsert_notification(session, event):
-                changed += 1
+        changed = await _upsert_events(session, events, preference_map)
         try:
             await session.commit()
         except IntegrityError:

@@ -2,6 +2,7 @@
 
 包含以下接口：
 - GET /articles：列出糖康文章
+- POST /articles/refresh：抓取并更新最近与血糖相关的科普文章
 - GET /articles/favorites：列出糖康收藏
 - GET /articles/{article_id}：获取糖康文章
 - POST /articles/{article_id}/favorite：收藏糖康文章
@@ -19,9 +20,12 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
+from app.api.common import like_contains
 from app.api.schemas import TkFeedbackCreate
 from app.api.tangkang_dependencies import TkUserContext, get_tangkang_current_user
+from app.config.rate_limit import article_refresh_rate_limiter, enforce_limit
 from app.db import tangkang
+from app.services.article_refresh import refresh_articles
 
 
 router = APIRouter(tags=["TangKang 内容中心"])
@@ -30,16 +34,14 @@ router = APIRouter(tags=["TangKang 内容中心"])
 def _page(total: int, items: list, page: int, page_size: int) -> dict:
     """页面。
 
-    功能说明：页面。
-
     参数：
-        total（int）：总数。
-        items（list）：数据对象列表。
-        page（int）：页码。
-        page_size（int）：每页数量。
+        total (int)：总数。
+        items (list)：数据对象列表。
+        page (int)：页码。
+        page_size (int)：每页数量。
 
     返回：
-        dict：函数处理结果。
+        dict：包含 items、total、page、page_size 字段的字典。
     """
     return {"items": items, "total": total, "page": page, "page_size": page_size}
 
@@ -52,28 +54,29 @@ async def list_tangkang_articles(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
 ):
-    """列出糖康文章（接口 GET /articles）。
-
-    功能说明：后端接口 GET /articles 的处理函数，列出糖康文章并返回结果。
+    """列出糖康文章（GET /articles）。
 
     参数：
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
-        category（Optional[str]，str）：分类。
-        search（Optional[str]，str）：搜索。
-        page（int）：页码。
-        page_size（int）：每页数量。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
+        category (Optional[str])：分类。
+        search (Optional[str])：搜索。
+        page (int)：页码。
+        page_size (int)：每页数量。
 
     返回：
-        返回处理结果（结构见调用处）。
+        结果：`_page` 的处理结果。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     conditions = ["1=1"]
     params: list = []
-    if category:
+    if category and category.strip():
         conditions.append("category=%s")
         params.append(category.strip())
-    if search:
+    if search and search.strip():
         conditions.append("(title LIKE %s OR summary LIKE %s)")
-        pattern = f"%{search.strip()}%"
+        pattern = like_contains(search)
         params.extend([pattern, pattern])
     where = " AND ".join(conditions)
     total_row = await tangkang.fetch_one(
@@ -97,23 +100,47 @@ async def list_tangkang_articles(
     )
 
 
+@router.post("/articles/refresh")
+async def refresh_tangkang_articles(
+    current_user: TkUserContext = Depends(get_tangkang_current_user),
+):
+    """抓取并更新最近与血糖相关的科普文章（接口 POST /articles/refresh）。
+
+    从公开 RSS 资讯源采集最新血糖/糖尿病相关文章，按标题去重后写入
+    ``tk_article``，返回本次新增数量与新增文章摘要列表。
+    """
+    await enforce_limit(article_refresh_rate_limiter, f"user:{current_user.id}")
+    result = await refresh_articles()
+    if result["fetched_sources"] == 0:
+        raise HTTPException(status_code=502, detail="文章源暂时不可用，请稍后重试")
+    added = int(result["added"])
+    return {
+        "added": added,
+        "skipped": int(result["skipped"]),
+        "scanned": int(result["scanned"]),
+        "items": result["items"],
+        "message": f"已更新 {added} 篇新文章" if added else "暂无新的血糖相关文章",
+    }
+
+
 @router.get("/articles/favorites")
 async def list_tangkang_favorites(
     current_user: TkUserContext = Depends(get_tangkang_current_user),
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
 ):
-    """列出糖康收藏（接口 GET /articles/favorites）。
-
-    功能说明：后端接口 GET /articles/favorites 的处理函数，列出糖康收藏并返回结果。
+    """列出糖康收藏（GET /articles/favorites）。
 
     参数：
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
-        page（int）：页码。
-        page_size（int）：每页数量。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
+        page (int)：页码。
+        page_size (int)：每页数量。
 
     返回：
-        返回处理结果（结构见调用处）。
+        结果：`_page` 的处理结果。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     total_row = await tangkang.fetch_one(
         "SELECT COUNT(*) AS total FROM tk_article_favorite WHERE user_id=%s AND target_type=1",
@@ -143,19 +170,18 @@ async def get_tangkang_article(
     article_id: int,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
-    """获取糖康文章（接口 GET /articles/{article_id}）。
-
-    功能说明：后端接口 GET /articles/{article_id} 的处理函数，获取糖康文章并返回结果。
+    """获取糖康文章（GET /articles/{article_id}）。
 
     参数：
-        article_id（int）：记录 ID。
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        article_id (int)：记录 ID。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        返回处理结果。
+        结果：处理后的 article（获取糖康文章（GET /articles/{article_id}） 的结果）。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(404)：文章不存在或未发布。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     article = await tangkang.fetch_one(
         "SELECT * FROM tk_article WHERE id=%s AND status=1",
@@ -181,19 +207,18 @@ async def favorite_tangkang_article(
     article_id: int,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
-    """收藏糖康文章（接口 POST /articles/{article_id}/favorite）。
-
-    功能说明：后端接口 POST /articles/{article_id}/favorite 的处理函数，收藏糖康文章并返回结果。
+    """收藏糖康文章（POST /articles/{article_id}/favorite）。
 
     参数：
-        article_id（int）：记录 ID。
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        article_id (int)：记录 ID。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 msg、created 字段的响应字典。
+        dict：包含 msg、created 字段的字典。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(404)：文章不存在或未发布。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     if await tangkang.fetch_one(
         "SELECT id FROM tk_article WHERE id=%s AND status=1", (article_id,)
@@ -225,19 +250,18 @@ async def unfavorite_tangkang_article(
     article_id: int,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
-    """取消收藏糖康文章（接口 DELETE /articles/{article_id}/favorite）。
-
-    功能说明：后端接口 DELETE /articles/{article_id}/favorite 的处理函数，取消收藏糖康文章并返回结果。
+    """取消收藏糖康文章（DELETE /articles/{article_id}/favorite）。
 
     参数：
-        article_id（int）：记录 ID。
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        article_id (int)：记录 ID。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 msg 字段的响应字典。
+        dict：包含 msg 字段的字典。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(404)：未收藏该文章。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     async with tangkang.connection() as conn:
         try:
@@ -268,15 +292,16 @@ async def tangkang_today_tip(
 ):
     # 按日期做加权轮换（同一天固定、跨天变化）；指定 tip_date 的贴士优先。
     # 用 MD5(id + 日期) 生成 0~1 的稳定随机数，避免 MySQL RAND(seed) 多行时的求值不确定性。
-    """糖康今日小贴士（接口 GET /tips/today）。
-
-    功能说明：后端接口 GET /tips/today 的处理函数，糖康今日小贴士并返回结果。
+    """糖康今日小贴士（GET /tips/today）。
 
     参数：
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 item 字段的响应字典。
+        dict：包含 item 字段的字典。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     tip = await tangkang.fetch_one(
         """
@@ -299,16 +324,17 @@ async def tangkang_banners(
     current_user: TkUserContext = Depends(get_tangkang_current_user),
     position: int = Query(1, ge=1, le=3),
 ):
-    """糖康横幅（接口 GET /banners）。
-
-    功能说明：后端接口 GET /banners 的处理函数，糖康横幅并返回结果。
+    """糖康横幅（GET /banners）。
 
     参数：
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
-        position（int）：入参 position。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
+        position (int)：参数 position。
 
     返回：
-        dict：包含 items 字段的响应字典。
+        dict：包含 items 字段的字典。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     rows = await tangkang.fetch_all(
         """
@@ -328,15 +354,16 @@ async def tangkang_banners(
 async def tangkang_ai_faq(
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
-    """糖康AI常见问题（接口 GET /ai/faq）。
-
-    功能说明：后端接口 GET /ai/faq 的处理函数，糖康AI常见问题并返回结果。
+    """糖康AI常见问题（GET /ai/faq）。
 
     参数：
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 items 字段的响应字典。
+        dict：包含 items 字段的字典。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     rows = await tangkang.fetch_all(
         """
@@ -353,16 +380,17 @@ async def tangkang_dictionary(
     dict_type: str,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
-    """糖康字典（接口 GET /dictionary/{dict_type}）。
-
-    功能说明：后端接口 GET /dictionary/{dict_type} 的处理函数，糖康字典并返回结果。
+    """糖康字典（GET /dictionary/{dict_type}）。
 
     参数：
-        dict_type（str）：类型。
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        dict_type (str)：类型。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 dict_type、items 字段的响应字典。
+        dict：包含 dict_type、items 字段的字典。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     rows = await tangkang.fetch_all(
         """
@@ -380,16 +408,17 @@ async def submit_tangkang_feedback(
     item: TkFeedbackCreate,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
-    """提交糖康反馈（接口 POST /feedback）。
-
-    功能说明：后端接口 POST /feedback 的处理函数，提交糖康反馈并返回结果。
+    """提交糖康反馈（POST /feedback）。
 
     参数：
-        item（TkFeedbackCreate，糖康Feedback创建）：单条数据对象。
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        item (TkFeedbackCreate)：已通过 Pydantic 校验的请求体。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 msg、id 字段的响应字典。
+        dict：包含 msg、id 字段的字典。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     import json
 
@@ -418,17 +447,18 @@ async def list_tangkang_feedback(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
 ):
-    """列出糖康反馈（接口 GET /feedback）。
-
-    功能说明：后端接口 GET /feedback 的处理函数，列出糖康反馈并返回结果。
+    """列出糖康反馈（GET /feedback）。
 
     参数：
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
-        page（int）：页码。
-        page_size（int）：每页数量。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
+        page (int)：页码。
+        page_size (int)：每页数量。
 
     返回：
-        返回处理结果（结构见调用处）。
+        结果：`_page` 的处理结果。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     total_row = await tangkang.fetch_one(
         "SELECT COUNT(*) AS total FROM tk_feedback WHERE user_id=%s",

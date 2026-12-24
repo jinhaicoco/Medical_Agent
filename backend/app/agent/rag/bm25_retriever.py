@@ -8,13 +8,11 @@ from functools import lru_cache
 def chinese_preprocess(document:str):
     """chinese预处理。
 
-    功能说明：chinese预处理。
-
     参数：
-        document（str）：文档。
+        document (str)：文档。
 
     返回：
-        返回处理结果（结构见调用处）。
+        list：由可迭代对象转换得到的列表。
     """
     return list(jieba.cut(document))
 
@@ -22,10 +20,8 @@ def chinese_preprocess(document:str):
 def get_bm25_retriever():
     """获取BM25检索器。
 
-    功能说明：获取BM25检索器。
-
     返回：
-        返回处理结果。
+        结果：变量 bm25_retriever 的值。
     """
     doc=init_document()
     chunks=cut_chunks(doc)

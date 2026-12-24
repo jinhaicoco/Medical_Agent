@@ -22,13 +22,11 @@ REMINDER_GRACE = timedelta(minutes=30)
 def plan_payload(plan: MedicinePlan) -> dict:
     """计划数据。
 
-    功能说明：计划数据。
-
     参数：
-        plan（MedicinePlan，药品计划）：计划。
+        plan (MedicinePlan)：计划。
 
     返回：
-        dict：函数处理结果。
+        dict：包含 id、medicine_name、dosage、frequency、times、weekdays、start_date、end_date、is_active、stock_quantity 等 字段的字典。
     """
     return {
         "id": plan.id,
@@ -51,14 +49,12 @@ def plan_payload(plan: MedicinePlan) -> dict:
 def _plan_applies(plan: MedicinePlan, day: date) -> bool:
     """计划应用。
 
-    功能说明：计划应用。
-
     参数：
-        plan（MedicinePlan，药品计划）：计划。
-        day（date）：天数。
+        plan (MedicinePlan)：计划。
+        day (date)：天数。
 
     返回：
-        bool：函数处理结果。
+        bool：固定返回的布尔结果。
     """
     if not plan.is_active or day < plan.start_date:
         return False
@@ -74,14 +70,12 @@ def _plan_applies(plan: MedicinePlan, day: date) -> bool:
 def _plan_schedules(plan: MedicinePlan, day: date) -> list[datetime]:
     """计划。
 
-    功能说明：计划。
-
     参数：
-        plan（MedicinePlan，药品计划）：计划。
-        day（date）：天数。
+        plan (MedicinePlan)：计划。
+        day (date)：天数。
 
     返回：
-        list[datetime]（列表）：函数处理结果。
+        list[datetime]：变量 schedules 的值。
     """
     if not _plan_applies(plan, day):
         return []
@@ -96,17 +90,10 @@ def _plan_schedules(plan: MedicinePlan, day: date) -> list[datetime]:
 
 
 def _iter_schedules(plan: MedicinePlan, start: datetime, end: datetime):
-    """iter计划。
+    """遍历 ``[start, end)`` 内计划应服药的全部时间点（按日期递增）。
 
-    功能说明：iter计划。
-
-    参数：
-        plan（MedicinePlan，药品计划）：计划。
-        start（datetime）：开始。
-        end（datetime）：结束。
-
-    返回：
-        无返回值（None）。
+    结束时间按左闭右开处理：``last_day`` 取 ``end - 1 微秒`` 的日期，
+    确保 ``end`` 恰好是次日 00:00 时不会多算一天。
     """
     day = start.date()
     last_day = (end - timedelta(microseconds=1)).date()
@@ -147,14 +134,12 @@ async def _ensure_schedule_logs(session, plan: MedicinePlan, start: datetime, en
 async def create_plan(username: str, values: dict) -> dict:
     """创建计划。
 
-    功能说明：创建计划。
-
     参数：
-        username（str）：用户名。
-        values（dict）：数值。
+        username (str)：用户名。
+        values (dict)：待写入字段字典。
 
     返回：
-        dict：函数处理结果。
+        dict：`plan_payload` 的返回结果。
     """
     async with AsyncSessionLocal() as session:
         plan = MedicinePlan(username=username, **values)
@@ -184,14 +169,12 @@ async def create_plan(username: str, values: dict) -> dict:
 async def list_plans(username: str, include_inactive: bool = True) -> list[dict]:
     """列出计划。
 
-    功能说明：列出计划。
-
     参数：
-        username（str）：用户名。
-        include_inactive（bool）：include未激活。
+        username (str)：用户名。
+        include_inactive (bool)：include未激活。
 
     返回：
-        list[dict]（列表）：函数处理结果。
+        list[dict]：由推导式构造的列表。
     """
     async with AsyncSessionLocal() as session:
         stmt = select(MedicinePlan).where(MedicinePlan.username == username)
@@ -204,15 +187,13 @@ async def list_plans(username: str, include_inactive: bool = True) -> list[dict]
 async def get_owned_plan(session, username: str, plan_id: int) -> Optional[MedicinePlan]:
     """获取已拥有计划。
 
-    功能说明：获取已拥有计划。
-
     参数：
         session：数据库会话对象。
-        username（str）：用户名。
-        plan_id（int）：记录 ID。
+        username (str)：用户名。
+        plan_id (int)：记录 ID。
 
     返回：
-        Optional[MedicinePlan]（药品计划）：函数处理结果。
+        Optional[MedicinePlan]：获取已拥有计划的结果。
     """
     return await session.scalar(
         select(MedicinePlan).where(MedicinePlan.id == plan_id, MedicinePlan.username == username)
@@ -222,18 +203,16 @@ async def get_owned_plan(session, username: str, plan_id: int) -> Optional[Medic
 async def update_plan(username: str, plan_id: int, values: dict) -> Optional[dict]:
     """更新计划。
 
-    功能说明：更新计划。
-
     参数：
-        username（str）：用户名。
-        plan_id（int）：记录 ID。
-        values（dict）：数值。
+        username (str)：用户名。
+        plan_id (int)：记录 ID。
+        values (dict)：待写入字段字典。
 
     返回：
-        Optional[dict]（dict）：函数处理结果。
+        Optional[dict]：`plan_payload` 的返回结果。
 
     异常：
-        ValueError：参数取值不合法时抛出。
+        ValueError：库存单位变更前请先将库存清零。
     """
     async with AsyncSessionLocal() as session:
         plan = await get_owned_plan(session, username, plan_id)
@@ -313,14 +292,12 @@ async def update_plan(username: str, plan_id: int, values: dict) -> Optional[dic
 async def disable_plan(username: str, plan_id: int) -> bool:
     """禁用计划。
 
-    功能说明：禁用计划。
-
     参数：
-        username（str）：用户名。
-        plan_id（int）：记录 ID。
+        username (str)：用户名。
+        plan_id (int)：记录 ID。
 
     返回：
-        bool：函数处理结果。
+        bool：固定返回的布尔结果。
     """
     async with AsyncSessionLocal() as session:
         plan = await get_owned_plan(session, username, plan_id)
@@ -360,17 +337,15 @@ async def _intake_rows(
 ) -> list[dict]:
     """摄入行。
 
-    功能说明：摄入行。
-
     参数：
         session：数据库会话对象。
-        username（str）：用户名。
-        start（datetime）：开始。
-        end（datetime）：结束。
-        include_pending（bool）：入参 include_pending。
+        username (str)：用户名。
+        start (datetime)：开始日期（含）。
+        end (datetime)：结束日期（含）。
+        include_pending (bool)：参数 include_pending。
 
     返回：
-        list[dict]（列表）：函数处理结果。
+        list[dict]：处理后的 rows（摄入行 的结果）。
     """
     log_rows = (
         await session.execute(
@@ -436,13 +411,11 @@ async def _intake_rows(
 async def today_schedule(username: str) -> dict:
     """今日计划。
 
-    功能说明：今日计划。
-
     参数：
-        username（str）：用户名。
+        username (str)：用户名。
 
     返回：
-        dict：函数处理结果。
+        dict：包含 date、pending、taken、missed、skipped 字段的字典。
     """
     now = datetime.now()
     start = datetime.combine(now.date(), time.min)
@@ -458,6 +431,80 @@ async def today_schedule(username: str) -> dict:
     }
 
 
+def _apply_intake_stock_change(
+    session, plan: MedicinePlan, username: str, previous_quantity: float, current_quantity: float
+) -> tuple[float, bool]:
+    """按本次服药量增减库存并写库存流水，返回（库存变动量, 是否库存不足告警）。
+
+    仅对启用库存跟踪（``stock_quantity is not None``）的计划生效：
+    - 本次量 - 已记录量 = 库存增量，正数扣减库存、负数回补；
+    - 扣减超过现有库存时库存归零并标记 ``stock_warning``，不拒绝本次服药记录。
+    """
+    if plan.stock_quantity is None:
+        return 0.0, False
+    old_balance = float(plan.stock_quantity)
+    delta = current_quantity - previous_quantity
+    stock_warning = False
+    if delta > old_balance:
+        # 不丢弃用户实际服药记录；库存归零，并提醒用户核对库存。
+        plan.stock_quantity = 0.0
+        stock_warning = True
+    else:
+        plan.stock_quantity = round(old_balance - delta, 2)
+    stock_change = round(float(plan.stock_quantity) - old_balance, 2)
+    if stock_change:
+        session.add(
+            MedicineStockLog(
+                plan_id=plan.id,
+                username=username,
+                change_quantity=stock_change,
+                balance_after=plan.stock_quantity,
+                unit=plan.stock_unit or "单位",
+                reason="intake",
+                note="服药记录库存扣减/回补" + ("；库存不足，请核对" if stock_warning else ""),
+            )
+        )
+    return stock_change, stock_warning
+
+
+async def _dismiss_intake_notifications(
+    session, username: str, plan: MedicinePlan, scheduled_time: datetime
+) -> None:
+    """服药记录落库后关闭相关站内通知，避免继续提醒。
+
+    - 关闭该时段「待服药」通知（按幂等键定位）；
+    - 若库存已不再低于阈值，同时关闭该计划的「库存不足」通知。
+    """
+    now = datetime.now()
+    await session.execute(
+        update(UserNotification)
+        .where(
+            UserNotification.username == username,
+            UserNotification.kind == "medication_due",
+            UserNotification.idempotency_key
+            == f"medication:{plan.id}:{scheduled_time.isoformat(timespec='minutes')}",
+            UserNotification.is_active.is_(True),
+        )
+        .values(is_active=False, is_read=True, read_at=now, updated_at=now)
+    )
+    if (
+        plan.stock_quantity is None
+        or plan.low_stock_threshold is None
+        or plan.stock_quantity > plan.low_stock_threshold
+    ):
+        await session.execute(
+            update(UserNotification)
+            .where(
+                UserNotification.username == username,
+                UserNotification.kind == "low_stock",
+                UserNotification.resource_type == "medicine_plan",
+                UserNotification.resource_id == str(plan.id),
+                UserNotification.is_active.is_(True),
+            )
+            .values(is_active=False, is_read=True, read_at=now, updated_at=now)
+        )
+
+
 async def record_intake(
     username: str,
     plan_id: int,
@@ -466,23 +513,20 @@ async def record_intake(
     status: str,
     quantity_used: Optional[float] = None,
 ) -> Optional[dict]:
-    """记录摄入。
+    """记录（或修改）某个计划在指定时段的服药结果，并联动库存与通知。
 
-    功能说明：记录摄入。
-
-    参数：
-        username（str）：用户名。
-        plan_id（int）：记录 ID。
-        scheduled_time（datetime）：scheduled时间。
-        taken_time（Optional[datetime]，datetime）：已服用时间。
-        status（str）：状态值。
-        quantity_used（Optional[float]，float）：入参 quantity_used。
+    规则：
+    - 计划必须属于当前用户，且时段必须是计划的有效服药时间（历史补记也允许）；
+    - 状态为 ``taken`` 时按「本次 quantity_used - 之前已扣 quantity_used」调整库存，
+      启用库存跟踪却未提供数量时抛 ValueError；重复标记已服用则沿用原数量；
+    - 成功后关闭对应待服药通知，并在库存回升时关闭低库存通知。
 
     返回：
-        Optional[dict]（dict）：函数处理结果。
+        记录字典（id、plan_id、scheduled_time、taken_time、status、quantity_used、
+        stock_quantity、stock_warning、is_low_stock）；计划不存在/时段无效/并发冲突返回 None。
 
     异常：
-        ValueError：参数取值不合法时抛出。
+        ValueError：已启用库存跟踪且首次标记为已服用，但未提供本次消耗数量。
     """
     async with AsyncSessionLocal() as session:
         plan = await session.scalar(
@@ -503,41 +547,21 @@ async def record_intake(
         # 已停用计划的历史流水仍允许补记；新流水必须属于当前启用计划。
         if record is None and scheduled_time not in _plan_schedules(plan, scheduled_time.date()):
             return None
+
+        already_taken = record is not None and record.status == "taken"
         if plan.stock_quantity is not None and status == "taken" and quantity_used is None:
-            if record is not None and record.status == "taken":
+            if already_taken:
                 quantity_used = record.quantity_used
             else:
                 raise ValueError("该计划已启用库存跟踪，请提供本次消耗数量 quantity_used")
-        previous_quantity = (
-            float(record.quantity_used or 0)
-            if record is not None and record.status == "taken"
-            else 0.0
-        )
+
+        # 之前已扣减的量（回补/重复点击时作为抵扣基准）
+        previous_quantity = float(record.quantity_used or 0) if already_taken else 0.0
         current_quantity = float(quantity_used or 0) if status == "taken" else 0.0
-        stock_warning = False
-        stock_change = 0.0
-        if plan.stock_quantity is not None:
-            old_balance = float(plan.stock_quantity)
-            delta = current_quantity - previous_quantity
-            if delta > old_balance:
-                # 不丢弃用户实际服药记录；库存归零，并提醒用户核对库存。
-                plan.stock_quantity = 0.0
-                stock_warning = True
-            else:
-                plan.stock_quantity = round(old_balance - delta, 2)
-            stock_change = round(float(plan.stock_quantity) - old_balance, 2)
-            if stock_change:
-                session.add(
-                    MedicineStockLog(
-                        plan_id=plan.id,
-                        username=username,
-                        change_quantity=stock_change,
-                        balance_after=plan.stock_quantity,
-                        unit=plan.stock_unit or "单位",
-                        reason="intake",
-                        note="服药记录库存扣减/回补" + ("；库存不足，请核对" if stock_warning else ""),
-                    )
-                )
+        _, stock_warning = _apply_intake_stock_change(
+            session, plan, username, previous_quantity, current_quantity
+        )
+
         if record is None:
             record = MedicineIntakeLog(
                 plan_id=plan_id,
@@ -550,36 +574,12 @@ async def record_intake(
         record.taken_time = (taken_time or datetime.now()) if status == "taken" else None
         record.quantity_used = current_quantity if status == "taken" and quantity_used is not None else None
         record.updated_at = datetime.now()
-        await session.execute(
-            update(UserNotification)
-            .where(
-                UserNotification.username == username,
-                UserNotification.kind == "medication_due",
-                UserNotification.idempotency_key
-                == f"medication:{plan_id}:{scheduled_time.isoformat(timespec='minutes')}",
-                UserNotification.is_active.is_(True),
-            )
-            .values(is_active=False, is_read=True, read_at=datetime.now(), updated_at=datetime.now())
-        )
-        if (
-            plan.stock_quantity is None
-            or plan.low_stock_threshold is None
-            or plan.stock_quantity > plan.low_stock_threshold
-        ):
-            await session.execute(
-                update(UserNotification)
-                .where(
-                    UserNotification.username == username,
-                    UserNotification.kind == "low_stock",
-                    UserNotification.resource_type == "medicine_plan",
-                    UserNotification.resource_id == str(plan.id),
-                    UserNotification.is_active.is_(True),
-                )
-                .values(is_active=False, is_read=True, read_at=datetime.now(), updated_at=datetime.now())
-            )
+        await _dismiss_intake_notifications(session, username, plan, scheduled_time)
+
         try:
             await session.commit()
         except IntegrityError:
+            # 并发请求同时插入同一时段流水时由唯一约束兜底，失败方视为无记录。
             await session.rollback()
             return None
         await session.refresh(record)
@@ -609,19 +609,19 @@ async def restock_plan(
 ) -> Optional[dict]:
     """补货计划。
 
-    功能说明：补货计划。
-
     参数：
-        username（str）：用户名。
-        plan_id（int）：记录 ID。
-        quantity（float）：入参 quantity。
-        unit（Optional[str]，str）：单元。
-        note（Optional[str]，str）：备注。
+        username (str)：用户名。
+        plan_id (int)：记录 ID。
+        quantity (float)：参数 quantity。
+        unit (Optional[str])：单元。
+        note (Optional[str])：备注。
 
     返回：
-        Optional[dict]（dict）：函数处理结果。
+        dict：包含 plan_id、medicine_name、stock_quantity、stock_unit、low_stock_threshold、is_low_stock 字段的字典。
 
     异常：
+        ValueError：首次设置库存时必须指定 unit。
+        ValueError：补货单位必须与当前库存单位一致。
         ValueError：参数取值不合法时抛出。
     """
     async with AsyncSessionLocal() as session:
@@ -686,13 +686,11 @@ async def restock_plan(
 async def list_stock(username: str) -> list[dict]:
     """列出库存。
 
-    功能说明：列出库存。
-
     参数：
-        username（str）：用户名。
+        username (str)：用户名。
 
     返回：
-        list[dict]（列表）：函数处理结果。
+        list[dict]：由推导式构造的列表。
     """
     async with AsyncSessionLocal() as session:
         plans = (
@@ -726,15 +724,13 @@ async def list_stock(username: str) -> list[dict]:
 async def stock_history(username: str, plan_id: int, limit: int = 50) -> Optional[list[dict]]:
     """库存历史。
 
-    功能说明：库存历史。
-
     参数：
-        username（str）：用户名。
-        plan_id（int）：记录 ID。
-        limit（int）：数量上限。
+        username (str)：用户名。
+        plan_id (int)：记录 ID。
+        limit (int)：数量上限。
 
     返回：
-        Optional[list[dict]]（列表）：函数处理结果。
+        Optional[list[dict]]：由推导式构造的列表。
     """
     async with AsyncSessionLocal() as session:
         plan = await get_owned_plan(session, username, plan_id)
@@ -768,15 +764,13 @@ async def stock_history(username: str, plan_id: int, limit: int = 50) -> Optiona
 async def adherence_stats(username: str, start: datetime, end: datetime) -> dict:
     """依从性统计。
 
-    功能说明：依从性统计。
-
     参数：
-        username（str）：用户名。
-        start（datetime）：开始。
-        end（datetime）：结束。
+        username (str)：用户名。
+        start (datetime)：开始日期（含）。
+        end (datetime)：结束日期（含）。
 
     返回：
-        dict：函数处理结果。
+        dict：包含 scheduled_count、taken_count、missed_count、skipped_count、pending_count、adherence_rate、source 字段的字典。
     """
     async with AsyncSessionLocal() as session:
         rows = await _intake_rows(session, username, start, end)
@@ -799,16 +793,14 @@ async def adherence_stats(username: str, start: datetime, end: datetime) -> dict
 async def save_subscription(username: str, template_id: str, status: str, remaining_count: int) -> dict:
     """保存订阅。
 
-    功能说明：保存订阅。
-
     参数：
-        username（str）：用户名。
-        template_id（str）：记录 ID。
-        status（str）：状态值。
-        remaining_count（int）：remaining统计。
+        username (str)：用户名。
+        template_id (str)：记录 ID。
+        status (str)：状态值。
+        remaining_count (int)：remaining统计。
 
     返回：
-        dict：函数处理结果。
+        dict：包含 template_id、status、remaining_count、updated_at 字段的字典。
     """
     async with AsyncSessionLocal() as session:
         record = await session.scalar(
@@ -836,14 +828,12 @@ async def save_subscription(username: str, template_id: str, status: str, remain
 async def get_reminder_state(username: str, limit: int = 50) -> dict:
     """获取提醒状态。
 
-    功能说明：获取提醒状态。
-
     参数：
-        username（str）：用户名。
-        limit（int）：数量上限。
+        username (str)：用户名。
+        limit (int)：数量上限。
 
     返回：
-        dict：函数处理结果。
+        dict：包含 subscriptions、logs 字段的字典。
     """
     from app.db.models import ReminderLog
 

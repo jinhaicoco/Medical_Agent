@@ -22,16 +22,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 def sqlite_path(database_url: str) -> Path:
     """SQLite路径。
 
-    功能说明：SQLite路径。
-
     参数：
-        database_url（str）：数据库地址。
+        database_url (str)：数据库地址。
 
     返回：
-        Path：函数处理结果。
+        Path：变量 path 的值。
 
     异常：
-        ValueError：参数取值不合法时抛出。
+        ValueError：备份目标不是持久化 SQLite 数据库。
     """
     url = make_url(database_url)
     if url.get_backend_name() != "sqlite" or not url.database or url.database == ":memory:":
@@ -45,13 +43,11 @@ def sqlite_path(database_url: str) -> Path:
 def _sha256(path: Path) -> str:
     """SHA256。
 
-    功能说明：SHA256。
-
     参数：
-        path（Path）：路径。
+        path (Path)：路径。
 
     返回：
-        str：函数处理结果。
+        str：`hexdigest` 的返回结果。
     """
     digest = hashlib.sha256()
     with path.open("rb") as file:
@@ -63,15 +59,14 @@ def _sha256(path: Path) -> str:
 def _sqlite_integrity(path: Path) -> None:
     """SQLiteintegrity。
 
-    功能说明：SQLiteintegrity。
-
     参数：
-        path（Path）：路径。
+        path (Path)：路径。
 
     返回：
-        无返回值（None）。
+        无返回值。
 
     异常：
+        RuntimeError。
         RuntimeError：运行环境或状态异常时抛出。
     """
     connection = sqlite3.connect(f"file:{path.as_posix()}?mode=ro", uri=True)
@@ -86,17 +81,15 @@ def _sqlite_integrity(path: Path) -> None:
 def backup_sqlite(source: Path, target: Path) -> None:
     """备份SQLite。
 
-    功能说明：备份SQLite。
-
     参数：
-        source（Path）：来源。
-        target（Path）：入参 target。
+        source (Path)：来源。
+        target (Path)：参数 target。
 
     返回：
-        无返回值（None）。
+        无返回值。
 
     异常：
-        FileNotFoundError：出现该错误时抛出，具体条件见函数内 raise 语句。
+        FileNotFoundError。
     """
     if not source.is_file():
         raise FileNotFoundError(source)
@@ -114,14 +107,12 @@ def backup_sqlite(source: Path, target: Path) -> None:
 def _mysql_command(binary: str, url: URL) -> tuple[list[str], dict]:
     """MySQLcommand。
 
-    功能说明：MySQLcommand。
-
     参数：
-        binary（str）：入参 binary。
-        url（URL）：地址。
+        binary (str)：参数 binary。
+        url (URL)：地址。
 
     返回：
-        tuple[list[str], dict]（tupleliststrdict）：函数处理结果。
+        tuple[list[str], dict]：MySQLcommand的结果。
     """
     command = [
         binary,
@@ -144,16 +135,18 @@ def _mysql_command(binary: str, url: URL) -> tuple[list[str], dict]:
 def backup_mysql(database_url: str, target: Path) -> None:
     """备份MySQL。
 
-    功能说明：备份MySQL。
-
     参数：
-        database_url（str）：数据库地址。
-        target（Path）：入参 target。
+        database_url (str)：数据库地址。
+        target (Path)：参数 target。
 
     返回：
-        无返回值（None）。
+        无返回值。
 
     异常：
+        ValueError：备份目标不是 MySQL 数据库。
+        RuntimeError：未找到 mysqldump，请安装 MySQL 客户端。
+        RuntimeError：mysqldump 执行失败，请检查数据库连接和客户端权限。
+        RuntimeError：mysqldump 输出为空。
         RuntimeError：运行环境或状态异常时抛出。
         ValueError：参数取值不合法时抛出。
     """
@@ -178,15 +171,13 @@ def backup_mysql(database_url: str, target: Path) -> None:
 def _prune_backups(output_dir: Path, prefixes: tuple[str, ...], keep: int) -> None:
     """清理备份。
 
-    功能说明：清理备份。
-
     参数：
-        output_dir（Path）：入参 output_dir。
-        prefixes（tuple[str, ...]，tuplestr）：入参 prefixes。
-        keep（int）：入参 keep。
+        output_dir (Path)：参数 output_dir。
+        prefixes (tuple[str, ...])：参数 prefixes。
+        keep (int)：参数 keep。
 
     返回：
-        无返回值（None）。
+        无返回值。
     """
     if keep <= 0:
         return
@@ -204,18 +195,17 @@ def backup_database(
 ) -> dict:
     """备份数据库。
 
-    功能说明：备份数据库。
-
     参数：
-        database_url（str）：数据库地址。
-        output_dir（Path）：入参 output_dir。
-        checkpoint_url（Optional[str]，str）：检查点地址。
-        keep（int）：入参 keep。
+        database_url (str)：数据库地址。
+        output_dir (Path)：参数 output_dir。
+        checkpoint_url (Optional[str])：检查点地址。
+        keep (int)：参数 keep。
 
     返回：
-        dict：函数处理结果。
+        dict：包含 manifest、files 字段的字典。
 
     异常：
+        ValueError。
         ValueError：参数取值不合法时抛出。
     """
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -259,10 +249,8 @@ def backup_database(
 def main() -> None:
     """程序入口。
 
-    功能说明：程序入口。
-
     返回：
-        无返回值（None）。
+        无返回值。
     """
     from app.config.config import settings
 

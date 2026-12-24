@@ -66,15 +66,16 @@ router = APIRouter(tags=["用户资料"])
 
 @router.get("/user/info")
 async def get_user_info(current_user: User = Depends(get_current_user)):
-    """获取用户信息（接口 GET /user/info）。
-
-    功能说明：后端接口 GET /user/info 的处理函数，获取用户信息并返回结果。
+    """获取用户信息（GET /user/info）。
 
     参数：
-        current_user（User，用户）：当前登录用户。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        返回处理结果（结构见调用处）。
+        结果：`user_payload` 的返回结果。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     return user_payload(current_user)
 
@@ -86,20 +87,20 @@ async def update_profile(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """更新个人资料（接口 PUT /user/info）。
-
-    功能说明：后端接口 PUT /user/info 的处理函数，更新个人资料并返回结果。
+    """更新个人资料（PUT /user/info）。
 
     参数：
-        item（UpdateProfile，更新资料）：单条数据对象。
-        current_user（User，用户）：当前登录用户。
-        db（AsyncSession，Async会话）：数据库会话对象。
+        item (UpdateProfile)：已通过 Pydantic 校验的请求体。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
+        db (AsyncSession)：数据库会话对象。
 
     返回：
-        返回处理结果（结构见调用处）。
+        结果：`user_payload` 的返回结果。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(422)：血糖目标下限必须小于上限。
+        HTTPException(409)：手机号已被其他账号使用。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     values = item.model_dump(exclude_unset=True)
     if "age" in values:
@@ -131,20 +132,20 @@ async def change_password(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """变更密码（接口 PUT /user/change-password）。
-
-    功能说明：后端接口 PUT /user/change-password 的处理函数，变更密码并返回结果。
+    """变更密码（PUT /user/change-password）。
 
     参数：
-        item（ChangePassword，Change密码）：单条数据对象。
-        current_user（User，用户）：当前登录用户。
-        db（AsyncSession，Async会话）：数据库会话对象。
+        item (ChangePassword)：已通过 Pydantic 校验的请求体。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
+        db (AsyncSession)：数据库会话对象。
 
     返回：
-        dict：包含 msg 字段的响应字典。
+        dict：包含 msg 字段的字典。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(400)：原密码错误。
+        HTTPException(400)：新密码不能与原密码相同。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     if not await asyncio.to_thread(verify_password, item.old_password, current_user.hashed_password):
         raise HTTPException(status_code=400, detail="原密码错误")
@@ -158,16 +159,17 @@ async def change_password(
 
 @router.post("/user/privacy-consent")
 async def accept_privacy(current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
-    """接受privacy（接口 POST /user/privacy-consent）。
-
-    功能说明：后端接口 POST /user/privacy-consent 的处理函数，接受privacy并返回结果。
+    """接受privacy（POST /user/privacy-consent）。
 
     参数：
-        current_user（User，用户）：当前登录用户。
-        db（AsyncSession，Async会话）：数据库会话对象。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
+        db (AsyncSession)：数据库会话对象。
 
     返回：
-        dict：包含 msg、privacy_accepted_at 字段的响应字典。
+        dict：包含 msg、privacy_accepted_at 字段的字典。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     current_user.privacy_accepted_at = datetime.now()
     current_user.updated_at = datetime.now()
@@ -183,22 +185,21 @@ async def export_health_data(
     start: Optional[date] = Query(None),
     end: Optional[date] = Query(None),
 ):
-    """导出健康数据（接口 GET /user/export）。
-
-    功能说明：后端接口 GET /user/export 的处理函数，导出健康数据并返回结果。
+    """导出健康数据（GET /user/export）。
 
     参数：
-        request（Request，请求）：请求对象。
-        current_user（User，用户）：当前登录用户。
-        db（AsyncSession，Async会话）：数据库会话对象。
-        start（Optional[date]，date）：开始。
-        end（Optional[date]，date）：结束。
+        request (Request)：当前 HTTP 请求对象。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
+        db (AsyncSession)：数据库会话对象。
+        start (Optional[date])：开始日期（含）。
+        end (Optional[date])：结束日期（含）。
 
     返回：
-        返回处理结果（结构见调用处）。
+        Response：直接返回给客户端的响应（如 CSV 文件流）。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(413)：透传底层异常信息（exc）。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     start_dt, end_dt = optional_date_range(start, end, max_days=366)
     try:
@@ -246,20 +247,21 @@ async def upload_avatar(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """上传头像（接口 POST /user/avatar）。
-
-    功能说明：后端接口 POST /user/avatar 的处理函数，上传头像并返回结果。
+    """上传头像（POST /user/avatar）。
 
     参数：
-        file（UploadFile）：文件。
-        current_user（User，用户）：当前登录用户。
-        db（AsyncSession，Async会话）：数据库会话对象。
+        file (UploadFile)：文件。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
+        db (AsyncSession)：数据库会话对象。
 
     返回：
-        dict：包含 avatar_url 字段的响应字典。
+        dict：包含 avatar_url 字段的字典。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(400)：图片内容为空。
+        HTTPException(413)：图片大小不能超过5MB。
+        HTTPException(415)：仅支持 JPEG、PNG、WebP 图片。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     content = await file.read(settings.MAX_IMAGE_BYTES + 1)
     if not content:
@@ -291,20 +293,21 @@ async def delete_account(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """删除账户（接口 DELETE /user）。
-
-    功能说明：后端接口 DELETE /user 的处理函数，删除账户并返回结果。
+    """删除账户（DELETE /user）。
 
     参数：
-        item（DeleteAccount，删除Account）：单条数据对象。
-        current_user（User，用户）：当前登录用户。
-        db（AsyncSession，Async会话）：数据库会话对象。
+        item (DeleteAccount)：已通过 Pydantic 校验的请求体。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
+        db (AsyncSession)：数据库会话对象。
 
     返回：
-        dict：包含 msg 字段的响应字典。
+        dict：包含 msg 字段的字典。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(400)：密码验证失败。
+        HTTPException(502)：透传底层异常信息（exc）。
+        HTTPException(403)：微信账号与当前登录账号不一致。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     if item.password:
         if not await asyncio.to_thread(verify_password, item.password, current_user.hashed_password):

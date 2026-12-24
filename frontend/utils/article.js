@@ -24,11 +24,12 @@ const TAB_IMAGES = {
 };
 
 /**
- * 解析图片
+ * 解析文章封面地址：http 绝对地址与 /images 本地路径直接使用，
+ * 其余相对路径拼接后端 BASE_URL；无封面时按栏目取默认图。
  *
- * @param {string} coverUrl cover地址
- * @param {*} tab 传入的 tab
- * @returns {string} 处理后的字符串
+ * @param {string} coverUrl 后端返回的封面地址
+ * @param {string} tab 栏目（饮食/监测/用药/运动/生活）
+ * @returns {string} 可直接用于 image 组件的地址
  */
 const resolveImage = (coverUrl, tab) => {
   if (coverUrl) {
@@ -40,11 +41,14 @@ const resolveImage = (coverUrl, tab) => {
 };
 
 /**
- * 拆分段落
+ * 把后端纯文本正文拆成适合小程序渲染的段落数组。
  *
- * @param {string} content 内容
- * @param {*} summary 摘要
- * @returns {Object} 封装后的结果对象
+ * 先按换行分句，再按中英文句末标点切句，最后每两句合成一段；
+ * 正文为空时退回摘要，摘要也为空则返回空数组。
+ *
+ * @param {string} content 正文纯文本
+ * @param {string} summary 摘要（正文为空时的兜底）
+ * @returns {Array<string>} 段落文本数组
  */
 const splitParagraphs = (content, summary) => {
   const text = String(content || '').replace(/\r/g, '').trim();
@@ -72,10 +76,12 @@ const splitParagraphs = (content, summary) => {
 };
 
 /**
- * 转换后端文章
+ * 把后端 /articles 返回的文章条目映射为科普页面使用的数据结构。
  *
- * @param {Object} item 单条数据对象
- * @returns {Object} 封装后的结果对象
+ * 同时计算阅读时长（按 260 字/分钟估算）、栏目标签、正文段落与收藏状态。
+ *
+ * @param {Object} item 后端文章对象
+ * @returns {Object|null} 页面文章对象；入参为空返回 null
  */
 const mapBackendArticle = (item) => {
   if (!item) return null;

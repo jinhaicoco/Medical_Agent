@@ -25,13 +25,11 @@ router = APIRouter(tags=["健康观察"])
 def observation_payload(item: HealthObservation) -> dict:
     """观测记录数据。
 
-    功能说明：观测记录数据。
-
     参数：
-        item（HealthObservation）：单条数据对象。
+        item (HealthObservation)：已通过 Pydantic 校验的请求体。
 
     返回：
-        dict：函数处理结果。
+        dict：包含 id、kind、value、systolic、diastolic、text、unit、observed_at、remark 字段的字典。
     """
     return {
         "id": item.id,
@@ -51,16 +49,17 @@ async def create_observation(
     item: HealthObservationCreate,
     current_user: User = Depends(get_current_user),
 ):
-    """创建观测记录（接口 POST /health/observations）。
-
-    功能说明：后端接口 POST /health/observations 的处理函数，创建观测记录并返回结果。
+    """创建观测记录（POST /health/observations）。
 
     参数：
-        item（HealthObservationCreate，HealthObservation创建）：单条数据对象。
-        current_user（User，用户）：当前登录用户。
+        item (HealthObservationCreate)：已通过 Pydantic 校验的请求体。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        返回处理结果（结构见调用处）。
+        结果：`observation_payload` 的返回结果。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     async with AsyncSessionLocal() as session:
         record = HealthObservation(username=current_user.username, **item.record_values())
@@ -79,20 +78,21 @@ async def list_observations(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
 ):
-    """列出观测记录（接口 GET /health/observations）。
-
-    功能说明：后端接口 GET /health/observations 的处理函数，列出观测记录并返回结果。
+    """列出观测记录（GET /health/observations）。
 
     参数：
-        current_user（User，用户）：当前登录用户。
-        kind（Optional[Literal['weight', 'blood_pressure', 'sleep', 'symptom']]，Literalweightbloodpressuresleepsymptom）：入参 kind。
-        start（Optional[date]，date）：开始。
-        end（Optional[date]，date）：结束。
-        page（int）：页码。
-        page_size（int）：每页数量。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
+        kind (Optional[Literal['weight', 'blood_pressure', 'sleep', 'symptom']])：参数 kind。
+        start (Optional[date])：开始日期（含）。
+        end (Optional[date])：结束日期（含）。
+        page (int)：页码。
+        page_size (int)：每页数量。
 
     返回：
-        返回处理结果（结构见调用处）。
+        dict：分页信息，包含 items、total、page、page_size。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     start_dt, end_dt = optional_date_range(start, end, max_days=366)
     conditions = [HealthObservation.username == current_user.username]
@@ -123,17 +123,18 @@ async def observation_trend(
     kind: Literal["weight", "blood_pressure", "sleep"] = Query(...),
     days: int = Query(30, ge=1, le=90),
 ):
-    """观测记录趋势（接口 GET /health/observations/trend）。
-
-    功能说明：后端接口 GET /health/observations/trend 的处理函数，观测记录趋势并返回结果。
+    """观测记录趋势（GET /health/observations/trend）。
 
     参数：
-        current_user（User，用户）：当前登录用户。
-        kind（Literal['weight', 'blood_pressure', 'sleep']，Literalweightbloodpressuresleep）：入参 kind。
-        days（int）：天数。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
+        kind (Literal['weight', 'blood_pressure', 'sleep'])：参数 kind。
+        days (int)：统计天数（决定默认查询区间长度）。
 
     返回：
-        dict：包含 kind、start、end、count、items 等 字段的响应字典。
+        dict：包含 kind、start、end、count、items、disclaimer 字段的字典。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     end = date.today() + timedelta(days=1)
     start = end - timedelta(days=days)
@@ -168,19 +169,18 @@ async def delete_observation(
     observation_id: int,
     current_user: User = Depends(get_current_user),
 ):
-    """删除观测记录（接口 DELETE /health/observations/{observation_id}）。
-
-    功能说明：后端接口 DELETE /health/observations/{observation_id} 的处理函数，删除观测记录并返回结果。
+    """删除观测记录（DELETE /health/observations/{observation_id}）。
 
     参数：
-        observation_id（int）：记录 ID。
-        current_user（User，用户）：当前登录用户。
+        observation_id (int)：记录 ID。
+        current_user (User)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 msg 字段的响应字典。
+        dict：包含 msg 字段的字典。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(404)：记录不存在或无权删除。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     async with AsyncSessionLocal() as session:
         record = await session.scalar(

@@ -51,7 +51,7 @@ Page({
    * 获取权限
    *
    * @param {string} phone 手机号
-   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   * @returns {Object} 合并默认值、旧数据与已保存配置后的权限表
    */
   getPermissions(phone) {
     const saved = wx.getStorageSync('familyContactPermissions') || {};
@@ -66,10 +66,10 @@ Page({
   },
 
   /**
-   * 装饰
+ * 为联系人列表补充首字头像与共享权限
    *
-   * @param {*} raw 传入的 raw
-   * @returns {Promise<*>} 异步处理结果
+   * @param {*} raw 待处理的原始数据
+   * @returns {Array<Object>} 补充首字头像与共享权限后的联系人列表
    */
   decorate(raw) {
     return raw.map((item) => ({
@@ -82,7 +82,7 @@ Page({
   /**
    * 加载联系人
    *
-   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   * @returns {Promise<void>} 无返回值；加载后刷新联系人列表
    */
   async loadContacts() {
     if (api.isLoggedIn()) {
@@ -106,7 +106,7 @@ Page({
    * 保存联系人
    *
    * @param {*} contacts 联系人
-   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   * @returns {void} 无返回值
    */
   saveContacts(contacts) {
     wx.setStorageSync('familyContacts', contacts);
@@ -116,7 +116,7 @@ Page({
   /**
    * 切换表单
    *
-   * @returns {Promise<*>} 异步处理结果
+   * @returns {void} 无返回值
    */
   toggleForm() {
     this.setData({
@@ -129,7 +129,7 @@ Page({
    * 处理表单输入事件
    *
    * @param {Object} e 事件对象
-   * @returns {Promise<*>} 异步处理结果
+   * @returns {void} 无返回值
    */
   onFormInput(e) {
     const field = e.currentTarget.dataset.field;
@@ -139,9 +139,10 @@ Page({
   /**
    * 新增联系人
    *
-   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   * @returns {Promise<void>} 无返回值；新增成功后保存并收起表单
    */
   async addContact() {
+    if (this.data.submitting) return;
     const { relation, name, phone } = this.data.form;
     if (!relation.trim()) {
       wx.showToast({ title: '请填写与您的关系', icon: 'none' });
@@ -203,7 +204,7 @@ Page({
    * 切换权限
    *
    * @param {Object} e 事件对象
-   * @returns {Promise<*>} 异步处理结果
+   * @returns {void} 无返回值
    */
   togglePermission(e) {
     const index = Number(e.currentTarget.dataset.index);
@@ -229,7 +230,7 @@ Page({
    * 调用联系人
    *
    * @param {Object} e 事件对象
-   * @returns {Promise<*>} 异步处理结果
+   * @returns {void} 无返回值
    */
   callContact(e) {
     const phone = e.currentTarget.dataset.phone;
@@ -248,7 +249,7 @@ Page({
    * 移除联系人
    *
    * @param {Object} e 事件对象
-   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   * @returns {void} 无返回值；确认后移除联系人并刷新列表
    */
   removeContact(e) {
     const index = Number(e.currentTarget.dataset.index);
@@ -295,10 +296,10 @@ Page({
     try {
       const res = await api.listFamilyBindings();
       /**
-       * 装饰
+ * 为单条绑定记录补充权限分组信息
        *
        * @param {Object} item 单条数据对象
-       * @returns {Promise<*>} 异步处理结果
+       * @returns {Object} 补充权限分组信息的绑定记录
        */
       const decorate = (item) => {
         const permission = Number(item.permission) || 0;
@@ -411,7 +412,7 @@ Page({
    * 处理绑定编码输入事件
    *
    * @param {Object} e 事件对象
-   * @returns {Promise<*>} 异步处理结果
+   * @returns {void} 无返回值
    */
   onBindCodeInput(e) {
     this.setData({ bindCode: e.detail.value });
@@ -543,7 +544,7 @@ Page({
   /**
    * 关闭共享
    *
-   * @returns {Promise<*>} 异步处理结果
+   * @returns {void} 无返回值
    */
   closeShared() {
     this.setData({ showShared: false });
@@ -554,7 +555,7 @@ Page({
   /**
    * 跳转到长辈页面
    *
-   * @returns {Promise<*>} 异步处理结果
+   * @returns {void} 无返回值
    */
   goElder() {
     wx.navigateTo({ url: '/pages/elder/elder' });
@@ -576,7 +577,7 @@ Page({
 /**
  * 认证可用的
  *
- * @returns {Promise<*>} 异步处理结果
+ * @returns {boolean} 已登录返回 true
  */
 function authAvailable() {
   return api.isLoggedIn();

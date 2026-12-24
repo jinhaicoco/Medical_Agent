@@ -13,13 +13,11 @@ from app.db.repositories.common import PageResult, page_payload
 def template_payload(item: DietTemplate) -> dict:
     """模板数据。
 
-    功能说明：模板数据。
-
     参数：
-        item（DietTemplate，饮食模板）：单条数据对象。
+        item (DietTemplate)：已通过 Pydantic 校验的请求体。
 
     返回：
-        dict：函数处理结果。
+        dict：包含 id、name、meal_type、food_content、calories、carbohydrate、protein、fat、fiber、sugar 等 字段的字典。
     """
     return {
         "id": item.id,
@@ -41,13 +39,11 @@ def template_payload(item: DietTemplate) -> dict:
 def record_payload(item: DietRecord) -> dict:
     """记录数据。
 
-    功能说明：记录数据。
-
     参数：
-        item（DietRecord，饮食记录）：单条数据对象。
+        item (DietRecord)：已通过 Pydantic 校验的请求体。
 
     返回：
-        dict：函数处理结果。
+        dict：包含 id、meal_type、food_content、meal_time、calories、carbohydrate、protein、fat、fiber、sugar 等 字段的字典。
     """
     return {
         "id": item.id,
@@ -67,17 +63,15 @@ def record_payload(item: DietRecord) -> dict:
 async def create_template(username: str, values: dict) -> dict:
     """创建模板。
 
-    功能说明：创建模板。
-
     参数：
-        username（str）：用户名。
-        values（dict）：数值。
+        username (str)：用户名。
+        values (dict)：待写入字段字典。
 
     返回：
-        dict：函数处理结果。
+        dict：`template_payload` 的返回结果。
 
     异常：
-        ValueError：参数取值不合法时抛出。
+        ValueError：已存在同名饮食模板。
     """
     async with AsyncSessionLocal() as session:
         item = DietTemplate(username=username, **values)
@@ -98,18 +92,16 @@ async def create_template_from_record(
 ) -> Optional[dict]:
     """创建模板从记录。
 
-    功能说明：创建模板从记录。
-
     参数：
-        username（str）：用户名。
-        record_id（int）：记录 ID。
-        name（Optional[str]，str）：名称。
+        username (str)：用户名。
+        record_id (int)：记录 ID。
+        name (Optional[str])：名称。
 
     返回：
-        Optional[dict]（dict）：函数处理结果。
+        Optional[dict]：`template_payload` 的返回结果。
 
     异常：
-        ValueError：参数取值不合法时抛出。
+        ValueError：已存在同名饮食模板。
     """
     async with AsyncSessionLocal() as session:
         record = await session.scalar(
@@ -151,16 +143,14 @@ async def list_templates(
 ) -> dict:
     """列出模板。
 
-    功能说明：列出模板。
-
     参数：
-        username（str）：用户名。
-        page（int）：页码。
-        page_size（int）：每页数量。
-        search（Optional[str]，str）：搜索。
+        username (str)：用户名。
+        page (int)：页码。
+        page_size (int)：每页数量。
+        search (Optional[str])：搜索。
 
     返回：
-        dict：函数处理结果。
+        dict：分页信息，包含 items、total、page、page_size。
     """
     page = max(1, page)
     page_size = min(max(1, page_size), 100)
@@ -189,18 +179,16 @@ async def list_templates(
 async def update_template(username: str, template_id: int, values: dict) -> Optional[dict]:
     """更新模板。
 
-    功能说明：更新模板。
-
     参数：
-        username（str）：用户名。
-        template_id（int）：记录 ID。
-        values（dict）：数值。
+        username (str)：用户名。
+        template_id (int)：记录 ID。
+        values (dict)：待写入字段字典。
 
     返回：
-        Optional[dict]（dict）：函数处理结果。
+        Optional[dict]：`template_payload` 的返回结果。
 
     异常：
-        ValueError：参数取值不合法时抛出。
+        ValueError：已存在同名饮食模板。
     """
     async with AsyncSessionLocal() as session:
         item = await session.scalar(
@@ -226,14 +214,12 @@ async def update_template(username: str, template_id: int, values: dict) -> Opti
 async def delete_template(username: str, template_id: int) -> bool:
     """删除模板。
 
-    功能说明：删除模板。
-
     参数：
-        username（str）：用户名。
-        template_id（int）：记录 ID。
+        username (str)：用户名。
+        template_id (int)：记录 ID。
 
     返回：
-        bool：函数处理结果。
+        bool：固定返回的布尔结果。
     """
     async with AsyncSessionLocal() as session:
         item = await session.scalar(
@@ -258,17 +244,15 @@ async def create_record_from_template(
 ) -> Optional[dict]:
     """创建记录从模板。
 
-    功能说明：创建记录从模板。
-
     参数：
-        username（str）：用户名。
-        template_id（int）：记录 ID。
-        meal_type（Optional[str]，str）：类型。
-        meal_time（Optional[datetime]，datetime）：餐次时间。
-        remark（Optional[str]，str）：备注。
+        username (str)：用户名。
+        template_id (int)：记录 ID。
+        meal_type (Optional[str])：类型。
+        meal_time (Optional[datetime])：餐次时间。
+        remark (Optional[str])：备注。
 
     返回：
-        Optional[dict]（dict）：函数处理结果。
+        Optional[dict]：`record_payload` 的返回结果。
     """
     async with AsyncSessionLocal() as session:
         template = await session.scalar(

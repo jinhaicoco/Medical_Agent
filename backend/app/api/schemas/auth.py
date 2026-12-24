@@ -31,13 +31,11 @@ class UserRegister(BaseModel):
     def normalize_age(cls, value):
         """规范化年龄。
 
-        功能说明：规范化年龄。
-
         参数：
-            value：数值。
+            value：字段值。
 
         返回：
-            返回处理结果。
+            返回规范化后的字段值（可为 None），不合法时抛出 ValueError。
         """
         return value if value and value > 0 else None
 
@@ -81,13 +79,11 @@ class DeleteAccount(BaseModel):
     def validate_reauth(self):
         """校验重新认证。
 
-        功能说明：校验重新认证。
-
         返回：
-            返回处理结果。
+            校验通过返回模型实例自身，不合法时抛出 ValueError。
 
         异常：
-            ValueError：参数取值不合法时抛出。
+            ValueError：密码或微信 code 必须且只能提供一种。
         """
         if bool(self.password) == bool(self.wechat_code):
             raise ValueError("密码或微信 code 必须且只能提供一种")

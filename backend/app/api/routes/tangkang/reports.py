@@ -38,13 +38,11 @@ LEVEL_NAME = {1: "普通", 2: "重要", 3: "紧急"}
 def _notification_payload(row: dict) -> dict:
     """通知数据。
 
-    功能说明：通知数据。
-
     参数：
-        row（dict）：行。
+        row (dict)：行。
 
     返回：
-        dict：函数处理结果。
+        dict：包含 id、notify_type、notify_type_name、title、content、level、level_name、biz_type、biz_id、is_read 等 字段的字典。
     """
     return {
         "id": int(row["id"]),
@@ -65,13 +63,11 @@ def _notification_payload(row: dict) -> dict:
 def _report_payload(row: dict) -> dict:
     """报告数据。
 
-    功能说明：报告数据。
-
     参数：
-        row（dict）：行。
+        row (dict)：行。
 
     返回：
-        dict：函数处理结果。
+        dict：处理后的 payload（报告数据 的结果）。
     """
     payload = dict(row)
     detail = payload.get("detail")
@@ -88,18 +84,17 @@ def _report_payload(row: dict) -> dict:
 async def tangkang_home_overview(
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
-    """糖康首页概览（接口 GET /home/overview）。
-
-    功能说明：后端接口 GET /home/overview 的处理函数，糖康首页概览并返回结果。
+    """糖康首页概览（GET /home/overview）。
 
     参数：
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        返回处理结果。
+        结果：处理后的 row（糖康首页概览（GET /home/overview） 的结果）。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(404)：用户不存在或已停用。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     row = await tangkang.fetch_one(
         "SELECT * FROM v_user_overview WHERE user_id=%s",
@@ -117,18 +112,19 @@ async def list_tangkang_notifications(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
 ):
-    """列出糖康通知（接口 GET /notifications）。
-
-    功能说明：后端接口 GET /notifications 的处理函数，列出糖康通知并返回结果。
+    """列出糖康通知（GET /notifications）。
 
     参数：
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
-        unread_only（bool）：未读仅。
-        page（int）：页码。
-        page_size（int）：每页数量。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
+        unread_only (bool)：未读仅。
+        page (int)：页码。
+        page_size (int)：每页数量。
 
     返回：
-        dict：包含 items、total、unread_count、page、page_size 字段的响应字典。
+        dict：包含 items、total、unread_count、page、page_size 字段的字典。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     conditions = ["user_id=%s"]
     params: list = [current_user.id]
@@ -163,15 +159,16 @@ async def list_tangkang_notifications(
 async def tangkang_unread_notifications(
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
-    """糖康未读通知（接口 GET /notifications/unread-count）。
-
-    功能说明：后端接口 GET /notifications/unread-count 的处理函数，糖康未读通知并返回结果。
+    """糖康未读通知（GET /notifications/unread-count）。
 
     参数：
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 unread_count 字段的响应字典。
+        dict：包含 unread_count 字段的字典。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     row = await tangkang.fetch_one(
         "SELECT COUNT(*) AS unread FROM tk_notification WHERE user_id=%s AND is_read=0",
@@ -185,19 +182,18 @@ async def read_tangkang_notification(
     notification_id: int,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
-    """读取糖康通知（接口 POST /notifications/{notification_id}/read）。
-
-    功能说明：后端接口 POST /notifications/{notification_id}/read 的处理函数，读取糖康通知并返回结果。
+    """读取糖康通知（POST /notifications/{notification_id}/read）。
 
     参数：
-        notification_id（int）：记录 ID。
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        notification_id (int)：记录 ID。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 msg 字段的响应字典。
+        dict：包含 msg 字段的字典。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(404)：通知不存在或无权访问。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     affected = await tangkang.execute(
         """
@@ -220,15 +216,16 @@ async def read_tangkang_notification(
 async def read_all_tangkang_notifications(
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
-    """读取全部糖康通知（接口 POST /notifications/read-all）。
-
-    功能说明：后端接口 POST /notifications/read-all 的处理函数，读取全部糖康通知并返回结果。
+    """读取全部糖康通知（POST /notifications/read-all）。
 
     参数：
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 marked_read 字段的响应字典。
+        dict：包含 marked_read 字段的字典。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     affected = await tangkang.execute(
         "UPDATE tk_notification SET is_read=1, read_at=NOW() WHERE user_id=%s AND is_read=0",
@@ -242,19 +239,19 @@ async def generate_tangkang_health_report(
     item: TkReportGenerate,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
-    """生成糖康健康报告（接口 POST /report/generate）。
-
-    功能说明：后端接口 POST /report/generate 的处理函数，生成糖康健康报告并返回结果。
+    """生成糖康健康报告（POST /report/generate）。
 
     参数：
-        item（TkReportGenerate，糖康报告Generate）：单条数据对象。
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        item (TkReportGenerate)：已通过 Pydantic 校验的请求体。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        返回处理结果（结构见调用处）。
+        结果：`_report_payload` 的处理结果。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(400)：透传底层异常信息（exc）。
+        HTTPException(500)：报告生成未返回ID。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     try:
         values = await tangkang.call_procedure(
@@ -278,15 +275,16 @@ async def generate_tangkang_health_report(
 async def latest_tangkang_health_report(
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
-    """latest糖康健康报告（接口 GET /report/latest）。
-
-    功能说明：后端接口 GET /report/latest 的处理函数，latest糖康健康报告并返回结果。
+    """latest糖康健康报告（GET /report/latest）。
 
     参数：
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        dict：包含 items 字段的响应字典。
+        dict：包含 items 字段的字典。
+
+    异常：
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     rows = await tangkang.fetch_all(
         "SELECT * FROM v_latest_health_report WHERE user_id=%s ORDER BY report_type",
@@ -300,19 +298,18 @@ async def get_tangkang_health_report(
     report_id: int,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
-    """获取糖康健康报告（接口 GET /report/{report_id}）。
-
-    功能说明：后端接口 GET /report/{report_id} 的处理函数，获取糖康健康报告并返回结果。
+    """获取糖康健康报告（GET /report/{report_id}）。
 
     参数：
-        report_id（int）：记录 ID。
-        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        report_id (int)：记录 ID。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
 
     返回：
-        返回处理结果（结构见调用处）。
+        结果：`_report_payload` 的处理结果。
 
     异常：
-        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        HTTPException(404)：报告不存在或无权访问。
+        HTTPException(401)：未登录、令牌无效/过期或账号已被禁用（由鉴权依赖抛出）。
     """
     row = await tangkang.fetch_one(
         "SELECT * FROM tk_health_report WHERE id=%s AND user_id=%s",

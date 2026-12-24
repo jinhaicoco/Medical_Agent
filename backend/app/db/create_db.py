@@ -21,10 +21,8 @@ logger = logging.getLogger(__name__)
 async def create_table():
     """创建数据表。
 
-    功能说明：创建数据表。
-
     返回：
-        无返回值（None）。
+        无返回值。
     """
     if settings.DATABASE_SCHEMA_MODE.strip().lower() == "tangkang":
         from app.db.tangkang import close_pool, open_pool, verify_schema

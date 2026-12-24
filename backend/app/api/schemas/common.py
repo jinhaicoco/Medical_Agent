@@ -31,16 +31,15 @@ WearableRecordType = Literal[
 def validate_password(value: str) -> str:
     """校验密码。
 
-    功能说明：校验密码。
-
     参数：
-        value（str）：数值。
+        value (str)：字段值。
 
     返回：
-        str：函数处理结果。
+        str：变量 value 的值。
 
     异常：
-        ValueError：参数取值不合法时抛出。
+        ValueError：密码长度需为6-72字节。
+        ValueError：密码不能包含空白字符。
     """
     if len(value) < 6 or len(value.encode("utf-8")) > 72:
         raise ValueError("密码长度需为6-72字节")
@@ -52,16 +51,14 @@ def validate_password(value: str) -> str:
 def validate_phone(value: Optional[str]) -> Optional[str]:
     """校验手机号。
 
-    功能说明：校验手机号。
-
     参数：
-        value（Optional[str]，str）：数值。
+        value (Optional[str])：字段值。
 
     返回：
-        Optional[str]（str）：函数处理结果。
+        Optional[str]：变量 value 的值。
 
     异常：
-        ValueError：参数取值不合法时抛出。
+        ValueError：请输入有效的11位手机号。
     """
     if value is None or value == "":
         return None
@@ -74,16 +71,14 @@ def validate_phone(value: Optional[str]) -> Optional[str]:
 def validate_past_datetime(value: Optional[datetime]) -> Optional[datetime]:
     """校验past日期时间。
 
-    功能说明：校验past日期时间。
-
     参数：
-        value（Optional[datetime]，datetime）：数值。
+        value (Optional[datetime])：字段值。
 
     返回：
-        Optional[datetime]（datetime）：函数处理结果。
+        Optional[datetime]：变量 value 的值。
 
     异常：
-        ValueError：参数取值不合法时抛出。
+        ValueError：记录时间不能晚于当前时间。
     """
     if value is None:
         return None
@@ -97,16 +92,14 @@ def validate_past_datetime(value: Optional[datetime]) -> Optional[datetime]:
 def _clock_values(values: list[str]) -> list[str]:
     """时钟数值。
 
-    功能说明：时钟数值。
-
     参数：
-        values（list[str]，列表）：数值。
+        values (list[str])：待写入字段字典。
 
     返回：
-        list[str]（列表）：函数处理结果。
+        list[str]：`sorted` 的返回结果。
 
     异常：
-        ValueError：参数取值不合法时抛出。
+        ValueError：时间格式必须为 HH:MM。
     """
     normalized = []
     for value in values:
