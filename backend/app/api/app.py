@@ -38,6 +38,7 @@ from app.config.config import settings
 from app.config.runtime import validate_runtime_settings
 from app.db.models import engine
 from app.db.migrations import initialize_database
+from app.services.article_refresh import run_daily_article_refresh_if_due
 from app.services.notification_service import sync_notification_inbox
 from app.services.reminder_service import dispatch_due_reminders
 
@@ -84,10 +85,31 @@ async def _notification_loop() -> None:
         await asyncio.sleep(BACKGROUND_POLL_SECONDS)
 
 
+async def _article_refresh_loop() -> None:
+    """科普文章每日自动更新后台循环。
+
+    按 ``ARTICLE_AUTO_REFRESH_POLL_SECONDS`` 间隔检查一次是否到达每日刷新时间；
+    每天最多实际刷新一次（由 ``article_refresh`` 模块的状态文件控制）。
+    单轮异常只记录日志，不终止循环；收到取消信号时正常退出。
+    """
+    poll_seconds = max(30, int(settings.ARTICLE_AUTO_REFRESH_POLL_SECONDS))
+    while True:
+        try:
+            result = await run_daily_article_refresh_if_due()
+            if result is not None:
+                logger.info("科普文章每日自动更新完成: %s", result)
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            logger.exception("科普文章每日自动更新失败")
+        await asyncio.sleep(poll_seconds)
+
+
 def _start_background_tasks(tangkang_mode: bool) -> list[asyncio.Task]:
     """按运行模式创建后台任务并返回任务列表，便于关闭时统一取消。
 
-    TangKang schema 不包含旧版通知/提醒表，因此该模式下两个循环都不启动；
+    TangKang schema 不包含旧版通知/提醒表，因此该模式下旧版两个循环不启动；
+    但 TangKang 模式下会按配置启动科普文章每日自动更新循环。
     legacy 模式下提醒循环仍受 ``WECHAT_REMINDER_ENABLED`` 开关控制。
     """
     tasks: list[asyncio.Task] = []
@@ -95,6 +117,8 @@ def _start_background_tasks(tangkang_mode: bool) -> list[asyncio.Task]:
         tasks.append(asyncio.create_task(_notification_loop()))
         if settings.WECHAT_REMINDER_ENABLED:
             tasks.append(asyncio.create_task(_reminder_loop()))
+    elif settings.ARTICLE_AUTO_REFRESH_ENABLED:
+        tasks.append(asyncio.create_task(_article_refresh_loop()))
     return tasks
 
 

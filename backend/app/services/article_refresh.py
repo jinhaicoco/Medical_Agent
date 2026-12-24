@@ -11,17 +11,20 @@ from __future__ import annotations
 
 import asyncio
 import html
+import json
 import logging
 import re
+import zipfile
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
+from pathlib import Path
 from typing import Optional
 from urllib.parse import quote, urlparse
 from xml.etree import ElementTree as ET
 
 import httpx
 
-from app.config.config import settings
+from app.config.config import APP_DIR, BACKEND_DIR, settings
 from app.db import tangkang
 
 
@@ -38,6 +41,31 @@ BING_QUERIES = (
     "糖尿病 运动",
 )
 CHINANEWS_HEALTH_RSS = "https://www.chinanews.com.cn/rss/health.xml"
+
+# 每日自动整理文章使用的本地权威资料（只读取 docx 正文，不修改原文档）。
+# 外部权威源当天没有新文章时，从这些指南轮换选取片段整理科普文章。
+KNOWLEDGE_BASE_DIR = APP_DIR / "agent" / "knowledge_base"
+DAILY_SOURCE_DOCS = (
+    ("中国糖尿病防治指南（2024年版）.docx", "中国糖尿病防治指南（2024年版）"),
+    ("中国糖尿病医学营养治疗指南.docx", "中国糖尿病医学营养治疗指南"),
+    ("中国1型糖尿病诊治指南.docx", "中国1型糖尿病诊治指南"),
+    ("中国持续葡萄糖监测临床应用指南.docx", "中国持续葡萄糖监测临床应用指南"),
+    ("中国妊娠期糖尿病母儿共同管理指南.docx", "中国妊娠期糖尿病母儿共同管理指南"),
+    ("2型糖尿病患者体重管理专家共识.docx", "2型糖尿病患者体重管理专家共识"),
+    ("糖尿病的三级预防.docx", "糖尿病的三级预防"),
+    ("糖尿病的分类.docx", "糖尿病的分类"),
+)
+DAILY_ARTICLE_CATEGORIES = (
+    "血糖监测",
+    "饮食",
+    "运动",
+    "用药",
+    "急救",
+    "老年关怀",
+    "基础知识",
+    "并发症",
+    "预防",
+)
 
 # 与血糖、糖尿病相关的关键词；标题或摘要至少命中一个才会收录
 KEYWORDS = (
@@ -535,3 +563,330 @@ async def refresh_articles() -> dict:
             "errors": errors,
             "items": added_items,
         }
+
+
+def _auto_refresh_state_path() -> Path:
+    """返回每日自动刷新状态文件的路径。
+
+    状态文件放在 ``backend/data`` 下（该目录已在 .gitignore 中忽略），
+    只记录本机上次尝试日期和最近一次结果，不随代码提交到 Git。
+    """
+    return BACKEND_DIR / "data" / "article_auto_refresh_state.json"
+
+
+def _read_auto_refresh_state() -> dict:
+    """读取自动刷新状态文件；文件不存在或内容损坏时返回空字典。"""
+    path = _auto_refresh_state_path()
+    try:
+        if not path.exists():
+            return {}
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        logger.warning("读取科普文章自动刷新状态失败，按未执行处理", exc_info=True)
+        return {}
+
+
+def _write_auto_refresh_state(state: dict) -> None:
+    """把自动刷新状态以 UTF-8 JSON 写入本地状态文件，写入失败只记录日志。"""
+    path = _auto_refresh_state_path()
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(
+            json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+    except Exception:
+        logger.warning("写入科普文章自动刷新状态失败", exc_info=True)
+
+
+def _read_docx_text(path: Path) -> str:
+    """读取 docx 文档正文并返回纯文本。
+
+    使用标准库 ``zipfile`` 解析 ``word/document.xml``，按段落拼接文本，
+    不依赖 python-docx；文件缺失或解析失败时返回空字符串。
+    """
+    try:
+        with zipfile.ZipFile(path) as archive:
+            xml_content = archive.read("word/document.xml")
+        root = ET.fromstring(xml_content)
+        namespace = {"w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main"}
+        paragraphs: list[str] = []
+        for paragraph in root.findall(".//w:p", namespace):
+            text = "".join(
+                node.text or "" for node in paragraph.findall(".//w:t", namespace)
+            ).strip()
+            if len(text) >= 8:
+                paragraphs.append(text)
+        return "\n".join(paragraphs)
+    except Exception:
+        logger.warning("读取知识库文档失败: %s", path.name, exc_info=True)
+        return ""
+
+
+def _split_text_chunks(text: str, chunk_size: int = 2400) -> list[str]:
+    """把长文档按段落切分为约 ``chunk_size`` 字的片段，便于每天轮换选段。"""
+    chunks: list[str] = []
+    current: list[str] = []
+    current_len = 0
+    for paragraph in text.split("\n"):
+        paragraph = paragraph.strip()
+        if not paragraph:
+            continue
+        if current and current_len + len(paragraph) > chunk_size:
+            chunks.append("\n".join(current))
+            current = []
+            current_len = 0
+        current.append(paragraph)
+        current_len += len(paragraph)
+    if current:
+        chunks.append("\n".join(current))
+    return chunks
+
+
+def _select_daily_source_text(day_of_year: int) -> tuple[str, str]:
+    """按日期轮换选择一份知识库指南及其中一段正文。
+
+    返回 ``(资料标题, 片段文本)``；当天所有候选文档都不存在时返回空字符串对。
+    """
+    if not DAILY_SOURCE_DOCS:
+        return "", ""
+    start_index = day_of_year % len(DAILY_SOURCE_DOCS)
+    for offset in range(len(DAILY_SOURCE_DOCS)):
+        index = (start_index + offset) % len(DAILY_SOURCE_DOCS)
+        filename, title = DAILY_SOURCE_DOCS[index]
+        path = KNOWLEDGE_BASE_DIR / filename
+        if not path.exists():
+            continue
+        chunks = _split_text_chunks(_read_docx_text(path))
+        if not chunks:
+            continue
+        chunk_index = (day_of_year // len(DAILY_SOURCE_DOCS)) % len(chunks)
+        return title, chunks[chunk_index]
+    return "", ""
+
+
+def _extract_json_object(text: str) -> dict:
+    """从模型返回文本中提取 JSON 对象；解析失败返回空字典。"""
+    cleaned = (text or "").strip()
+    if cleaned.startswith("```"):
+        cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned)
+        cleaned = re.sub(r"\s*```$", "", cleaned)
+    start = cleaned.find("{")
+    end = cleaned.rfind("}")
+    if start == -1 or end == -1 or end <= start:
+        return {}
+    try:
+        data = json.loads(cleaned[start : end + 1])
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
+async def generate_daily_article_from_knowledge() -> Optional[dict]:
+    """从本地知识库指南片段整理生成一篇每日科普文章并入库。
+
+    仅在外部权威源当天没有新增文章时作为兜底使用。模型只被要求改写
+    给定资料片段，不补充原文没有的医学事实；生成结果会经过标题去重、
+    分类白名单、长度与作者来源校验后再写入 ``tk_article``。
+
+    返回：
+        成功时返回新增文章摘要字典；未配置模型、知识库缺失、模型输出
+        不合规或写入失败时返回 ``None``。
+    """
+    if not settings.ARTICLE_AUTO_GENERATE_ENABLED:
+        return None
+    providers: list[tuple[str, str, str, int]] = []
+    if settings.MIMO_API_KEY.strip() and settings.MIMO_BASE_URL.strip():
+        providers.append(
+            (
+                "mimo",
+                settings.MIMO_BASE_URL.strip(),
+                settings.MIMO_API_KEY.strip(),
+                1800,
+            )
+        )
+    if settings.DEEPSEEK_API_KEY.strip() and settings.DEEPSEEK_BASE_URL.strip():
+        providers.append(
+            (
+                "deepseek",
+                settings.DEEPSEEK_BASE_URL.strip(),
+                settings.DEEPSEEK_API_KEY.strip(),
+                6000,
+            )
+        )
+    if not providers:
+        logger.warning("未配置可用的模型 API Key，跳过知识库每日文章整理")
+        return None
+
+    existing_rows = await tangkang.fetch_all("SELECT title FROM tk_article")
+    existing_titles = {
+        _normalize_title(str(row.get("title") or "")) for row in existing_rows
+    }
+    now = datetime.now(_TZ_CST)
+    day_of_year = now.timetuple().tm_yday
+    source_title, excerpt = _select_daily_source_text(day_of_year)
+    if not source_title or not excerpt:
+        logger.warning("知识库中没有可用的每日文章资料")
+        return None
+
+    prompt = (
+        "你是医疗健康科普编辑。只能依据下面提供的资料片段进行改写，"
+        "不得补充片段中没有的医学事实、药物剂量、诊断结论或治疗建议。\n"
+        f"资料标题：《{source_title}》\n"
+        f"已有文章标题：{'、'.join(list(existing_titles)[:60])}\n"
+        f"资料片段：\n{excerpt}\n\n"
+        "请写一篇面向糖尿病患者的科普短文，并只返回一个 JSON 对象，字段如下：\n"
+        '{"title":"不超过30字的标题","category":"从 血糖监测/饮食/运动/用药/急救/老年关怀/基础知识/并发症/预防 中选择一个","summary":"不超过80字的摘要","content":"250到400字的正文，分3到4段，只用中文，不加参考资料和提示语"}\n'
+        "如果资料片段信息不足、与糖尿病无关或无法成文，请返回 {\"title\":\"\"}。"
+    )
+    data: dict = {}
+    for provider_name, base_url, api_key, max_tokens in providers:
+        model_name = (
+            settings.MIMO_MODEL if provider_name == "mimo" else settings.DEEPSEEK_MODEL
+        )
+        endpoint = f"{base_url.rstrip('/')}/chat/completions"
+        try:
+            async with httpx.AsyncClient(timeout=90) as client:
+                response = await client.post(
+                    endpoint,
+                    headers={
+                        "Authorization": f"Bearer {api_key}",
+                        "Content-Type": "application/json",
+                    },
+                    json={
+                        "model": model_name,
+                        "messages": [
+                            {
+                                "role": "system",
+                                "content": "你只做资料改写，不编造医学事实，只输出合法的 JSON。",
+                            },
+                            {"role": "user", "content": prompt},
+                        ],
+                        "temperature": 0.3,
+                        "max_tokens": max_tokens,
+                        "response_format": {"type": "json_object"},
+                    },
+                )
+                response.raise_for_status()
+                payload = response.json()
+            content_text = (
+                payload.get("choices", [{}])[0]
+                .get("message", {})
+                .get("content", "")
+            )
+            parsed = _extract_json_object(str(content_text))
+            if parsed:
+                data = parsed
+                break
+            logger.warning("模型 %s 返回的每日文章为空或不是合法 JSON", provider_name)
+        except Exception:
+            logger.exception("模型 %s 生成每日文章失败", provider_name)
+            continue
+
+    title = str(data.get("title") or "").strip()[:150]
+    summary = str(data.get("summary") or "").strip()[:500]
+    body = str(data.get("content") or "").strip()
+    category = str(data.get("category") or "").strip()
+    if not title or len(body) < 100:
+        logger.warning("模型生成的每日文章不符合要求，已跳过")
+        return None
+    if _normalize_title(title) in existing_titles:
+        logger.info("模型生成的每日文章标题已存在，已跳过: %s", title)
+        return None
+    if category not in DAILY_ARTICLE_CATEGORIES:
+        category = "基础知识"
+    if not summary:
+        summary = body[:120]
+
+    author = f"糖康智护科普组（据《{source_title}》整理）"[:50]
+    tags = f"血糖,知识库整理,{category}"[:255]
+    content = (
+        f"{body}\n\n参考资料：《{source_title}》\n"
+        "温馨提示：本文由糖康智护知识库整理，仅供健康科普参考，具体诊疗请遵医嘱。"
+    )
+    published_at = now.strftime("%Y-%m-%d %H:%M:%S")
+    try:
+        await tangkang.execute(
+            """
+            INSERT INTO tk_article
+                (title, category, cover_url, summary, content, author, tags, status, published_at)
+            VALUES (%s, %s, NULL, %s, %s, %s, %s, 1, %s)
+            """,
+            (title, category, summary, content, author, tags, published_at),
+        )
+    except Exception:
+        logger.exception("写入每日整理文章失败: %s", title)
+        return None
+
+    return {
+        "title": title,
+        "category": category,
+        "source": source_title,
+        "published_at": published_at,
+        "generated": True,
+    }
+
+
+async def run_daily_article_refresh_if_due() -> Optional[dict]:
+    """每天在设定时间之后自动执行一次科普文章刷新。
+
+    判断逻辑：
+    1. 使用东八区时间，未到 ``ARTICLE_AUTO_REFRESH_HOUR`` 时直接跳过；
+    2. 读取本地状态文件，若当天已经尝试过则不再重复执行；
+    3. 未执行时先调用 ``refresh_articles()`` 抓取权威外部源；
+    4. 若外部源当天新增 0 篇，则调用 ``generate_daily_article_from_knowledge()``
+       从本地知识库指南整理一篇，尽量保证每天都有新内容；
+    5. 无论成功或异常都会记录当天尝试日期，避免上游故障时短时间内
+       反复请求外部来源。
+
+    返回：
+        本次刷新结果字典；当天不需要执行时返回 ``None``。
+    """
+    now = datetime.now(_TZ_CST)
+    today = now.strftime("%Y-%m-%d")
+    target_hour = min(23, max(0, int(settings.ARTICLE_AUTO_REFRESH_HOUR)))
+    if now.hour < target_hour:
+        return None
+
+    state = _read_auto_refresh_state()
+    if str(state.get("last_attempt_date") or "") == today:
+        return None
+
+    try:
+        result = await refresh_articles()
+        if int(result.get("added", 0)) == 0:
+            generated = await generate_daily_article_from_knowledge()
+            if generated:
+                result["added"] = int(result.get("added", 0)) + 1
+                result["generated"] = 1
+                result_items = list(result.get("items") or [])
+                result_items.append(generated)
+                result["items"] = result_items
+    except Exception as exc:
+        _write_auto_refresh_state(
+            {
+                "last_attempt_date": today,
+                "last_success_date": state.get("last_success_date"),
+                "last_status": "failed",
+                "last_error": str(exc)[:500],
+                "updated_at": now.strftime("%Y-%m-%d %H:%M:%S"),
+            }
+        )
+        raise
+
+    _write_auto_refresh_state(
+        {
+            "last_attempt_date": today,
+            "last_success_date": today,
+            "last_status": "success",
+            "last_result": {
+                "added": int(result.get("added", 0)),
+                "generated": int(result.get("generated", 0)),
+                "scanned": int(result.get("scanned", 0)),
+                "fetched_sources": int(result.get("fetched_sources", 0)),
+                "retained_history": int(result.get("retained_history", 0)),
+            },
+            "updated_at": now.strftime("%Y-%m-%d %H:%M:%S"),
+        }
+    )
+    return result

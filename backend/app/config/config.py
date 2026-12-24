@@ -81,6 +81,13 @@ class Settings(BaseSettings):
     ARTICLE_REFRESH_WINDOW_SECONDS: int = 300
     ARTICLE_REFRESH_TIMEOUT_SECONDS: int = 15
     ARTICLE_REFRESH_MAX_ADD: int = 12
+    # 每日自动更新：启用后后端进程每隔指定秒数检查一次，默认每天 6 点后
+    # 执行一次抓取，并按本地日期记录，避免同一天重复执行。
+    ARTICLE_AUTO_REFRESH_ENABLED: bool = True
+    ARTICLE_AUTO_REFRESH_HOUR: int = 6
+    ARTICLE_AUTO_REFRESH_POLL_SECONDS: int = 300
+    # 当天权威外部源没有新文章时，是否从本地知识库指南中自动整理一篇。
+    ARTICLE_AUTO_GENERATE_ENABLED: bool = True
     # 仅当部署在可信反向代理之后才开启，否则 X-Forwarded-For 可被伪造。
     TRUST_PROXY_HEADERS: bool = False
 
