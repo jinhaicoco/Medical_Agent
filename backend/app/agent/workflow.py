@@ -158,14 +158,17 @@ tools = [
 tool_node = ToolNode(tools)
 
 
-def llm_call(state: State):
-    """大模型调用。
+async def llm_call(state: State):
+    """大模型调用（流式）。
+
+    参考检索结果以【资料N：标题】编号后注入提示词，要求模型在结论后标注
+    【来源：资料标题】，同时通过模型流式输出让后端逐字推送给前端。
 
     参数：
         state (State)：状态。
 
     返回：
-        dict：包含 messages 字段的字典。
+        dict：包含 messages 字段的字典（完整 AIMessageChunk）。
     """
     knowledge_content = state["knowledge_content"]
     lst_msg = state["messages"]
@@ -191,14 +194,28 @@ def llm_call(state: State):
         "5. 只有用户明确要求“详细说说/展开讲讲/分点解释”时才适当加长，但一般不超过 400 字。\n"
         "6. 例外：如用户描述低血糖（心慌、手抖、出冷汗）、酮症等紧急情况，必须完整给出"
         "应急处理步骤和就医提示，不受字数限制。\n\n"
+        "【结论来源标注要求（必须遵守）】\n"
+        "1. 参考资料中的每篇文档都以“【资料N：标题】”开头。凡根据某篇资料得出的结论或建议，"
+        "必须在对应句子或要点末尾标注“【来源：资料标题】”，标题要与参考资料中的标题完全一致。\n"
+        "2. 只标注真正参考了的资料，严禁编造不存在的资料标题；没有资料依据的通用常识不要标注。\n"
+        "3. 如果结论来自工具返回的用户个人健康记录，标注“【来源：个人健康记录】”。\n"
+        "4. 多条依据可并列写在同一个标注中，例如“【来源：中国糖尿病防治指南（2024年版）；个人健康记录】”。\n\n"
         "【用户基本信息】\n"
         f"{user_info}\n"
         "【参考资料】\n"
-        f"{knowledge_content}"
+        f"{knowledge_content or '（本轮未检索到相关资料）'}"
     )
     bound_llm = llm.bind_tools(tools)
-    resp = bound_llm.invoke([SystemMessage(content=system_content)] + lst_msg)
-    return {"messages": [resp]}
+    model_messages = [SystemMessage(content=system_content)] + lst_msg
+
+    # 使用 astream 逐块读取模型输出并拼接完整消息，LangGraph 的 messages
+    # 流模式会把这些 token 事件交给 /chat/stream 接口转发给前端。
+    full_message = None
+    async for chunk in bound_llm.astream(model_messages):
+        full_message = chunk if full_message is None else full_message + chunk
+    if full_message is None:
+        full_message = await bound_llm.ainvoke(model_messages)
+    return {"messages": [full_message]}
 
 
 def should_continue(state: State):

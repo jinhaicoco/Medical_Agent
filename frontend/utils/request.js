@@ -690,6 +690,270 @@ const upload = async (url, filePath, options = {}) => {
   return run();
 };
 
+/**
+ * 创建 UTF-8 流式解码器：把分块到达的 ArrayBuffer 转成字符串。
+ * 优先使用运行时自带的 TextDecoder（自动处理跨分片的多字节汉字），
+ * 不可用时退回到手工解码并缓存未完整的字节。
+ *
+ * @returns {(chunk: ArrayBuffer|Uint8Array|string) => string} 增量解码函数
+ */
+const createUtf8Decoder = () => {
+  if (typeof TextDecoder !== 'undefined') {
+    const decoder = new TextDecoder('utf-8');
+    return (chunk) => {
+      if (typeof chunk === 'string') return chunk;
+      const bytes = chunk instanceof Uint8Array ? chunk : new Uint8Array(chunk);
+      return decoder.decode(bytes, { stream: true });
+    };
+  }
+  let pending = [];
+  return (chunk) => {
+    if (typeof chunk === 'string') return chunk;
+    const bytes = chunk instanceof Uint8Array ? chunk : new Uint8Array(chunk);
+    for (let i = 0; i < bytes.length; i += 1) pending.push(bytes[i]);
+    let result = '';
+    let index = 0;
+    while (index < pending.length) {
+      const first = pending[index];
+      let codePoint = 0;
+      let extra = 0;
+      if (first < 0x80) {
+        codePoint = first;
+      } else if ((first & 0xe0) === 0xc0) {
+        codePoint = first & 0x1f;
+        extra = 1;
+      } else if ((first & 0xf0) === 0xe0) {
+        codePoint = first & 0x0f;
+        extra = 2;
+      } else if ((first & 0xf8) === 0xf0) {
+        codePoint = first & 0x07;
+        extra = 3;
+      } else {
+        index += 1;
+        continue;
+      }
+      if (pending.length < index + extra + 1) break;
+      for (let j = 1; j <= extra; j += 1) {
+        codePoint = (codePoint << 6) | (pending[index + j] & 0x3f);
+      }
+      result += String.fromCodePoint(codePoint);
+      index += extra + 1;
+    }
+    pending = pending.slice(index);
+    return result;
+  };
+};
+
+/**
+ * 创建 SSE 解析器：按空行切分事件帧并解析 event/data 字段。
+ *
+ * @param {(event: string, payload: Object) => void} onEvent 事件回调
+ * @returns {{push: (text: string) => void}} 解析器对象
+ */
+const createSseParser = (onEvent) => {
+  let buffer = '';
+  const parseBlock = (block) => {
+    let event = 'message';
+    const dataLines = [];
+    block.split('\n').forEach((line) => {
+      if (!line || line.startsWith(':')) return;
+      if (line.startsWith('event:')) {
+        event = line.slice(6).trim();
+      } else if (line.startsWith('data:')) {
+        dataLines.push(line.slice(5).trim());
+      }
+    });
+    if (!dataLines.length) return;
+    try {
+      const payload = JSON.parse(dataLines.join('\n'));
+      onEvent(event, payload);
+    } catch (error) {
+      console.warn('[request] SSE 数据解析失败', error);
+    }
+  };
+  return {
+    push(text) {
+      if (!text) return;
+      buffer += String(text).replace(/\r\n/g, '\n');
+      let index = buffer.indexOf('\n\n');
+      while (index >= 0) {
+        const block = buffer.slice(0, index);
+        buffer = buffer.slice(index + 2);
+        if (block.trim()) parseBlock(block);
+        index = buffer.indexOf('\n\n');
+      }
+    },
+  };
+};
+
+/**
+ * 发起 SSE 流式 POST 请求（用于 AI 逐字输出）。
+ * 通过 wx.request 的 enableChunked 分块接收响应，并使用 onChunkReceived 增量解析。
+ *
+ * @param {string} url 接口路径，如 /chat/stream
+ * @param {Object} data 请求体
+ * @param {Object} [handlers] 事件回调 { onMeta, onDelta, onDone, onError }
+ * @param {Object} [options] 配置 { auth=true, header={}, timeout=150000, silent=true }
+ * @returns {Promise<Object>} 收到 done 事件后 resolve，值为 done 事件负载
+ */
+const streamPost = async (url, data, handlers = {}, options = {}) => {
+  const {
+    auth = true,
+    header = {},
+    timeout = 150000,
+    silent = true,
+  } = options;
+
+  // 与普通请求一致：访问令牌临近过期时先续期，避免流式请求一开始就 401。
+  if (auth && isTokenExpiringSoon()) {
+    if (getRefreshToken()) {
+      try {
+        await refreshAccessToken();
+      } catch (refreshError) {
+        if (isAuthRejected(refreshError)) {
+          clearAuth();
+          redirectToLogin();
+          throw createError('登录已过期，请重新登录', { statusCode: 401, authExpired: true });
+        }
+        throw createError('网络异常，请稍后重试', {
+          cause: refreshError,
+          isNetworkError: true,
+        });
+      }
+    } else if (Date.now() >= getTokenExpiresAt()) {
+      clearAuth();
+      redirectToLogin();
+      throw createError('登录已过期，请重新登录', { statusCode: 401, authExpired: true });
+    }
+  }
+
+  const finalHeader = {
+    'Content-Type': 'application/json',
+    Accept: 'text/event-stream',
+    ...header,
+  };
+  if (auth && getToken()) finalHeader.Authorization = `Bearer ${getToken()}`;
+
+  const runOnce = () =>
+    new Promise((resolve, reject) => {
+      let settled = false;
+      let gotDone = false;
+      let pendingText = '';
+      let rawText = '';
+      const decoder = createUtf8Decoder();
+      const finishResolve = (payload) => {
+        if (settled) return;
+        settled = true;
+        resolve(payload);
+      };
+      const finishReject = (error) => {
+        if (settled) return;
+        settled = true;
+        reject(error);
+      };
+      const parser = createSseParser((event, payload) => {
+        if (event === 'meta') {
+          if (handlers.onMeta) handlers.onMeta(payload || {});
+        } else if (event === 'delta') {
+          const text = payload && typeof payload.content === 'string' ? payload.content : '';
+          if (text && handlers.onDelta) handlers.onDelta(text);
+        } else if (event === 'done') {
+          gotDone = true;
+          if (handlers.onDone) handlers.onDone(payload || {});
+          finishResolve(payload || {});
+        } else if (event === 'error') {
+          const error = createError((payload && payload.message) || 'AI 服务暂时不可用，请稍后重试', {
+            statusCode: (payload && payload.status) || 502,
+            data: payload,
+            streamError: true,
+          });
+          if (handlers.onError) handlers.onError(error);
+          finishReject(error);
+        }
+      });
+
+      const task = wx.request({
+        url: buildUrl(url),
+        method: 'POST',
+        data,
+        header: finalHeader,
+        timeout,
+        enableChunked: true,
+        success(res) {
+          if (settled || gotDone) return;
+          const statusCode = res.statusCode || 0;
+          let body = res.data;
+          const fromChunks = !!rawText;
+          if ((body === undefined || body === null || body === '') && rawText) {
+            body = rawText;
+          }
+          if (typeof body === 'string') {
+            if (!fromChunks) {
+              pendingText += body;
+              parser.push(body);
+              if (gotDone || settled) return;
+            }
+            try {
+              body = body ? JSON.parse(body) : {};
+            } catch (error) {
+              // 保留原始字符串，便于后续判错
+            }
+          }
+          if (statusCode >= 200 && statusCode < 300 && body && typeof body === 'object' && body.reply) {
+            finishResolve(body);
+            return;
+          }
+          if (statusCode === 401) {
+            finishReject(createError('登录已过期，请重新登录', { statusCode: 401, authExpired: true }));
+            return;
+          }
+          const message = extractErrorMessage(body || pendingText, statusCode);
+          if (!silent) showToastSafe(message);
+          finishReject(createError(message, { statusCode, data: body }));
+        },
+        fail(err) {
+          if (settled || gotDone) return;
+          const errMsg = (err && err.errMsg) || '';
+          const isTimeout = /timeout|超时/i.test(errMsg);
+          const message = isTimeout ? '请求超时，请稍后重试' : '网络异常，请检查网络连接后重试';
+          if (!silent) showToastSafe(message);
+          finishReject(
+            createError(message, {
+              cause: err,
+              isNetworkError: true,
+              isTimeout,
+              baseUrl: BASE_URL,
+            })
+          );
+        },
+      });
+
+      if (!task || typeof task.onChunkReceived !== 'function') {
+        try {
+          if (task && task.abort) task.abort();
+        } catch (error) {
+          // 忽略中止异常
+        }
+        finishReject(createError('当前客户端不支持流式输出，请升级微信后重试', { streamUnsupported: true }));
+        return;
+      }
+      task.onChunkReceived((res) => {
+        if (settled || gotDone) return;
+        try {
+          const text = decoder(res && res.data);
+          if (text) {
+            rawText += text;
+            parser.push(text);
+          }
+        } catch (error) {
+          console.warn('[request] 解码流式分片失败', error);
+        }
+      });
+    });
+
+  return runOnce();
+};
+
 module.exports = {
   BASE_URL,
   TOKEN_KEY,
@@ -700,6 +964,7 @@ module.exports = {
   put,
   del,
   upload,
+  streamPost,
   getToken,
   getRefreshToken,
   setTokens,

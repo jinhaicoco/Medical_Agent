@@ -24,6 +24,7 @@ const {
   clearAuth,
   isLoggedIn,
   upload,
+  streamPost,
   BASE_URL,
 } = request;
 
@@ -805,6 +806,16 @@ const listFeedback = (params = {}) => get('/feedback', params);
 const chat = (payload) => post('/chat', payload, { timeout: 150000, silent: true });
 
 /**
+ * AI 流式问答：通过 SSE 逐段接收模型输出。
+ *
+ * @param {Object} payload 请求参数 { user_query, thread_id? }
+ * @param {Object} [handlers] 流事件回调 { onMeta, onDelta, onDone, onError }
+ * @returns {Promise<Object>} done 事件负载（reply、thread_id、session_id、sources 等）
+ */
+const chatStream = (payload, handlers = {}) =>
+  streamPost('/chat/stream', payload, handlers, { timeout: 150000, silent: true });
+
+/**
  * 聊天历史
  *
  * @param {Object} params 参数对象
@@ -1200,6 +1211,7 @@ module.exports = {
   listFeedback,
   // AI
   chat,
+  chatStream,
   chatHistory,
   deleteChatHistory,
   renameChatHistory,

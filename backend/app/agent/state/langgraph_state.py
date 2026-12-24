@@ -10,5 +10,6 @@ class State(TypedDict):
     messages: Annotated[list[AnyMessage], add_messages]
     rewrite_content: str       # 【必须】rewrite节点写入
     knowledge_content: str     # 【必须】knowledge_retrieval写入
+    knowledge_sources: list     # 本轮检索命中的资料标题列表（用于结论来源标注）
     user_info: str
     username: str

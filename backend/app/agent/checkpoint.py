@@ -170,6 +170,35 @@ class PersistentAgentManager:
             input_data = {**input_data, "messages": remove + input_data["messages"]}
         return await graph.ainvoke(input_data, config)
 
+    async def astream(self, input_data: dict, config: dict, max_messages: int = 20):
+        """流式执行对话图，按 (模式, 事件数据) 产出 token 与状态快照。
+
+        调用方必须持有同一 thread_id 的 thread_lock，覆盖历史裁剪与写入。
+        历史消息超过 max_messages 时，与 invoke 一样先移除最早的消息。
+
+        参数：
+            input_data (dict)：本轮新增的图输入状态。
+            config (dict)：LangGraph 运行配置（含 thread_id、username）。
+            max_messages (int)：允许保留的最大历史消息数量。
+
+        返回：
+            AsyncIterator：产出 ('messages', (chunk, metadata)) 或 ('values', state)。
+        """
+        graph = await self.get_graph()
+        snapshot = await graph.aget_state(config)
+        old_messages = list(snapshot.values.get("messages", [])) if snapshot.values else []
+        if len(old_messages) > max_messages:
+            remove = [
+                RemoveMessage(id=message.id)
+                for message in old_messages[:-max_messages]
+                if getattr(message, "id", None)
+            ]
+            input_data = {**input_data, "messages": remove + input_data["messages"]}
+        async for item in graph.astream(
+            input_data, config, stream_mode=["messages", "values"]
+        ):
+            yield item
+
     async def delete_thread(self, thread_id: str, acquire_lock: bool = True) -> None:
         """删除线程。
 

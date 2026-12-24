@@ -122,12 +122,12 @@ class ArticleRefreshHelperTests(unittest.TestCase):
         relevant = {
             "title": "糖尿病患者如何科学控糖饮食",
             "summary": "控糖饮食要关注主食与升糖指数。",
-            "link": "https://www.zhihu.com/question/123",
+            "link": "https://www.nhc.gov.cn/guihuaxxs/s3585u/202401/abc.shtml",
             "published_at": None,
         }
         candidate = _build_candidate(relevant)
         self.assertIsNotNone(candidate)
-        self.assertEqual(candidate["source"], "知乎")
+        self.assertEqual(candidate["source"], "国家卫健委")
         self.assertEqual(candidate["category"], "饮食")
 
         irrelevant = dict(relevant, title="今日股市行情", summary="大盘收涨")
@@ -138,6 +138,10 @@ class ArticleRefreshHelperTests(unittest.TestCase):
 
         unknown_source = dict(relevant, link="https://baike.baidu.com/item/血糖")
         self.assertIsNone(_build_candidate(unknown_source))
+
+        # 知乎等自媒体/聚合资讯站不再收录
+        self.assertIsNone(_build_candidate(dict(relevant, link="https://www.zhihu.com/question/123")))
+        self.assertIsNone(_build_candidate(dict(relevant, link="https://www.39.net/a/123.html")))
 
 
 if __name__ == "__main__":

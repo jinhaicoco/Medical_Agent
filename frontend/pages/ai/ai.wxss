@@ -170,7 +170,7 @@
 
 /* ============ 消息气泡 ============ */
 .msg-bubble {
-  max-width: 70%;
+  max-width: 82%;
   padding: 20rpx 28rpx;
   border-radius: 20rpx;
   position: relative;
@@ -200,6 +200,24 @@
   font-size: 30rpx;
   line-height: 1.7;
   white-space: pre-wrap;
+}
+
+/* 流式输出中的“思考中”占位文字 */
+.msg-streaming-hint {
+  color: #7A8BA6;
+}
+
+/* 流式生成时气泡右下角显示闪烁光标 */
+.msg-bubble-streaming .msg-content::after {
+  content: '▍';
+  margin-left: 4rpx;
+  color: #2468A8;
+  animation: stream-blink 1s steps(2, start) infinite;
+}
+
+@keyframes stream-blink {
+  0%, 50% { opacity: 1; }
+  51%, 100% { opacity: 0; }
 }
 
 .msg-time {
@@ -480,7 +498,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  max-width: 70%;
+  max-width: 82%;
 }
 
 .msg-bubble-wrap .msg-bubble {

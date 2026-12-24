@@ -54,12 +54,13 @@
           <!-- AI 消息气泡 -->
           <view class="msg-bubble-wrap">
             <view
-              class="msg-bubble msg-bubble-ai {{item.isError ? 'msg-bubble-error' : ''}}"
+              class="msg-bubble msg-bubble-ai {{item.isError ? 'msg-bubble-error' : ''}} {{item.streaming ? 'msg-bubble-streaming' : ''}}"
               bindlongpress="onCopyMessage"
               data-content="{{item.content}}"
             >
+              <text wx:if="{{item.streaming && !item.content}}" class="msg-content msg-streaming-hint">正在思考中...</text>
               <rich-text
-                wx:if="{{item.html && !item.isError}}"
+                wx:elif="{{item.html && !item.isError}}"
                 class="msg-content msg-rich"
                 nodes="{{item.html}}"
                 user-select="{{true}}"
@@ -146,8 +147,8 @@
         </view>
       </view>
 
-      <!-- 加载中状态（AI 思考中） -->
-      <view class="message-wrapper msg-ai" wx:if="{{isLoading}}">
+      <!-- 加载中状态（AI 思考中；流式输出时改由消息气泡展示） -->
+      <view class="message-wrapper msg-ai" wx:if="{{isLoading && !isStreaming}}">
         <view class="message-row">
           <view class="msg-avatar msg-avatar-ai">
             <text class="msg-avatar-icon">🤖</text>
@@ -165,6 +166,8 @@
 
       <!-- 底部留白，防止最后一条消息被输入框遮挡 -->
       <view class="chat-bottom-spacer"></view>
+      <view id="chat-bottom-anchor-a" style="height:1rpx;"></view>
+      <view id="chat-bottom-anchor-b" style="height:1rpx;"></view>
     </view>
   </scroll-view>
 

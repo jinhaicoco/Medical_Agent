@@ -1,6 +1,8 @@
 """检索编排模块：整合向量检索、BM25 与重排，对外提供统一的知识检索入口。
 """
 import logging
+from collections import OrderedDict
+from pathlib import Path
 
 from app.agent.state.langgraph_state import State
 from app.agent.model.llm import rewrite_llm
@@ -44,18 +46,50 @@ def rewrite(state: State):
     logger.debug("查询改写结果：%s", result)
     return {"rewrite_content": result}
 
-def knowledge_retrieval(state:State):
-    # 使用get兜底，rewrite_content不存在时自动取原始用户query，避免KeyError
-    """知识库检索。
+def _source_title(metadata: dict) -> str:
+    """从文档元数据提取可读的资料标题（去掉路径和扩展名）。
 
     参数：
-        state (State)：状态。
+        metadata (dict)：向量/BM25 检索返回的文档元数据。
 
     返回：
-        dict：包含 knowledge_content 字段的字典。
+        str：资料标题，无法识别时返回“未命名资料”。
     """
+    source = (metadata or {}).get("source") or (metadata or {}).get("title") or ""
+    name = Path(str(source)).stem.strip()
+    return name or "未命名资料"
+
+
+def knowledge_retrieval(state: State):
+    """知识库检索并按资料归并片段，返回带编号的参考资料和来源列表。
+
+    参数：
+        state (State)：LangGraph 共享状态。
+
+    返回：
+        dict：包含 knowledge_content（带【资料N：标题】编号的参考资料文本）
+        与 knowledge_sources（[{index, title}]）的字典。
+    """
+    # 使用get兜底，rewrite_content不存在时自动取原始用户query，避免KeyError
     lst_message = state.get('rewrite_content', state["messages"][-1].content)
-    retrieval=preprocess_retriever(rerank_path=settings.rerank_path)
-    resp=retrieval.invoke(lst_message)
-    result=''.join(i.page_content for i in resp)
-    return {'knowledge_content':result}
+    retrieval = preprocess_retriever(rerank_path=settings.rerank_path)
+    resp = retrieval.invoke(lst_message)
+
+    # 同一篇文档可能命中多个片段，归并到同一标题下，并保持首次命中的顺序。
+    grouped = OrderedDict()
+    for doc in resp:
+        title = _source_title(getattr(doc, "metadata", {}) or {})
+        content = str(getattr(doc, "page_content", "") or "").strip()
+        if content:
+            grouped.setdefault(title, []).append(content)
+
+    sources = []
+    parts = []
+    for index, (title, contents) in enumerate(grouped.items(), start=1):
+        sources.append({"index": index, "title": title})
+        parts.append(f"【资料{index}：{title}】\n" + "\n".join(contents))
+
+    return {
+        "knowledge_content": "\n\n".join(parts),
+        "knowledge_sources": sources,
+    }

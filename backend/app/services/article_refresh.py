@@ -1,7 +1,8 @@
 """科普文章自动更新服务。
 
 从公开 RSS 源（必应搜索 RSS、中国新闻网健康 RSS）采集最近与血糖/糖尿病相关的
-文章摘要，筛选后写入 ``tk_article`` 表，供小程序「科普专区」展示。
+文章摘要，仅保留国家卫生健康部门、疾控中心、医学会、公立医院及官方媒体等
+权威来源，写入 ``tk_article`` 表供小程序「科普专区」展示。
 
 只保存标题、摘要、来源和原文链接，不抓取受版权保护或需要登录的完整正文；
 入库时按标题去重，重复刷新不会产生重复文章。
@@ -56,37 +57,25 @@ KEYWORDS = (
     "GI",
 )
 
-# 来源域名白名单 -> 展示用来源名；百科、问答、营销号等不收录
+# 来源域名白名单 -> 展示用来源名；只收录政府卫健部门、疾控、医学会、
+# 公立医院及中央官方媒体，商业健康站、自媒体、问答和营销号一律不收录。
 SOURCE_NAMES = {
-    "zhuanlan.zhihu.com": "知乎",
-    "zhihu.com": "知乎",
-    "news.qq.com": "腾讯新闻",
-    "qq.com": "腾讯新闻",
-    "sohu.com": "搜狐",
-    "cn-healthcare.com": "健康界",
-    "dxy.com": "丁香医生",
-    "health.baidu.com": "百度健康",
+    "nhc.gov.cn": "国家卫健委",
+    "chinacdc.cn": "中国疾控中心",
+    "nmpa.gov.cn": "国家药监局",
+    "natcm.gov.cn": "国家中医药管理局",
+    "gov.cn": "政府卫生健康部门",
+    "cma.org.cn": "中华医学会",
+    "cnsoc.org": "中国营养学会",
+    "pumch.cn": "北京协和医院",
+    "pumch.edu.cn": "北京协和医院",
+    "jkb.com.cn": "健康报",
+    "jksb.com.cn": "健康时报",
     "chinanews.com.cn": "中国新闻网",
     "people.com.cn": "人民网",
     "xinhuanet.com": "新华网",
     "news.cn": "新华网",
-    "sina.com.cn": "新浪健康",
-    "39.net": "39健康网",
-    "medsci.cn": "梅斯医学",
-    "yxj.org.cn": "医学界",
-    "pumch.cn": "北京协和医院",
-    "nhc.gov.cn": "国家卫健委",
-    "chinacdc.cn": "中国疾控中心",
-    "thepaper.cn": "澎湃新闻",
-    "stdaily.com": "科技日报",
-    "cnr.cn": "央广网",
-    "gmw.cn": "光明网",
     "cctv.com": "央视网",
-    "china.com.cn": "中国网",
-    "jksb.com.cn": "健康时报",
-    "bjd.com.cn": "北京日报",
-    "yicai.com": "第一财经",
-    "eastday.com": "东方网",
 }
 
 # 命中以下词的标题直接跳过（广告、招聘、行情等噪声）
@@ -432,18 +421,49 @@ async def _collect_candidates() -> tuple[list[dict], int, list[str]]:
     return candidates, ok_sources, errors
 
 
+async def audit_untrusted_articles() -> dict:
+    """统计历史自动采集文章中来源不在新版权威白名单内的条目。
+
+    历史推送文章全部保留、不再删除，只在返回结果中记录数量，方便后台核对。
+
+    返回：
+        dict：包含 removed（固定为 0）、retained（保留的历史非白名单文章数）
+        与 titles（对应文章标题列表）的字典。
+    """
+    rows = await tangkang.fetch_all("SELECT id, title, content, tags FROM tk_article")
+    legacy_titles = []
+    for row in rows:
+        content = str(row.get("content") or "")
+        tags = str(row.get("tags") or "")
+        is_auto = "原文链接：" in content or "网络科普" in tags
+        if not is_auto:
+            continue
+        link_match = re.search(r"原文链接：(\S+)", content)
+        link = link_match.group(1) if link_match else ""
+        if link and _source_name(link):
+            continue
+        legacy_titles.append(str(row.get("title") or ""))
+    return {"removed": 0, "retained": len(legacy_titles), "titles": legacy_titles}
+
+
 async def refresh_articles() -> dict:
     """抓取并入库最新血糖相关科普文章（按标题去重）。
 
-    返回包含 added / skipped / scanned / fetched_sources / errors / items 的字典。
+    历史推送文章全部保留；仅新增白名单内权威来源的文章。
+
+    返回包含 added / skipped / scanned / removed / retained_history /
+    fetched_sources / errors / items 的字典。
     """
     async with _get_lock():
+        audit_result = await audit_untrusted_articles()
         candidates, ok_sources, errors = await _collect_candidates()
         if ok_sources == 0:
             return {
                 "added": 0,
                 "skipped": 0,
                 "scanned": 0,
+                "removed": 0,
+                "retained_history": audit_result["retained"],
                 "fetched_sources": 0,
                 "errors": errors,
                 "items": [],
@@ -509,6 +529,8 @@ async def refresh_articles() -> dict:
             "added": added,
             "skipped": skipped,
             "scanned": len(candidates),
+            "removed": 0,
+            "retained_history": audit_result["retained"],
             "fetched_sources": ok_sources,
             "errors": errors,
             "items": added_items,

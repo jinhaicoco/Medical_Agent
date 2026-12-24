@@ -13,10 +13,12 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import StreamingResponse
 from langchain_core.messages import HumanMessage
 
 from app.agent.checkpoint import persistent_agent
@@ -114,6 +116,7 @@ def _agent_input(req: ChatRequest, current_user: TkUserContext) -> dict:
         "username": current_user.username,
         "rewrite_content": "",
         "knowledge_content": "",
+        "knowledge_sources": [],
     }
 
 
@@ -150,6 +153,51 @@ async def _persist_messages(session_id: int, user_id: int, query: str, answer: s
             await conn.rollback()
             raise
     return user_message_id, assistant_message_id
+
+
+def _sse_event(event: str, payload: dict) -> str:
+    """把事件编码为 Server-Sent Events 文本帧（event + JSON data）。"""
+    data = json.dumps(payload, ensure_ascii=False, default=str)
+    return f"event: {event}\ndata: {data}\n\n"
+
+
+def _chunk_text(content) -> str:
+    """提取模型流式分片中的纯文本内容，兼容字符串和分段列表两种格式。"""
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        parts = []
+        for item in content:
+            if isinstance(item, dict):
+                text = item.get("text")
+                if isinstance(text, str):
+                    parts.append(text)
+            elif isinstance(item, str):
+                parts.append(item)
+        return "".join(parts)
+    return ""
+
+
+async def _stream_agent_events(input_data: dict, config: dict):
+    """带总超时的 Agent 流式事件迭代器，超时抛出 asyncio.TimeoutError。"""
+    loop = asyncio.get_event_loop()
+    deadline = loop.time() + settings.AI_REQUEST_TIMEOUT_SECONDS
+    agen = persistent_agent.astream(input_data, config)
+    try:
+        while True:
+            remaining = deadline - loop.time()
+            if remaining <= 0:
+                raise asyncio.TimeoutError
+            try:
+                item = await asyncio.wait_for(agen.__anext__(), timeout=remaining)
+            except StopAsyncIteration:
+                break
+            yield item
+    finally:
+        try:
+            await agen.aclose()
+        except Exception:
+            pass
 
 
 @router.post("/chat")
@@ -223,7 +271,127 @@ async def tangkang_chat(
         "session_id": session_id,
         "user_message_id": user_message_id,
         "assistant_message_id": assistant_message_id,
+        "sources": graph_result.get("knowledge_sources", []),
     }
+
+
+@router.post("/chat/stream")
+async def tangkang_chat_stream(
+    req: ChatRequest,
+    current_user: TkUserContext = Depends(get_tangkang_current_user),
+):
+    """糖康 AI 流式对话（POST /chat/stream），通过 SSE 推送生成过程。
+
+    事件类型：
+        meta：会话信息（thread_id、session_id）；
+        delta：模型生成的一小段文本；
+        done：生成结束，包含完整回复、会话信息与命中的参考资料列表；
+        error：生成失败或超时，包含 status 与 message。
+
+    参数：
+        req (ChatRequest)：用户问题及可选的会话 thread_id。
+        current_user (TkUserContext)：当前登录用户（由鉴权依赖解析）。
+
+    返回：
+        StreamingResponse：text/event-stream 流式响应。
+
+    异常：
+        HTTPException(404)：会话不存在或无权访问（流开始前校验）。
+        HTTPException(429)：超过 AI 对话配额（流开始前校验）。
+        HTTPException(401)：未登录、令牌无效或账号失效（由鉴权依赖抛出）。
+    """
+    await enforce_limit(ai_rate_limiter, f"user:{current_user.id}")
+
+    if req.thread_id:
+        session_id = _parse_session_ref(req.thread_id)
+        if session_id is None or await _owned_session(session_id, current_user.id) is None:
+            raise HTTPException(status_code=404, detail="会话不存在或无权访问")
+        created_new = False
+    else:
+        session_id = await _create_session(current_user.id, req.user_query)
+        created_new = True
+
+    thread_id = _thread_id(session_id)
+    config = _agent_config(session_id, current_user)
+    input_data = _agent_input(req, current_user)
+
+    async def event_generator():
+        async with persistent_agent.thread_lock(thread_id):
+            if not created_new and await _owned_session(session_id, current_user.id) is None:
+                yield _sse_event("error", {"status": 404, "message": "会话不存在或无权访问"})
+                return
+
+            yield _sse_event(
+                "meta", {"thread_id": thread_id, "session_id": session_id}
+            )
+            latest_state = {}
+            streamed_parts = []
+            try:
+                async for mode, data in _stream_agent_events(input_data, config):
+                    if mode == "messages":
+                        chunk, metadata = data
+                        if (metadata or {}).get("langgraph_node") != "llm_call":
+                            continue
+                        text = _chunk_text(getattr(chunk, "content", ""))
+                        if text:
+                            streamed_parts.append(text)
+                            yield _sse_event("delta", {"content": text})
+                    elif mode == "values" and isinstance(data, dict):
+                        latest_state = data
+
+                messages = latest_state.get("messages") or []
+                answer = messages[-1].content if messages else ""
+                if not isinstance(answer, str):
+                    answer = str(answer)
+                if not answer:
+                    answer = "".join(streamed_parts)
+                if not answer:
+                    raise RuntimeError("模型返回空回复")
+
+                if "仅供参考" not in answer:
+                    answer = answer.rstrip() + "\n\n" + DISCLAIMER
+                user_message_id, assistant_message_id = await _persist_messages(
+                    session_id, current_user.id, req.user_query, answer
+                )
+                sources = latest_state.get("knowledge_sources") or []
+                yield _sse_event(
+                    "done",
+                    {
+                        "reply": answer,
+                        "thread_id": thread_id,
+                        "session_id": session_id,
+                        "user_message_id": user_message_id,
+                        "assistant_message_id": assistant_message_id,
+                        "sources": sources,
+                    },
+                )
+            except asyncio.TimeoutError:
+                if created_new:
+                    await _cleanup_temp_session(session_id, current_user.id, thread_id, "超时")
+                yield _sse_event(
+                    "error", {"status": 504, "message": "AI 响应超时，请稍后重试"}
+                )
+            except asyncio.CancelledError:
+                if created_new:
+                    await _cleanup_temp_session(session_id, current_user.id, thread_id, "中断")
+                raise
+            except Exception:
+                logger.exception("糖康 AI 流式回复失败")
+                if created_new:
+                    await _cleanup_temp_session(session_id, current_user.id, thread_id, "失败")
+                yield _sse_event(
+                    "error", {"status": 502, "message": "AI 服务暂时不可用，请稍后重试"}
+                )
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
 
 
 @router.get("/chat/history")

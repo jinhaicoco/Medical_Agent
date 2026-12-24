@@ -23,6 +23,33 @@ const QUICK_QUESTIONS = [
   '低血糖有哪些症状，怎么处理？',
 ];
 
+/**
+ * 转义引用标题中的 HTML 特殊字符，避免破坏 rich-text 结构。
+ *
+ * @param {string} text 待转义文本
+ * @returns {string} 转义后的文本
+ */
+const escapeCiteText = (text) =>
+  String(text || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
+/**
+ * 将助手回复的 Markdown 转为 rich-text HTML，并高亮“【来源：xxx】”结论来源标注。
+ *
+ * @param {string} content 助手回复原文
+ * @returns {string} 可直接给 rich-text 的 HTML 字符串
+ */
+const renderAssistantHtml = (content) => {
+  const html = markdown.toHtml(content || '');
+  return String(html || '').replace(/【来源[:：]([^】]+)】/g, (match, source) => {
+    const safeSource = escapeCiteText(source.trim());
+    return `<span style="display:inline-block;margin:2px 0 2px 4px;padding:0 5px;border-radius:8px;background:#e8f3ff;color:#2468a8;font-size:11px;line-height:1.6;">【来源：${safeSource}】</span>`;
+  });
+};
+
 Page({
   data: {
     // 消息列表 [{id, role: 'user'|'assistant', content, time}]
@@ -31,6 +58,8 @@ Page({
     inputValue: '',
     // 是否正在等待 AI 回复
     isLoading: false,
+    // 是否正在接收流式回复（用于隐藏通用“思考中”气泡，改由流式消息自身展示）
+    isStreaming: false,
     // 滚动到目标消息ID
     scrollToView: '',
     // 老年关怀模式
@@ -559,7 +588,7 @@ Page({
     };
     // 助手回复按 Markdown 渲染；错误提示保持纯文本
     if (role === 'assistant' && !newMessage.isError) {
-      newMessage.html = markdown.toHtml(content);
+      newMessage.html = renderAssistantHtml(content);
     }
     const messages = [...this.data.messages, newMessage];
     this.setData({
@@ -568,6 +597,25 @@ Page({
       scrollToView: `msg-${msgId}`,
     });
     return newMessage;
+  },
+
+  /**
+   * 按消息 ID 局部更新一条消息（流式输出时增量刷新内容与 HTML）。
+   *
+   * @param {string} msgId 消息 ID
+   * @param {Object} patch 需要合并的字段（content、html、backendId、streaming 等）
+   * @returns {void} 无返回值
+   */
+  updateMessageById: function (msgId, patch) {
+    const messages = (this.data.messages || []).map((item) =>
+      String(item.id) === String(msgId) ? { ...item, ...patch } : item
+    );
+    // 交替使用两个底部锚点，保证流式内容变长时持续触发 scroll-view 滚动到底部
+    this._streamScrollTick = !this._streamScrollTick;
+    this.setData({
+      messages,
+      scrollToView: this._streamScrollTick ? 'chat-bottom-anchor-a' : 'chat-bottom-anchor-b',
+    });
   },
 
   /** 对助手回复点赞/点踩（POST /chat/messages/{id}/feedback，1 有用 / 2 无用） */
@@ -622,31 +670,146 @@ Page({
     this.getAIReply(target.retryText);
   },
 
-  /** 获取 AI 回复：已登录走后端（带记忆），未登录走本地兜底 */
+  /** 获取 AI 回复：已登录走后端流式输出（SSE），未登录走本地兜底 */
   getAIReply: async function (userMessage) {
     this.setData({ isLoading: true });
     try {
       if (this.data.mode === 'online' && api.isLoggedIn()) {
         const payload = { user_query: userMessage };
         if (this.data.threadId) payload.thread_id = this.data.threadId;
+
+        let streamMsg = null;
+        let streamText = '';
+        let flushTimer = null;
+        let receivedDelta = false;
+
+        /** 创建流式助手占位消息 */
+        const createPlaceholder = () => {
+          streamMsg = this.addMessage('assistant', '', { streaming: true });
+          streamText = '';
+          receivedDelta = false;
+          this.setData({ isStreaming: true, scrollToView: `msg-${streamMsg.id}` });
+        };
+
+        /** 把缓冲的流式文本刷新到占位消息 */
+        const flush = () => {
+          if (!streamMsg) return;
+          this.updateMessageById(streamMsg.id, {
+            content: streamText,
+            html: renderAssistantHtml(streamText),
+            streaming: true,
+          });
+        };
+
+        /** 移除占位消息（请求失败且未产生内容时回滚界面） */
+        const removePlaceholder = () => {
+          if (!streamMsg) return;
+          const rest = (this.data.messages || []).filter(
+            (item) => String(item.id) !== String(streamMsg.id)
+          );
+          streamMsg = null;
+          this.setData({ messages: rest, isStreaming: false });
+        };
+
+        /** 收到模型增量文本：节流刷新，避免每个 token 都触发 setData */
+        const onDelta = (chunk) => {
+          receivedDelta = true;
+          streamText += chunk;
+          if (!flushTimer) {
+            flushTimer = setTimeout(() => {
+              flushTimer = null;
+              flush();
+            }, 40);
+          }
+        };
+
+        /**
+         * 发起一次流式请求并更新占位消息。
+         * 返回 null 表示当前环境不支持或后端没有流式接口，需要回退到非流式 /chat。
+         *
+         * @param {Object} body 请求体
+         * @returns {Promise<Object|null>} done 事件数据或 null
+         */
+        const requestStream = async (body) => {
+          createPlaceholder();
+          try {
+            const res = await api.chatStream(body, { onDelta });
+            if (flushTimer) {
+              clearTimeout(flushTimer);
+              flushTimer = null;
+            }
+            const finalReply = (res && res.reply) || streamText;
+            this.updateMessageById(streamMsg.id, {
+              content: finalReply,
+              html: renderAssistantHtml(finalReply),
+              streaming: false,
+              backendId: res && res.assistant_message_id,
+              sources: (res && res.sources) || [],
+            });
+            streamMsg = null;
+            return res;
+          } catch (streamError) {
+            if (flushTimer) {
+              clearTimeout(flushTimer);
+              flushTimer = null;
+            }
+            const unsupported = streamError && streamError.streamUnsupported;
+            const endpointMissing = streamError && streamError.statusCode === 404;
+            if (!receivedDelta && (unsupported || endpointMissing)) {
+              removePlaceholder();
+              return null;
+            }
+            if (receivedDelta && streamMsg) {
+              // 已输出部分内容时保留当前文本，再追加错误提示和重试入口。
+              this.updateMessageById(streamMsg.id, {
+                content: streamText,
+                html: renderAssistantHtml(streamText),
+                streaming: false,
+              });
+              streamMsg = null;
+              this.setData({ isStreaming: false });
+            } else {
+              removePlaceholder();
+            }
+            throw streamError;
+          }
+        };
+
         let res;
         try {
-          res = await api.chat(payload);
-        } catch (chatError) {
+          res = await requestStream(payload);
+        } catch (streamError) {
           // 会话已失效（如历史会话被删除）：自动开启新会话重试一次
-          if (chatError && chatError.statusCode === 404 && payload.thread_id) {
+          if (streamError && streamError.statusCode === 404 && payload.thread_id) {
             this.setData({ threadId: '', sessionId: '' });
-            res = await api.chat({ user_query: userMessage });
+            res = await requestStream({ user_query: userMessage });
           } else {
-            throw chatError;
+            throw streamError;
           }
         }
-        this.addMessage('assistant', res.reply, {
-          backendId: res.assistant_message_id,
-        });
+
+        if (!res) {
+          // 兼容旧客户端/旧后端：不支持流式时回退普通接口
+          try {
+            res = await api.chat(payload);
+          } catch (chatError) {
+            if (chatError && chatError.statusCode === 404 && payload.thread_id) {
+              this.setData({ threadId: '', sessionId: '' });
+              res = await api.chat({ user_query: userMessage });
+            } else {
+              throw chatError;
+            }
+          }
+          this.addMessage('assistant', res.reply, {
+            backendId: res.assistant_message_id,
+            sources: res.sources || [],
+          });
+        }
+
         this.setData({
           threadId: res.thread_id || this.data.threadId,
           sessionId: res.session_id ? String(res.session_id) : this.data.sessionId,
+          isStreaming: false,
         });
         // 会话标题/时间有变化，后台静默刷新列表
         this.loadSessions(1, false).catch(() => {});
@@ -663,7 +826,7 @@ Page({
         retryText: userMessage,
       });
     } finally {
-      this.setData({ isLoading: false });
+      this.setData({ isLoading: false, isStreaming: false });
     }
   },
 
