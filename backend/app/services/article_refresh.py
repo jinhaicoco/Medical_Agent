@@ -682,12 +682,19 @@ def _extract_json_object(text: str) -> dict:
         return {}
 
 
-async def generate_daily_article_from_knowledge() -> Optional[dict]:
+async def generate_daily_article_from_knowledge(
+    publish_date: Optional[datetime] = None,
+) -> Optional[dict]:
     """从本地知识库指南片段整理生成一篇每日科普文章并入库。
 
-    仅在外部权威源当天没有新增文章时作为兜底使用。模型只被要求改写
-    给定资料片段，不补充原文没有的医学事实；生成结果会经过标题去重、
-    分类白名单、长度与作者来源校验后再写入 ``tk_article``。
+    仅在外部权威源当天没有新增文章、且当天没有预排库存文章时作为兜底使用。
+    模型只被要求改写给定资料片段，不补充原文没有的医学事实；生成结果会经过
+    标题去重、分类白名单、长度与作者来源校验后再写入 ``tk_article``。
+
+    参数：
+        publish_date (Optional[datetime])：指定发布时间；传未来日期可用于提前
+            生成库存文章，小程序列表只展示 ``published_at <= NOW()`` 的文章。
+            省略时使用当前东八区时间。
 
     返回：
         成功时返回新增文章摘要字典；未配置模型、知识库缺失、模型输出
@@ -722,7 +729,7 @@ async def generate_daily_article_from_knowledge() -> Optional[dict]:
     existing_titles = {
         _normalize_title(str(row.get("title") or "")) for row in existing_rows
     }
-    now = datetime.now(_TZ_CST)
+    now = publish_date or datetime.now(_TZ_CST)
     day_of_year = now.timetuple().tm_yday
     source_title, excerpt = _select_daily_source_text(day_of_year)
     if not source_title or not excerpt:
@@ -827,6 +834,25 @@ async def generate_daily_article_from_knowledge() -> Optional[dict]:
     }
 
 
+async def _has_scheduled_article_on(day: datetime) -> bool:
+    """判断指定日期是否已有已发布的库存/外部文章（用于避免当天重复生成）。
+
+    参数：
+        day (datetime)：要检查的日期（只取年月日，按东八区自然日计算）。
+
+    返回：
+        bool：当天 00:00 到次日 00:00 之间存在 ``status=1`` 文章时返回 ``True``。
+    """
+    start = day.replace(hour=0, minute=0, second=0, microsecond=0)
+    end = start + timedelta(days=1)
+    row = await tangkang.fetch_one(
+        "SELECT COUNT(*) AS total FROM tk_article "
+        "WHERE status=1 AND published_at >= %s AND published_at < %s",
+        (start.strftime("%Y-%m-%d %H:%M:%S"), end.strftime("%Y-%m-%d %H:%M:%S")),
+    )
+    return bool(row and int(row.get("total") or 0) > 0)
+
+
 async def run_daily_article_refresh_if_due() -> Optional[dict]:
     """每天在设定时间之后自动执行一次科普文章刷新。
 
@@ -854,7 +880,7 @@ async def run_daily_article_refresh_if_due() -> Optional[dict]:
 
     try:
         result = await refresh_articles()
-        if int(result.get("added", 0)) == 0:
+        if int(result.get("added", 0)) == 0 and not await _has_scheduled_article_on(now):
             generated = await generate_daily_article_from_knowledge()
             if generated:
                 result["added"] = int(result.get("added", 0)) + 1
