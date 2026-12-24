@@ -402,6 +402,12 @@ const notices = [
   },
 ];
 
+/**
+ * 获取文章
+ *
+ * @param {*} id 记录 ID
+ * @returns {*} 函数处理结果
+ */
 const getArticle = (id) => articles.find((item) => item.id === id) || null;
 
 module.exports = {

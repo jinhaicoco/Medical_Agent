@@ -1,3 +1,5 @@
+<!-- 自定义底部标签栏结构模板（WXML）。 -->
+
 <view class="custom-tab-bar">
   <view
     wx:for="{{list}}"

@@ -1,3 +1,15 @@
+"""糖康模式（tangkang schema）用户设置接口路由模块（FastAPI APIRouter）。
+
+包含以下接口：
+- GET /user/settings：获取糖康设置
+- PUT /user/settings：更新糖康设置
+- POST /health/goals：创建糖康健康目标
+- GET /health/goals：列出糖康健康目标
+- PUT /health/goals/{goal_id}：更新糖康健康目标
+- DELETE /health/goals/{goal_id}：删除糖康健康目标
+
+说明：数据读写通过 app.db.tangkang 调用 MySQL 存储过程完成。
+"""
 from datetime import date
 from typing import Optional
 
@@ -21,6 +33,16 @@ GOAL_STATUS_NAME = {0: "已停用", 1: "进行中", 2: "已完成"}
 
 
 def _setting_payload(row: dict) -> dict:
+    """设置数据。
+
+    功能说明：设置数据。
+
+    参数：
+        row（dict）：行。
+
+    返回：
+        dict：函数处理结果。
+    """
     return {
         "big_font_mode": bool(int(row["big_font_mode"])),
         "simple_mode": bool(int(row["simple_mode"])),
@@ -37,6 +59,16 @@ def _setting_payload(row: dict) -> dict:
 
 
 def _goal_payload(row: dict) -> dict:
+    """目标数据。
+
+    功能说明：目标数据。
+
+    参数：
+        row（dict）：行。
+
+    返回：
+        dict：函数处理结果。
+    """
     return {
         "id": int(row["id"]),
         "goal_type": int(row["goal_type"]),
@@ -54,6 +86,17 @@ def _goal_payload(row: dict) -> dict:
 
 
 async def _owned_goal(goal_id: int, user_id: int) -> Optional[dict]:
+    """已拥有目标。
+
+    功能说明：已拥有目标。
+
+    参数：
+        goal_id（int）：记录 ID。
+        user_id（int）：用户 ID。
+
+    返回：
+        Optional[dict]（dict）：函数处理结果。
+    """
     return await tangkang.fetch_one(
         "SELECT * FROM tk_health_goal WHERE id=%s AND user_id=%s",
         (goal_id, user_id),
@@ -64,6 +107,19 @@ async def _owned_goal(goal_id: int, user_id: int) -> Optional[dict]:
 async def get_tangkang_settings(
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """获取糖康设置（接口 GET /user/settings）。
+
+    功能说明：后端接口 GET /user/settings 的处理函数，获取糖康设置并返回结果。
+
+    参数：
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        返回处理结果（结构见调用处）。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     row = await tangkang.fetch_one(
         "SELECT * FROM tk_user_setting WHERE user_id=%s",
         (current_user.id,),
@@ -78,6 +134,20 @@ async def update_tangkang_settings(
     item: TkUserSettingUpdate,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """更新糖康设置（接口 PUT /user/settings）。
+
+    功能说明：后端接口 PUT /user/settings 的处理函数，更新糖康设置并返回结果。
+
+    参数：
+        item（TkUserSettingUpdate，糖康用户设置更新）：单条数据对象。
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        返回处理结果（结构见调用处）。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     values = item.model_dump(exclude_unset=True)
     assignments = []
     params = []
@@ -114,6 +184,17 @@ async def create_tangkang_health_goal(
     item: TkHealthGoalCreate,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """创建糖康健康目标（接口 POST /health/goals）。
+
+    功能说明：后端接口 POST /health/goals 的处理函数，创建糖康健康目标并返回结果。
+
+    参数：
+        item（TkHealthGoalCreate，糖康HealthGoal创建）：单条数据对象。
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        返回处理结果（结构见调用处）。
+    """
     async with tangkang.connection() as conn:
         async with conn.cursor() as cursor:
             await cursor.execute(
@@ -141,6 +222,17 @@ async def list_tangkang_health_goals(
     current_user: TkUserContext = Depends(get_tangkang_current_user),
     status: Optional[int] = Query(None, ge=0, le=2),
 ):
+    """列出糖康健康目标（接口 GET /health/goals）。
+
+    功能说明：后端接口 GET /health/goals 的处理函数，列出糖康健康目标并返回结果。
+
+    参数：
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        status（Optional[int]，int）：状态值。
+
+    返回：
+        dict：包含 items 字段的响应字典。
+    """
     conditions = ["user_id=%s"]
     params: list = [current_user.id]
     if status is not None:
@@ -161,6 +253,21 @@ async def update_tangkang_health_goal(
     item: TkHealthGoalUpdate,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """更新糖康健康目标（接口 PUT /health/goals/{goal_id}）。
+
+    功能说明：后端接口 PUT /health/goals/{goal_id} 的处理函数，更新糖康健康目标并返回结果。
+
+    参数：
+        goal_id（int）：记录 ID。
+        item（TkHealthGoalUpdate，糖康HealthGoal更新）：单条数据对象。
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        返回处理结果（结构见调用处）。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     existing = await _owned_goal(goal_id, current_user.id)
     if existing is None:
         raise HTTPException(status_code=404, detail="健康目标不存在或无权修改")
@@ -192,6 +299,20 @@ async def delete_tangkang_health_goal(
     goal_id: int,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """删除糖康健康目标（接口 DELETE /health/goals/{goal_id}）。
+
+    功能说明：后端接口 DELETE /health/goals/{goal_id} 的处理函数，删除糖康健康目标并返回结果。
+
+    参数：
+        goal_id（int）：记录 ID。
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        dict：包含 msg 字段的响应字典。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     affected = await tangkang.execute(
         "DELETE FROM tk_health_goal WHERE id=%s AND user_id=%s",
         (goal_id, current_user.id),

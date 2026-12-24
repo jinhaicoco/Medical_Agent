@@ -1,3 +1,15 @@
+"""糖康模式（tangkang schema）AI 问答接口路由模块（FastAPI APIRouter）。
+
+包含以下接口：
+- POST /chat：糖康聊天
+- GET /chat/history：糖康聊天历史
+- DELETE /chat/history/{session_ref}：删除糖康聊天历史
+- PUT /chat/history/{session_ref}：重命名糖康聊天历史
+- DELETE /chat/history：清空糖康聊天历史
+- POST /chat/messages/{message_id}/feedback：糖康聊天反馈
+
+说明：数据读写通过 app.db.tangkang 调用 MySQL 存储过程完成。
+"""
 from __future__ import annotations
 
 import asyncio
@@ -22,10 +34,30 @@ DISCLAIMER = "以上内容仅供健康管理参考，不构成诊断或治疗建
 
 
 def _thread_id(session_id: int) -> str:
+    """线程ID。
+
+    功能说明：线程ID。
+
+    参数：
+        session_id（int）：数据库会话对象。
+
+    返回：
+        str：函数处理结果。
+    """
     return f"tk-{session_id}"
 
 
 def _parse_session_ref(reference: str) -> Optional[int]:
+    """解析会话引用。
+
+    功能说明：解析会话引用。
+
+    参数：
+        reference（str）：入参 reference。
+
+    返回：
+        Optional[int]（int）：函数处理结果。
+    """
     value = reference.strip()
     if value.startswith("tk-"):
         value = value[3:]
@@ -33,6 +65,16 @@ def _parse_session_ref(reference: str) -> Optional[int]:
 
 
 def _message_payload(row: dict) -> dict:
+    """消息数据。
+
+    功能说明：消息数据。
+
+    参数：
+        row（dict）：行。
+
+    返回：
+        dict：函数处理结果。
+    """
     return {
         "id": int(row["id"]),
         "role": "user" if int(row["role"]) == 1 else "assistant",
@@ -45,6 +87,17 @@ def _message_payload(row: dict) -> dict:
 
 
 async def _owned_session(session_id: int, user_id: int) -> Optional[dict]:
+    """已拥有会话。
+
+    功能说明：已拥有会话。
+
+    参数：
+        session_id（int）：数据库会话对象。
+        user_id（int）：用户 ID。
+
+    返回：
+        Optional[dict]（dict）：函数处理结果。
+    """
     return await tangkang.fetch_one(
         "SELECT * FROM tk_ai_session WHERE id=%s AND user_id=%s",
         (session_id, user_id),
@@ -56,6 +109,20 @@ async def tangkang_chat(
     req: ChatRequest,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """糖康聊天（接口 POST /chat）。
+
+    功能说明：后端接口 POST /chat 的处理函数，糖康聊天并返回结果。
+
+    参数：
+        req（ChatRequest，聊天请求）：请求对象。
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        dict：包含 reply、thread_id、session_id、user_message_id、assistant_message_id 字段的响应字典。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     await enforce_limit(ai_rate_limiter, f"user:{current_user.id}")
     if req.thread_id:
         session_id = _parse_session_ref(req.thread_id)
@@ -168,6 +235,23 @@ async def tangkang_chat_history(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
 ):
+    """糖康聊天历史（接口 GET /chat/history）。
+
+    功能说明：后端接口 GET /chat/history 的处理函数，糖康聊天历史并返回结果。
+
+    参数：
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        thread_id（Optional[str]，str）：记录 ID。
+        keyword（Optional[str]，str）：搜索关键词。
+        page（int）：页码。
+        page_size（int）：每页数量。
+
+    返回：
+        dict：包含 items、total、page、page_size、keyword 字段的响应字典。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     if thread_id:
         session_id = _parse_session_ref(thread_id)
         if session_id is None:
@@ -248,6 +332,20 @@ async def delete_tangkang_chat_history(
     session_ref: str,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """删除糖康聊天历史（接口 DELETE /chat/history/{session_ref}）。
+
+    功能说明：后端接口 DELETE /chat/history/{session_ref} 的处理函数，删除糖康聊天历史并返回结果。
+
+    参数：
+        session_ref（str）：数据库会话对象。
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        dict：包含 msg 字段的响应字典。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     session_id = _parse_session_ref(session_ref)
     if session_id is None or await _owned_session(session_id, current_user.id) is None:
         raise HTTPException(status_code=404, detail="会话不存在或无权删除")
@@ -268,6 +366,21 @@ async def rename_tangkang_chat_history(
     req: ChatSessionRename,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """重命名糖康聊天历史（接口 PUT /chat/history/{session_ref}）。
+
+    功能说明：后端接口 PUT /chat/history/{session_ref} 的处理函数，重命名糖康聊天历史并返回结果。
+
+    参数：
+        session_ref（str）：数据库会话对象。
+        req（ChatSessionRename，聊天会话Rename）：请求对象。
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        dict：包含 msg、id、thread_id、session_title 字段的响应字典。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     session_id = _parse_session_ref(session_ref)
     if session_id is None or await _owned_session(session_id, current_user.id) is None:
         raise HTTPException(status_code=404, detail="会话不存在或无权修改")
@@ -290,6 +403,16 @@ async def rename_tangkang_chat_history(
 async def clear_tangkang_chat_history(
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """清空糖康聊天历史（接口 DELETE /chat/history）。
+
+    功能说明：后端接口 DELETE /chat/history 的处理函数，清空糖康聊天历史并返回结果。
+
+    参数：
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        dict：包含 msg、deleted 字段的响应字典。
+    """
     rows = await tangkang.fetch_all(
         "SELECT id FROM tk_ai_session WHERE user_id=%s ORDER BY id ASC",
         (current_user.id,),
@@ -312,6 +435,21 @@ async def tangkang_chat_feedback(
     item: ChatFeedback,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """糖康聊天反馈（接口 POST /chat/messages/{message_id}/feedback）。
+
+    功能说明：后端接口 POST /chat/messages/{message_id}/feedback 的处理函数，糖康聊天反馈并返回结果。
+
+    参数：
+        message_id（int）：记录 ID。
+        item（ChatFeedback，聊天Feedback）：单条数据对象。
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        dict：包含 msg、feedback 字段的响应字典。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     owned = await tangkang.fetch_one(
         """
         SELECT m.id, m.feedback

@@ -1,3 +1,5 @@
+"""全局配置模块：从环境变量（.env）读取数据库、服务端口、运行模式等配置项并集中暴露。
+"""
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -11,6 +13,7 @@ load_dotenv(BACKEND_DIR / ".env")
 
 
 class Settings(BaseSettings):
+    """设置类：设置。"""
     model_config = SettingsConfigDict(
         env_file=str(BACKEND_DIR / ".env"),
         env_file_encoding="utf-8",
@@ -69,6 +72,13 @@ class Settings(BaseSettings):
 
     @property
     def cors_origins(self) -> list[str]:
+        """CORSorigins。
+
+        功能说明：CORSorigins。
+
+        返回：
+            list[str]（列表）：函数处理结果。
+        """
         value = self.CORS_ORIGINS.strip()
         if value in {"", "*"}:
             return ["*"]

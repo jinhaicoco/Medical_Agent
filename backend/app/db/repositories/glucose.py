@@ -1,3 +1,5 @@
+"""血糖记录数据访问层（Repository）：封装数据库查询与写入操作，供路由层与服务层调用，隔离 SQL / ORM 细节。
+"""
 import asyncio
 from datetime import datetime
 from typing import Optional
@@ -17,6 +19,22 @@ async def add_glucose(
     source: str = "manual",
     source_record_id: Optional[str] = None,
 ) -> int:
+    """新增血糖。
+
+    功能说明：新增血糖。
+
+    参数：
+        username（str）：用户名。
+        glucose_value（float）：数值。
+        measure_period（str）：测量时段。
+        remark（Optional[str]，str）：备注。
+        record_time（Optional[datetime]，datetime）：记录时间。
+        source（str）：来源。
+        source_record_id（Optional[str]，str）：记录 ID。
+
+    返回：
+        int：函数处理结果。
+    """
     async with AsyncSessionLocal() as session:
         record = BloodGlucoseRecord(
             username=username,
@@ -40,6 +58,20 @@ async def query_glucose(
     page: Optional[int] = 1,
     page_size: int = 20,
 ):
+    """查询血糖。
+
+    功能说明：查询血糖。
+
+    参数：
+        username（str）：用户名。
+        start（Optional[datetime]，datetime）：开始。
+        end（Optional[datetime]，datetime）：结束。
+        page（Optional[int]，int）：页码。
+        page_size（int）：每页数量。
+
+    返回：
+        返回处理结果。
+    """
     async with AsyncSessionLocal() as session:
         return await paginated_records(
             session,
@@ -54,6 +86,17 @@ async def query_glucose(
 
 
 async def delete_glucose(username: str, record_id: int) -> bool:
+    """删除血糖。
+
+    功能说明：删除血糖。
+
+    参数：
+        username（str）：用户名。
+        record_id（int）：记录 ID。
+
+    返回：
+        bool：函数处理结果。
+    """
     async with AsyncSessionLocal() as session:
         record = await session.scalar(
             select(BloodGlucoseRecord).where(
@@ -76,6 +119,21 @@ async def update_glucose(
     remark: Optional[str] = None,
     record_time: Optional[datetime] = None,
 ) -> bool:
+    """更新血糖。
+
+    功能说明：更新血糖。
+
+    参数：
+        username（str）：用户名。
+        record_id（int）：记录 ID。
+        glucose_value（Optional[float]，float）：数值。
+        measure_period（Optional[str]，str）：测量时段。
+        remark（Optional[str]，str）：备注。
+        record_time（Optional[datetime]，datetime）：记录时间。
+
+    返回：
+        bool：函数处理结果。
+    """
     async with AsyncSessionLocal() as session:
         record = await session.scalar(
             select(BloodGlucoseRecord).where(

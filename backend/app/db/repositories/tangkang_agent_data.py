@@ -4,6 +4,17 @@ from app.db import tangkang
 
 
 async def glucose_summary(user_id: int, limit: int = 20) -> str:
+    """血糖摘要。
+
+    功能说明：血糖摘要。
+
+    参数：
+        user_id（int）：用户 ID。
+        limit（int）：数量上限。
+
+    返回：
+        str：函数处理结果。
+    """
     rows = await tangkang.fetch_all(
         """
         SELECT measure_value, measure_type, measure_at, status, remark
@@ -26,6 +37,17 @@ async def glucose_summary(user_id: int, limit: int = 20) -> str:
 
 
 async def medicine_summary(user_id: int, limit: int = 20) -> str:
+    """药品摘要。
+
+    功能说明：药品摘要。
+
+    参数：
+        user_id（int）：用户 ID。
+        limit（int）：数量上限。
+
+    返回：
+        str：函数处理结果。
+    """
     rows = await tangkang.fetch_all(
         """
         SELECT drug_name, dosage, dosage_unit, before_meal, start_date, end_date,
@@ -51,6 +73,17 @@ async def medicine_summary(user_id: int, limit: int = 20) -> str:
 
 
 async def diet_summary(user_id: int, limit: int = 20) -> str:
+    """饮食摘要。
+
+    功能说明：饮食摘要。
+
+    参数：
+        user_id（int）：用户 ID。
+        limit（int）：数量上限。
+
+    返回：
+        str：函数处理结果。
+    """
     rows = await tangkang.fetch_all(
         """
         SELECT meal_type, eat_at, total_calorie, total_carb, total_protein,
@@ -74,6 +107,17 @@ async def diet_summary(user_id: int, limit: int = 20) -> str:
 
 
 async def sport_summary(user_id: int, limit: int = 20) -> str:
+    """运动摘要。
+
+    功能说明：运动摘要。
+
+    参数：
+        user_id（int）：用户 ID。
+        limit（int）：数量上限。
+
+    返回：
+        str：函数处理结果。
+    """
     rows = await tangkang.fetch_all(
         """
         SELECT exercise_name, start_at, duration_min, intensity, calorie,

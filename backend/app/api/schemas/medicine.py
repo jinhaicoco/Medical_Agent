@@ -1,3 +1,7 @@
+"""用药相关的 Pydantic 数据模型定义：用于请求参数校验与响应数据序列化。
+
+包含模型：MedicinePlanAdd、MedicinePlanUpdate、MedicineIntakeAdd、ReminderSubscribe。
+"""
 from __future__ import annotations
 
 import re
@@ -13,6 +17,7 @@ from app.api.schemas.common import _clock_values  # noqa: F401
 
 
 class MedicinePlanAdd(BaseModel):
+    """药品计划新增数据模型：药品计划新增。"""
     medicine_name: str = Field(min_length=1, max_length=50)
     dosage: Optional[str] = Field(default=None, max_length=30)
     frequency: Literal["daily", "every_other_day", "weekly", "custom"] = "daily"
@@ -28,6 +33,19 @@ class MedicinePlanAdd(BaseModel):
     @field_validator("times")
     @classmethod
     def validate_times(cls, values):
+        """校验时间。
+
+        功能说明：校验时间。
+
+        参数：
+            values：数值。
+
+        返回：
+            返回处理结果（结构见调用处）。
+
+        异常：
+            ValueError：参数取值不合法时抛出。
+        """
         normalized = []
         for value in values:
             try:
@@ -42,6 +60,19 @@ class MedicinePlanAdd(BaseModel):
     @field_validator("weekdays")
     @classmethod
     def validate_weekdays(cls, values):
+        """校验工作日。
+
+        功能说明：校验工作日。
+
+        参数：
+            values：数值。
+
+        返回：
+            返回处理结果（结构见调用处）。
+
+        异常：
+            ValueError：参数取值不合法时抛出。
+        """
         if any(value < 1 or value > 7 for value in values):
             raise ValueError("weekdays 仅支持1-7（周一至周日）")
         return sorted(set(values))
@@ -49,6 +80,19 @@ class MedicinePlanAdd(BaseModel):
     @field_validator("start_date", "end_date")
     @classmethod
     def validate_plan_dates(cls, value):
+        """校验计划日期。
+
+        功能说明：校验计划日期。
+
+        参数：
+            value：数值。
+
+        返回：
+            返回处理结果。
+
+        异常：
+            ValueError：参数取值不合法时抛出。
+        """
         if value is None:
             return value
         if value < date.today() - timedelta(days=366):
@@ -59,12 +103,32 @@ class MedicinePlanAdd(BaseModel):
 
     @model_validator(mode="after")
     def validate_date_span(self):
+        """校验日期跨度。
+
+        功能说明：校验日期跨度。
+
+        返回：
+            返回处理结果。
+
+        异常：
+            ValueError：参数取值不合法时抛出。
+        """
         if self.end_date and (self.end_date - self.start_date).days > 366:
             raise ValueError("单次用药计划跨度不能超过一年")
         return self
 
     @model_validator(mode="after")
     def validate_schedule(self):
+        """校验计划。
+
+        功能说明：校验计划。
+
+        返回：
+            返回处理结果。
+
+        异常：
+            ValueError：参数取值不合法时抛出。
+        """
         if self.frequency in {"weekly", "custom"} and not self.weekdays:
             raise ValueError("按周计划必须提供 weekdays")
         if self.end_date and self.end_date < self.start_date:
@@ -76,6 +140,13 @@ class MedicinePlanAdd(BaseModel):
         return self
 
     def plan_values(self) -> dict:
+        """计划数值。
+
+        功能说明：计划数值。
+
+        返回：
+            dict：函数处理结果。
+        """
         return {
             "medicine_name": self.medicine_name,
             "dosage": self.dosage,
@@ -92,6 +163,7 @@ class MedicinePlanAdd(BaseModel):
 
 
 class MedicinePlanUpdate(BaseModel):
+    """药品计划更新数据模型：药品计划更新。"""
     medicine_name: Optional[str] = Field(default=None, min_length=1, max_length=50)
     dosage: Optional[str] = Field(default=None, max_length=30)
     frequency: Optional[Literal["daily", "every_other_day", "weekly", "custom"]] = None
@@ -107,6 +179,16 @@ class MedicinePlanUpdate(BaseModel):
     @field_validator("times")
     @classmethod
     def validate_times(cls, values):
+        """校验时间。
+
+        功能说明：校验时间。
+
+        参数：
+            values：数值。
+
+        返回：
+            返回处理结果（结构见调用处）。
+        """
         if values is None:
             return values
         return MedicinePlanAdd.validate_times(values)
@@ -114,11 +196,28 @@ class MedicinePlanUpdate(BaseModel):
     @field_validator("weekdays")
     @classmethod
     def validate_weekdays(cls, values):
+        """校验工作日。
+
+        功能说明：校验工作日。
+
+        参数：
+            values：数值。
+
+        返回：
+            返回处理结果（结构见调用处）。
+        """
         if values is None:
             return values
         return MedicinePlanAdd.validate_weekdays(values)
 
     def plan_values(self) -> dict:
+        """计划数值。
+
+        功能说明：计划数值。
+
+        返回：
+            dict：函数处理结果。
+        """
         values = self.model_dump(exclude_unset=True)
         if "times" in values:
             values["times_json"] = values.pop("times")
@@ -128,6 +227,7 @@ class MedicinePlanUpdate(BaseModel):
 
 
 class MedicineIntakeAdd(BaseModel):
+    """药品摄入新增数据模型：药品摄入新增。"""
     plan_id: int = Field(gt=0)
     scheduled_time: datetime
     taken_time: Optional[datetime] = None
@@ -139,12 +239,23 @@ class MedicineIntakeAdd(BaseModel):
 
     @model_validator(mode="after")
     def validate_taken(self):
+        """校验已服用。
+
+        功能说明：校验已服用。
+
+        返回：
+            返回处理结果。
+
+        异常：
+            ValueError：参数取值不合法时抛出。
+        """
         if self.status == "taken" and self.taken_time and self.taken_time < self.scheduled_time:
             raise ValueError("实际服药时间不能早于计划时间")
         return self
 
 
 class ReminderSubscribe(BaseModel):
+    """提醒Subscribe数据模型：提醒订阅。"""
     template_id: str = Field(min_length=1, max_length=100)
     status: Literal["active", "disabled"] = "active"
     # 微信订阅授权按次消费；客户端不得自行申请多次发送额度。

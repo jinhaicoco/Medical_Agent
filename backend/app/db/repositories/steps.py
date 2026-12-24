@@ -1,3 +1,5 @@
+"""步数数据访问层（Repository）：封装数据库查询与写入操作，供路由层与服务层调用，隔离 SQL / ORM 细节。
+"""
 from datetime import date, datetime, timedelta, timezone
 
 from sqlalchemy import select
@@ -7,6 +9,19 @@ from app.db.models import AsyncSessionLocal, DailySteps
 
 
 async def upsert_daily_steps(username: str, step_date: date, steps: int, source: str = "wechat") -> None:
+    """新增或更新每日步数。
+
+    功能说明：新增或更新每日步数。
+
+    参数：
+        username（str）：用户名。
+        step_date（date）：日期。
+        steps（int）：步数。
+        source（str）：来源。
+
+    返回：
+        无返回值（None）。
+    """
     async with AsyncSessionLocal() as session:
         record = await session.scalar(
             select(DailySteps).where(DailySteps.username == username, DailySteps.date == step_date)
@@ -34,6 +49,17 @@ async def upsert_daily_steps(username: str, step_date: date, steps: int, source:
 
 
 async def sync_wechat_steps(username: str, step_list: list[dict]) -> list[dict]:
+    """同步微信步数。
+
+    功能说明：同步微信步数。
+
+    参数：
+        username（str）：用户名。
+        step_list（list[dict]，列表）：步数列表。
+
+    返回：
+        list[dict]（列表）：函数处理结果。
+    """
     synced: dict[date, int] = {}
     today = datetime.now().astimezone().date()
     for item in step_list:
@@ -57,6 +83,17 @@ async def sync_wechat_steps(username: str, step_list: list[dict]) -> list[dict]:
 
 
 async def query_daily_steps(username: str, days: int = 7) -> list[dict]:
+    """查询每日步数。
+
+    功能说明：查询每日步数。
+
+    参数：
+        username（str）：用户名。
+        days（int）：天数。
+
+    返回：
+        list[dict]（列表）：函数处理结果。
+    """
     days = min(max(days, 1), 90)
     today = datetime.now().astimezone().date()
     start = today - timedelta(days=days - 1)

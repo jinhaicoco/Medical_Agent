@@ -1,3 +1,5 @@
+"""穿戴设备数据访问层（Repository）：封装数据库查询与写入操作，供路由层与服务层调用，隔离 SQL / ORM 细节。
+"""
 from datetime import date, datetime, time, timedelta, timezone
 from typing import Optional
 from zoneinfo import ZoneInfo
@@ -12,6 +14,16 @@ PROVIDER = "health_connect"
 
 
 def _point_payload(item: WearableDataPoint) -> dict:
+    """积分数据。
+
+    功能说明：积分数据。
+
+    参数：
+        item（WearableDataPoint，Wearable数据积分）：单条数据对象。
+
+    返回：
+        dict：函数处理结果。
+    """
     return {
         "id": item.id,
         "provider": item.provider,
@@ -31,6 +43,21 @@ async def sync_health_connect(
     records: list,
     app_version: Optional[str] = None,
 ) -> dict:
+    """同步健康连接。
+
+    功能说明：同步健康连接。
+
+    参数：
+        username（str）：用户名。
+        records（list）：记录。
+        app_version（Optional[str]，str）：应用版本。
+
+    返回：
+        dict：函数处理结果。
+
+    异常：
+        ValueError：参数取值不合法时抛出。
+    """
     values = [record.point_values() for record in records]
     ids = [item["external_id"] for item in values]
     now = datetime.now()
@@ -107,6 +134,16 @@ async def sync_health_connect(
 
 
 async def health_connect_status(username: str) -> dict:
+    """健康连接状态。
+
+    功能说明：健康连接状态。
+
+    参数：
+        username（str）：用户名。
+
+    返回：
+        dict：函数处理结果。
+    """
     async with AsyncSessionLocal() as session:
         state = await session.scalar(
             select(WearableSyncState).where(
@@ -141,6 +178,21 @@ async def list_wearable_records(
     page: int = 1,
     page_size: int = 50,
 ) -> dict:
+    """列出穿戴设备记录。
+
+    功能说明：列出穿戴设备记录。
+
+    参数：
+        username（str）：用户名。
+        record_type（Optional[str]，str）：类型。
+        start（Optional[date]，date）：开始。
+        end（Optional[date]，date）：结束。
+        page（int）：页码。
+        page_size（int）：每页数量。
+
+    返回：
+        dict：函数处理结果。
+    """
     async with AsyncSessionLocal() as session:
         state = await session.scalar(
             select(WearableSyncState).where(
@@ -184,6 +236,17 @@ async def list_wearable_records(
 
 
 async def wearable_daily_summary(username: str, days: int = 30) -> dict:
+    """穿戴设备每日摘要。
+
+    功能说明：穿戴设备每日摘要。
+
+    参数：
+        username（str）：用户名。
+        days（int）：天数。
+
+    返回：
+        dict：函数处理结果。
+    """
     days = min(max(days, 1), 90)
     async with AsyncSessionLocal() as session:
         state = await session.scalar(
@@ -273,6 +336,16 @@ async def wearable_daily_summary(username: str, days: int = 30) -> dict:
 
 
 async def disconnect_health_connect(username: str) -> int:
+    """断开健康连接。
+
+    功能说明：断开健康连接。
+
+    参数：
+        username（str）：用户名。
+
+    返回：
+        int：函数处理结果。
+    """
     async with AsyncSessionLocal() as session:
         count = await session.scalar(
             select(func.count()).select_from(WearableDataPoint).where(

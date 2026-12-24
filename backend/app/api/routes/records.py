@@ -1,3 +1,33 @@
+"""健康记录接口路由模块（FastAPI APIRouter）。
+
+包含以下接口：
+- POST /glucose/add：新增血糖记录
+- GET /glucose/list：列出血糖记录
+- GET /glucose/import/template.csv：血糖导入模板
+- POST /glucose/import/csv：导入血糖记录
+- PUT /glucose/update/{record_id}：更新血糖记录
+- DELETE /glucose/delete/{record_id}：删除血糖记录
+- GET /glucose/stats：血糖统计
+- POST /diet/recognize：识别饮食
+- POST /diet/add：新增饮食记录
+- GET /diet/list：列出饮食记录
+- PUT /diet/update/{record_id}：更新饮食记录
+- DELETE /diet/delete/{record_id}：删除饮食记录
+- POST /sport/werun：同步微信运动
+- POST /sport/add：新增运动记录
+- GET /sport/list：列出运动记录
+- GET /sport/steps：获取步数
+- GET /sport/stats：运动统计
+- PUT /sport/update/{record_id}：更新运动记录
+- DELETE /sport/delete/{record_id}：删除运动记录
+- POST /medicine/add：新增药品记录
+- GET /medicine/list：列出药品记录
+- PUT /medicine/taken/{record_id}：更新药品已服用记录
+- PUT /medicine/update/{record_id}：更新药品记录
+- DELETE /medicine/delete/{record_id}：删除药品记录
+- GET /medicine/stats：药品统计
+- GET /report/summary：报告
+"""
 import base64
 import json
 from datetime import date, datetime, timedelta
@@ -40,6 +70,16 @@ router = APIRouter(tags=["健康记录"])
 
 
 def glucose_payload(item) -> dict:
+    """血糖数据。
+
+    功能说明：血糖数据。
+
+    参数：
+        item：单条数据对象。
+
+    返回：
+        dict：函数处理结果。
+    """
     return {
         "id": item.id,
         "glucose_value": item.glucose_value,
@@ -52,6 +92,16 @@ def glucose_payload(item) -> dict:
 
 
 def diet_payload(item) -> dict:
+    """饮食数据。
+
+    功能说明：饮食数据。
+
+    参数：
+        item：单条数据对象。
+
+    返回：
+        dict：函数处理结果。
+    """
     return {
         "id": item.id,
         "meal_type": item.meal_type,
@@ -68,6 +118,16 @@ def diet_payload(item) -> dict:
 
 
 def sport_payload(item) -> dict:
+    """运动数据。
+
+    功能说明：运动数据。
+
+    参数：
+        item：单条数据对象。
+
+    返回：
+        dict：函数处理结果。
+    """
     return {
         "id": item.id,
         "sport_type": item.sport_type,
@@ -80,6 +140,16 @@ def sport_payload(item) -> dict:
 
 
 def medicine_payload(item) -> dict:
+    """药品数据。
+
+    功能说明：药品数据。
+
+    参数：
+        item：单条数据对象。
+
+    返回：
+        dict：函数处理结果。
+    """
     return {
         "id": item.id,
         "medicine_name": item.medicine_name,
@@ -91,6 +161,17 @@ def medicine_payload(item) -> dict:
 
 
 def list_payload(result, serializer) -> dict:
+    """列出数据。
+
+    功能说明：列出数据。
+
+    参数：
+        result：结果。
+        serializer：入参 serializer。
+
+    返回：
+        dict：函数处理结果。
+    """
     items = [serializer(item) for item in result.items]
     # data 别名兼容旧版小程序，新前端应使用 items/total/page/page_size。
     return {**page_payload(result), "items": items, "data": items}
@@ -98,6 +179,17 @@ def list_payload(result, serializer) -> dict:
 
 @router.post("/glucose/add")
 async def add_glucose_record(item: GlucoseAdd, current_user: User = Depends(get_current_user)):
+    """新增血糖记录（接口 POST /glucose/add）。
+
+    功能说明：后端接口 POST /glucose/add 的处理函数，新增血糖记录并返回结果。
+
+    参数：
+        item（GlucoseAdd，血糖新增）：单条数据对象。
+        current_user（User，用户）：当前登录用户。
+
+    返回：
+        dict：包含 msg、id 字段的响应字典。
+    """
     record_id = await add_glucose(
         current_user.username,
         item.glucose_value,
@@ -116,6 +208,20 @@ async def list_glucose_record(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
 ):
+    """列出血糖记录（接口 GET /glucose/list）。
+
+    功能说明：后端接口 GET /glucose/list 的处理函数，列出血糖记录并返回结果。
+
+    参数：
+        current_user（User，用户）：当前登录用户。
+        start（Optional[date]，date）：开始。
+        end（Optional[date]，date）：结束。
+        page（int）：页码。
+        page_size（int）：每页数量。
+
+    返回：
+        返回处理结果（结构见调用处）。
+    """
     start_dt, end_dt = optional_date_range(start, end)
     result = await query_glucose(current_user.username, start_dt, end_dt, page, page_size)
     return list_payload(result, glucose_payload)
@@ -123,6 +229,16 @@ async def list_glucose_record(
 
 @router.get("/glucose/import/template.csv")
 async def glucose_import_template(current_user: User = Depends(get_current_user)):
+    """血糖导入模板（接口 GET /glucose/import/template.csv）。
+
+    功能说明：后端接口 GET /glucose/import/template.csv 的处理函数，血糖导入模板并返回结果。
+
+    参数：
+        current_user（User，用户）：当前登录用户。
+
+    返回：
+        返回处理结果（结构见调用处）。
+    """
     content = "record_time,glucose_value,measure_period,source_record_id\r\n"
     return Response(
         content=("\ufeff" + content).encode("utf-8"),
@@ -137,6 +253,21 @@ async def import_glucose_records(
     source: str = Query("csv", min_length=1, max_length=20, pattern=r"^[A-Za-z0-9_-]+$"),
     current_user: User = Depends(get_current_user),
 ):
+    """导入血糖记录（接口 POST /glucose/import/csv）。
+
+    功能说明：后端接口 POST /glucose/import/csv 的处理函数，导入血糖记录并返回结果。
+
+    参数：
+        file（UploadFile）：文件。
+        source（str）：来源。
+        current_user（User，用户）：当前登录用户。
+
+    返回：
+        返回处理结果。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     if file.filename and not file.filename.lower().endswith(".csv"):
         raise HTTPException(status_code=415, detail="请上传 .csv 文件")
     if file.content_type not in {
@@ -173,6 +304,21 @@ async def import_glucose_records(
 
 @router.put("/glucose/update/{record_id}")
 async def update_glucose_record(record_id: int, item: GlucoseUpdate, current_user: User = Depends(get_current_user)):
+    """更新血糖记录（接口 PUT /glucose/update/{record_id}）。
+
+    功能说明：后端接口 PUT /glucose/update/{record_id} 的处理函数，更新血糖记录并返回结果。
+
+    参数：
+        record_id（int）：记录 ID。
+        item（GlucoseUpdate，血糖更新）：单条数据对象。
+        current_user（User，用户）：当前登录用户。
+
+    返回：
+        dict：包含 msg 字段的响应字典。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     ok = await update_glucose(
         current_user.username,
         record_id,
@@ -188,6 +334,20 @@ async def update_glucose_record(record_id: int, item: GlucoseUpdate, current_use
 
 @router.delete("/glucose/delete/{record_id}")
 async def delete_glucose_record(record_id: int, current_user: User = Depends(get_current_user)):
+    """删除血糖记录（接口 DELETE /glucose/delete/{record_id}）。
+
+    功能说明：后端接口 DELETE /glucose/delete/{record_id} 的处理函数，删除血糖记录并返回结果。
+
+    参数：
+        record_id（int）：记录 ID。
+        current_user（User，用户）：当前登录用户。
+
+    返回：
+        dict：包含 msg 字段的响应字典。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     if not await delete_glucose(current_user.username, record_id):
         raise HTTPException(status_code=404, detail="记录不存在或无权删除")
     return {"msg": "删除成功"}
@@ -200,6 +360,19 @@ async def glucose_statistics(
     end: Optional[date] = Query(None),
     days: int = Query(7, ge=1, le=90),
 ):
+    """血糖统计（接口 GET /glucose/stats）。
+
+    功能说明：后端接口 GET /glucose/stats 的处理函数，血糖统计并返回结果。
+
+    参数：
+        current_user（User，用户）：当前登录用户。
+        start（Optional[date]，date）：开始。
+        end（Optional[date]，date）：结束。
+        days（int）：天数。
+
+    返回：
+        返回处理结果。
+    """
     start_dt, end_dt = parse_date_range(start, end, default_days=days, max_days=366)
     return await glucose_stats(
         current_user.username,
@@ -212,6 +385,20 @@ async def glucose_statistics(
 
 @router.post("/diet/recognize")
 async def recognize_diet(file: UploadFile = File(...), current_user: User = Depends(get_current_user)):
+    """识别饮食（接口 POST /diet/recognize）。
+
+    功能说明：后端接口 POST /diet/recognize 的处理函数，识别饮食并返回结果。
+
+    参数：
+        file（UploadFile）：文件。
+        current_user（User，用户）：当前登录用户。
+
+    返回：
+        dict：包含 food、grams、calories、is_estimate、disclaimer 字段的响应字典。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     await enforce_limit(vision_rate_limiter, f"user:{current_user.username}")
     content = await file.read(settings.MAX_IMAGE_BYTES + 1)
     if not content:
@@ -280,6 +467,17 @@ async def recognize_diet(file: UploadFile = File(...), current_user: User = Depe
         food = str(info.get("food") or "未知食物").strip()[:100] or "未知食物"
 
         def optional_estimate(name: str, maximum: float) -> Optional[float]:
+            """可选估算。
+
+            功能说明：可选估算。
+
+            参数：
+                name（str）：名称。
+                maximum（float）：入参 maximum。
+
+            返回：
+                Optional[float]（float）：函数处理结果。
+            """
             value = info.get(name)
             if value is None:
                 return None
@@ -309,6 +507,17 @@ async def recognize_diet(file: UploadFile = File(...), current_user: User = Depe
 
 @router.post("/diet/add")
 async def add_diet_record(item: DietAdd, current_user: User = Depends(get_current_user)):
+    """新增饮食记录（接口 POST /diet/add）。
+
+    功能说明：后端接口 POST /diet/add 的处理函数，新增饮食记录并返回结果。
+
+    参数：
+        item（DietAdd，饮食新增）：单条数据对象。
+        current_user（User，用户）：当前登录用户。
+
+    返回：
+        dict：包含 msg、id 字段的响应字典。
+    """
     record_id = await add_diet(
         current_user.username,
         item.meal_type,
@@ -333,6 +542,20 @@ async def list_diet_record(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
 ):
+    """列出饮食记录（接口 GET /diet/list）。
+
+    功能说明：后端接口 GET /diet/list 的处理函数，列出饮食记录并返回结果。
+
+    参数：
+        current_user（User，用户）：当前登录用户。
+        start（Optional[date]，date）：开始。
+        end（Optional[date]，date）：结束。
+        page（int）：页码。
+        page_size（int）：每页数量。
+
+    返回：
+        返回处理结果（结构见调用处）。
+    """
     start_dt, end_dt = optional_date_range(start, end)
     result = await query_diet(current_user.username, start_dt, end_dt, page, page_size)
     return list_payload(result, diet_payload)
@@ -340,6 +563,21 @@ async def list_diet_record(
 
 @router.put("/diet/update/{record_id}")
 async def update_diet_record(record_id: int, item: DietUpdate, current_user: User = Depends(get_current_user)):
+    """更新饮食记录（接口 PUT /diet/update/{record_id}）。
+
+    功能说明：后端接口 PUT /diet/update/{record_id} 的处理函数，更新饮食记录并返回结果。
+
+    参数：
+        record_id（int）：记录 ID。
+        item（DietUpdate，饮食更新）：单条数据对象。
+        current_user（User，用户）：当前登录用户。
+
+    返回：
+        dict：包含 msg 字段的响应字典。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     ok = await update_diet(
         current_user.username,
         record_id,
@@ -361,6 +599,20 @@ async def update_diet_record(record_id: int, item: DietUpdate, current_user: Use
 
 @router.delete("/diet/delete/{record_id}")
 async def delete_diet_record(record_id: int, current_user: User = Depends(get_current_user)):
+    """删除饮食记录（接口 DELETE /diet/delete/{record_id}）。
+
+    功能说明：后端接口 DELETE /diet/delete/{record_id} 的处理函数，删除饮食记录并返回结果。
+
+    参数：
+        record_id（int）：记录 ID。
+        current_user（User，用户）：当前登录用户。
+
+    返回：
+        dict：包含 msg 字段的响应字典。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     if not await delete_diet(current_user.username, record_id):
         raise HTTPException(status_code=404, detail="记录不存在或无权删除")
     return {"msg": "删除成功"}
@@ -368,6 +620,21 @@ async def delete_diet_record(record_id: int, current_user: User = Depends(get_cu
 
 @router.post("/sport/werun")
 async def sync_werun(item: WeRunData, current_user: User = Depends(get_current_user)):
+    """同步微信运动（接口 POST /sport/werun）。
+
+    功能说明：后端接口 POST /sport/werun 的处理函数，同步微信运动并返回结果。
+
+    参数：
+        item（WeRunData，WeRun数据）：单条数据对象。
+        current_user（User，用户）：当前登录用户。
+
+    返回：
+        dict：包含 today_steps、week_steps、synced 字段的响应字典。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+        ValueError：参数取值不合法时抛出。
+    """
     try:
         session_data = await code2session(item.code)
     except WechatServiceError as exc:
@@ -397,6 +664,17 @@ async def sync_werun(item: WeRunData, current_user: User = Depends(get_current_u
 
 @router.post("/sport/add")
 async def add_sport_record(item: SportAdd, current_user: User = Depends(get_current_user)):
+    """新增运动记录（接口 POST /sport/add）。
+
+    功能说明：后端接口 POST /sport/add 的处理函数，新增运动记录并返回结果。
+
+    参数：
+        item（SportAdd，运动新增）：单条数据对象。
+        current_user（User，用户）：当前登录用户。
+
+    返回：
+        dict：包含 msg、id 字段的响应字典。
+    """
     record_id = await add_sport(
         current_user.username,
         item.sport_type,
@@ -417,6 +695,20 @@ async def list_sport_record(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
 ):
+    """列出运动记录（接口 GET /sport/list）。
+
+    功能说明：后端接口 GET /sport/list 的处理函数，列出运动记录并返回结果。
+
+    参数：
+        current_user（User，用户）：当前登录用户。
+        start（Optional[date]，date）：开始。
+        end（Optional[date]，date）：结束。
+        page（int）：页码。
+        page_size（int）：每页数量。
+
+    返回：
+        返回处理结果（结构见调用处）。
+    """
     start_dt, end_dt = optional_date_range(start, end)
     result = await query_sport(current_user.username, start_dt, end_dt, page, page_size)
     return list_payload(result, sport_payload)
@@ -424,6 +716,17 @@ async def list_sport_record(
 
 @router.get("/sport/steps")
 async def get_steps(current_user: User = Depends(get_current_user), days: int = Query(7, ge=1, le=90)):
+    """获取步数（接口 GET /sport/steps）。
+
+    功能说明：后端接口 GET /sport/steps 的处理函数，获取步数并返回结果。
+
+    参数：
+        current_user（User，用户）：当前登录用户。
+        days（int）：天数。
+
+    返回：
+        dict：包含 data 字段的响应字典。
+    """
     return {"data": await query_daily_steps(current_user.username, days)}
 
 
@@ -434,12 +737,40 @@ async def sport_statistics(
     end: Optional[date] = Query(None),
     days: int = Query(7, ge=1, le=90),
 ):
+    """运动统计（接口 GET /sport/stats）。
+
+    功能说明：后端接口 GET /sport/stats 的处理函数，运动统计并返回结果。
+
+    参数：
+        current_user（User，用户）：当前登录用户。
+        start（Optional[date]，date）：开始。
+        end（Optional[date]，date）：结束。
+        days（int）：天数。
+
+    返回：
+        返回处理结果。
+    """
     start_dt, end_dt = parse_date_range(start, end, default_days=days, max_days=366)
     return await sport_stats(current_user.username, start_dt, end_dt)
 
 
 @router.put("/sport/update/{record_id}")
 async def update_sport_record(record_id: int, item: SportUpdate, current_user: User = Depends(get_current_user)):
+    """更新运动记录（接口 PUT /sport/update/{record_id}）。
+
+    功能说明：后端接口 PUT /sport/update/{record_id} 的处理函数，更新运动记录并返回结果。
+
+    参数：
+        record_id（int）：记录 ID。
+        item（SportUpdate，运动更新）：单条数据对象。
+        current_user（User，用户）：当前登录用户。
+
+    返回：
+        dict：包含 msg 字段的响应字典。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     ok = await update_sport(
         current_user.username,
         record_id,
@@ -456,6 +787,20 @@ async def update_sport_record(record_id: int, item: SportUpdate, current_user: U
 
 @router.delete("/sport/delete/{record_id}")
 async def delete_sport_record(record_id: int, current_user: User = Depends(get_current_user)):
+    """删除运动记录（接口 DELETE /sport/delete/{record_id}）。
+
+    功能说明：后端接口 DELETE /sport/delete/{record_id} 的处理函数，删除运动记录并返回结果。
+
+    参数：
+        record_id（int）：记录 ID。
+        current_user（User，用户）：当前登录用户。
+
+    返回：
+        dict：包含 msg 字段的响应字典。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     if not await delete_sport(current_user.username, record_id):
         raise HTTPException(status_code=404, detail="记录不存在或无权删除")
     return {"msg": "删除成功"}
@@ -463,6 +808,17 @@ async def delete_sport_record(record_id: int, current_user: User = Depends(get_c
 
 @router.post("/medicine/add")
 async def add_medicine_record(item: MedicineAdd, current_user: User = Depends(get_current_user)):
+    """新增药品记录（接口 POST /medicine/add）。
+
+    功能说明：后端接口 POST /medicine/add 的处理函数，新增药品记录并返回结果。
+
+    参数：
+        item（MedicineAdd，药品新增）：单条数据对象。
+        current_user（User，用户）：当前登录用户。
+
+    返回：
+        dict：包含 msg、id 字段的响应字典。
+    """
     record_id = await add_medicine(
         current_user.username,
         item.medicine_name,
@@ -482,6 +838,20 @@ async def list_medicine_record(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
 ):
+    """列出药品记录（接口 GET /medicine/list）。
+
+    功能说明：后端接口 GET /medicine/list 的处理函数，列出药品记录并返回结果。
+
+    参数：
+        current_user（User，用户）：当前登录用户。
+        start（Optional[date]，date）：开始。
+        end（Optional[date]，date）：结束。
+        page（int）：页码。
+        page_size（int）：每页数量。
+
+    返回：
+        返回处理结果（结构见调用处）。
+    """
     start_dt, end_dt = optional_date_range(start, end)
     result = await query_medicine(current_user.username, start_dt, end_dt, page, page_size)
     return list_payload(result, medicine_payload)
@@ -489,6 +859,21 @@ async def list_medicine_record(
 
 @router.put("/medicine/taken/{record_id}")
 async def update_medicine_taken_record(record_id: int, item: MedicineTakenUpdate, current_user: User = Depends(get_current_user)):
+    """更新药品已服用记录（接口 PUT /medicine/taken/{record_id}）。
+
+    功能说明：后端接口 PUT /medicine/taken/{record_id} 的处理函数，更新药品已服用记录并返回结果。
+
+    参数：
+        record_id（int）：记录 ID。
+        item（MedicineTakenUpdate，药品Taken更新）：单条数据对象。
+        current_user（User，用户）：当前登录用户。
+
+    返回：
+        dict：包含 msg 字段的响应字典。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     if not await update_medicine_taken(current_user.username, record_id, item.is_taken):
         raise HTTPException(status_code=404, detail="记录不存在或无权更新")
     return {"msg": "状态更新成功"}
@@ -496,6 +881,21 @@ async def update_medicine_taken_record(record_id: int, item: MedicineTakenUpdate
 
 @router.put("/medicine/update/{record_id}")
 async def update_medicine_record(record_id: int, item: MedicineUpdate, current_user: User = Depends(get_current_user)):
+    """更新药品记录（接口 PUT /medicine/update/{record_id}）。
+
+    功能说明：后端接口 PUT /medicine/update/{record_id} 的处理函数，更新药品记录并返回结果。
+
+    参数：
+        record_id（int）：记录 ID。
+        item（MedicineUpdate，药品更新）：单条数据对象。
+        current_user（User，用户）：当前登录用户。
+
+    返回：
+        dict：包含 msg 字段的响应字典。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     ok = await update_medicine(
         current_user.username,
         record_id,
@@ -512,6 +912,20 @@ async def update_medicine_record(record_id: int, item: MedicineUpdate, current_u
 
 @router.delete("/medicine/delete/{record_id}")
 async def delete_medicine_record(record_id: int, current_user: User = Depends(get_current_user)):
+    """删除药品记录（接口 DELETE /medicine/delete/{record_id}）。
+
+    功能说明：后端接口 DELETE /medicine/delete/{record_id} 的处理函数，删除药品记录并返回结果。
+
+    参数：
+        record_id（int）：记录 ID。
+        current_user（User，用户）：当前登录用户。
+
+    返回：
+        dict：包含 msg 字段的响应字典。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     if not await delete_medicine(current_user.username, record_id):
         raise HTTPException(status_code=404, detail="记录不存在或无权删除")
     return {"msg": "删除成功"}
@@ -524,6 +938,19 @@ async def medicine_statistics(
     end: Optional[date] = Query(None),
     days: int = Query(7, ge=1, le=90),
 ):
+    """药品统计（接口 GET /medicine/stats）。
+
+    功能说明：后端接口 GET /medicine/stats 的处理函数，药品统计并返回结果。
+
+    参数：
+        current_user（User，用户）：当前登录用户。
+        start（Optional[date]，date）：开始。
+        end（Optional[date]，date）：结束。
+        days（int）：天数。
+
+    返回：
+        返回处理结果。
+    """
     start_dt, end_dt = parse_date_range(start, end, default_days=days, max_days=366)
     return await medicine_stats(current_user.username, start_dt, end_dt)
 
@@ -533,6 +960,17 @@ async def report(
     current_user: User = Depends(get_current_user),
     type: Literal["day", "week", "month"] = Query("week"),
 ):
+    """报告（接口 GET /report/summary）。
+
+    功能说明：后端接口 GET /report/summary 的处理函数，报告并返回结果。
+
+    参数：
+        current_user（User，用户）：当前登录用户。
+        type（Literal['day', 'week', 'month']，Literaldayweekmonth）：类型。
+
+    返回：
+        返回处理结果。
+    """
     today = date.today()
     if type == "day":
         start_date = today

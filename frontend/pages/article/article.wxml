@@ -1,3 +1,5 @@
+<!-- 「健康文章」页面结构模板（WXML）：定义页面布局、组件与数据绑定。 -->
+
 <view class="subpage article-page" wx:if="{{article}}">
 
   <!-- 封面 -->

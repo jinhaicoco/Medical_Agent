@@ -1,3 +1,7 @@
+"""管理后台相关的 Pydantic 数据模型定义：用于请求参数校验与响应数据序列化。
+
+包含模型：AdminArticleCreate、AdminArticleUpdate、AdminBannerCreate、AdminBannerUpdate、AdminTipCreate、AdminTipUpdate、AdminFaqCreate、AdminFaqUpdate、AdminDictionaryCreate、AdminDictionaryUpdate、AdminCouponTemplateCreate、AdminCouponTemplateUpdate、AdminFeedbackReply。
+"""
 from __future__ import annotations
 
 import re
@@ -13,6 +17,7 @@ from app.api.schemas.common import _clock_values  # noqa: F401
 
 
 class AdminArticleCreate(BaseModel):
+    """管理员文章创建数据模型：管理员文章创建。"""
     title: str = Field(min_length=1, max_length=150)
     category: str = Field(min_length=1, max_length=30)
     cover_url: Optional[str] = Field(default=None, max_length=255)
@@ -25,6 +30,7 @@ class AdminArticleCreate(BaseModel):
 
 
 class AdminArticleUpdate(BaseModel):
+    """管理员文章更新数据模型：管理员文章更新。"""
     title: Optional[str] = Field(default=None, min_length=1, max_length=150)
     category: Optional[str] = Field(default=None, min_length=1, max_length=30)
     cover_url: Optional[str] = Field(default=None, max_length=255)
@@ -37,6 +43,7 @@ class AdminArticleUpdate(BaseModel):
 
 
 class AdminBannerCreate(BaseModel):
+    """管理员横幅创建数据模型：管理员横幅创建。"""
     position: int = Field(default=1, ge=1, le=3)
     title: str = Field(min_length=1, max_length=100)
     image_url: str = Field(min_length=1, max_length=255)
@@ -49,12 +56,23 @@ class AdminBannerCreate(BaseModel):
 
     @model_validator(mode="after")
     def validate_window(self):
+        """校验窗口。
+
+        功能说明：校验窗口。
+
+        返回：
+            返回处理结果。
+
+        异常：
+            ValueError：参数取值不合法时抛出。
+        """
         if self.start_at and self.end_at and self.end_at < self.start_at:
             raise ValueError("结束时间不能早于开始时间")
         return self
 
 
 class AdminBannerUpdate(BaseModel):
+    """管理员横幅更新数据模型：管理员横幅更新。"""
     position: Optional[int] = Field(default=None, ge=1, le=3)
     title: Optional[str] = Field(default=None, min_length=1, max_length=100)
     image_url: Optional[str] = Field(default=None, min_length=1, max_length=255)
@@ -67,6 +85,7 @@ class AdminBannerUpdate(BaseModel):
 
 
 class AdminTipCreate(BaseModel):
+    """管理员小贴士创建数据模型：管理员小贴士创建。"""
     tip_content: str = Field(min_length=1, max_length=500)
     category: str = Field(default="日常", min_length=1, max_length=30)
     tip_date: Optional[date] = None
@@ -75,6 +94,7 @@ class AdminTipCreate(BaseModel):
 
 
 class AdminTipUpdate(BaseModel):
+    """管理员小贴士更新数据模型：管理员小贴士更新。"""
     tip_content: Optional[str] = Field(default=None, min_length=1, max_length=500)
     category: Optional[str] = Field(default=None, min_length=1, max_length=30)
     tip_date: Optional[date] = None
@@ -83,6 +103,7 @@ class AdminTipUpdate(BaseModel):
 
 
 class AdminFaqCreate(BaseModel):
+    """管理员常见问题创建数据模型：管理员常见问题创建。"""
     question: str = Field(min_length=1, max_length=200)
     answer: Optional[str] = Field(default=None, max_length=10000)
     category: str = Field(default="通用", min_length=1, max_length=30)
@@ -91,6 +112,7 @@ class AdminFaqCreate(BaseModel):
 
 
 class AdminFaqUpdate(BaseModel):
+    """管理员常见问题更新数据模型：管理员常见问题更新。"""
     question: Optional[str] = Field(default=None, min_length=1, max_length=200)
     answer: Optional[str] = Field(default=None, max_length=10000)
     category: Optional[str] = Field(default=None, min_length=1, max_length=30)
@@ -99,6 +121,7 @@ class AdminFaqUpdate(BaseModel):
 
 
 class AdminDictionaryCreate(BaseModel):
+    """管理员字典创建数据模型：管理员字典创建。"""
     dict_type: str = Field(min_length=1, max_length=50)
     dict_key: str = Field(min_length=1, max_length=50)
     dict_value: str = Field(min_length=1, max_length=100)
@@ -108,6 +131,7 @@ class AdminDictionaryCreate(BaseModel):
 
 
 class AdminDictionaryUpdate(BaseModel):
+    """管理员字典更新数据模型：管理员字典更新。"""
     dict_value: Optional[str] = Field(default=None, min_length=1, max_length=100)
     sort_no: Optional[int] = Field(default=None, ge=0, le=1000000)
     remark: Optional[str] = Field(default=None, max_length=255)
@@ -115,6 +139,7 @@ class AdminDictionaryUpdate(BaseModel):
 
 
 class AdminCouponTemplateCreate(BaseModel):
+    """管理员优惠券模板创建数据模型：管理员优惠券模板创建。"""
     coupon_name: str = Field(min_length=1, max_length=100)
     coupon_type: int = Field(ge=1, le=3)
     threshold_amount: float = Field(default=0, ge=0, allow_inf_nan=False)
@@ -130,6 +155,16 @@ class AdminCouponTemplateCreate(BaseModel):
 
     @model_validator(mode="after")
     def validate_template(self):
+        """校验模板。
+
+        功能说明：校验模板。
+
+        返回：
+            返回处理结果。
+
+        异常：
+            ValueError：参数取值不合法时抛出。
+        """
         if self.end_at < self.start_at:
             raise ValueError("优惠券结束时间不能早于开始时间")
         if self.coupon_type == 2:
@@ -141,6 +176,7 @@ class AdminCouponTemplateCreate(BaseModel):
 
 
 class AdminCouponTemplateUpdate(BaseModel):
+    """管理员优惠券模板更新数据模型：管理员优惠券模板更新。"""
     coupon_name: Optional[str] = Field(default=None, min_length=1, max_length=100)
     threshold_amount: Optional[float] = Field(default=None, ge=0, allow_inf_nan=False)
     discount_amount: Optional[float] = Field(default=None, ge=0, allow_inf_nan=False)
@@ -155,11 +191,25 @@ class AdminCouponTemplateUpdate(BaseModel):
 
 
 class AdminFeedbackReply(BaseModel):
+    """管理员反馈回复数据模型：管理员反馈回复。"""
     reply: str = Field(min_length=1, max_length=1000)
 
     @field_validator("reply")
     @classmethod
     def strip_reply(cls, value):
+        """去除回复。
+
+        功能说明：去除回复。
+
+        参数：
+            value：数值。
+
+        返回：
+            返回处理结果。
+
+        异常：
+            ValueError：参数取值不合法时抛出。
+        """
         value = value.strip()
         if not value:
             raise ValueError("回复内容不能为空")

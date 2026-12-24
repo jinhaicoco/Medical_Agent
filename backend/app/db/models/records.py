@@ -1,3 +1,7 @@
+"""SQLAlchemy ORM 数据表模型定义（健康记录）。
+
+包含模型：BloodGlucoseRecord、DietRecord、DietTemplate、SportRecord、DailySteps、WearableDataPoint、WearableSyncState、HealthObservation。
+"""
 from __future__ import annotations
 
 from datetime import date, datetime
@@ -29,6 +33,7 @@ from app.db.models.base import Base, Gender
 
 
 class BloodGlucoseRecord(Base):
+    """血液血糖记录数据表模型：血液血糖记录。"""
     __tablename__ = "blood_glucose_record"
     __table_args__ = (
         Index("ix_glucose_username_time", "username", "record_time"),
@@ -63,6 +68,7 @@ class BloodGlucoseRecord(Base):
 
 
 class DietRecord(Base):
+    """饮食记录数据表模型：饮食记录。"""
     __tablename__ = "diet_record"
     __table_args__ = (
         Index("ix_diet_username_time", "username", "meal_time"),
@@ -96,6 +102,7 @@ class DietRecord(Base):
 
 
 class DietTemplate(Base):
+    """饮食模板数据表模型：饮食模板。"""
     __tablename__ = "diet_template"
     __table_args__ = (
         UniqueConstraint("username", "name", name="uq_diet_template_user_name"),
@@ -133,6 +140,7 @@ class DietTemplate(Base):
 
 
 class SportRecord(Base):
+    """运动记录数据表模型：运动记录。"""
     __tablename__ = "sport_record"
     __table_args__ = (
         Index("ix_sport_username_time", "username", "sport_time"),
@@ -161,6 +169,7 @@ class SportRecord(Base):
 
 
 class DailySteps(Base):
+    """每日步数数据表模型：每日步数。"""
     __tablename__ = "daily_steps"
     __table_args__ = (
         UniqueConstraint("username", "date", name="uq_daily_steps_user_date"),
@@ -181,6 +190,7 @@ class DailySteps(Base):
 
 
 class WearableDataPoint(Base):
+    """穿戴设备数据积分数据表模型：穿戴设备数据积分。"""
     __tablename__ = "wearable_data_point"
     __table_args__ = (
         UniqueConstraint(
@@ -219,6 +229,7 @@ class WearableDataPoint(Base):
 
 
 class WearableSyncState(Base):
+    """穿戴设备Sync状态数据表模型：穿戴设备同步状态。"""
     __tablename__ = "wearable_sync_state"
     __table_args__ = (
         UniqueConstraint("username", "provider", name="uq_wearable_sync_user_provider"),
@@ -237,6 +248,7 @@ class WearableSyncState(Base):
 
 
 class HealthObservation(Base):
+    """健康观测记录数据表模型：健康检查观测记录。"""
     __tablename__ = "health_observation"
     __table_args__ = (
         Index("ix_health_observation_user_time", "username", "observed_at"),

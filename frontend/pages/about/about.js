@@ -1,3 +1,7 @@
+/**
+ * 「关于我们」页面逻辑（JS）。
+ */
+
 Page({
   data: {
     version: '1.0.0',
@@ -17,23 +21,49 @@ Page({
     ],
   },
 
+  /**
+   * 跳转到用户协议页面
+   *
+   * @param {Object} e 事件对象
+   * @returns {Object} 封装后的结果对象
+   */
   goAgreement(e) {
     const type = e.currentTarget.dataset.type;
     wx.navigateTo({ url: `/pages/agreement/agreement?type=${type}` });
   },
 
+  /**
+   * 跳转到帮助中心页面
+   *
+   * @returns {Object} 封装后的结果对象
+   */
   goHelp() {
     wx.navigateTo({ url: '/pages/help/help' });
   },
 
+  /**
+   * 跳转到在线客服页面
+   *
+   * @returns {Object} 封装后的结果对象
+   */
   goService() {
     wx.navigateTo({ url: '/pages/service/service' });
   },
 
+  /**
+   * 跳转到反馈页面
+   *
+   * @returns {Object} 封装后的结果对象
+   */
   goFeedback() {
     wx.navigateTo({ url: '/pages/feedback/feedback' });
   },
 
+  /**
+   * 校验更新
+   *
+   * @returns {Object} 封装后的结果对象
+   */
   checkUpdate() {
     wx.showLoading({ title: '检查中...' });
     setTimeout(() => {
@@ -48,13 +78,28 @@ Page({
     }, 600);
   },
 
+  /**
+   * 复制版权
+   *
+   * @returns {Object} 封装后的结果对象
+   */
   copyCopyright() {
     wx.setClipboardData({
       data: '糖康智护 · 糖尿病健康管理助手',
+      /**
+       * 接口调用成功的回调函数
+       *
+       * @returns {void} 无返回值
+       */
       success: () => wx.showToast({ title: '已复制', icon: 'success' }),
     });
   },
 
+  /**
+   * 页面生命周期：用户点击分享时触发，返回分享内容
+   *
+   * @returns {void} 无返回值
+   */
   onShareAppMessage() {
     return {
       title: '糖康智护 - 您的糖尿病健康管理助手',

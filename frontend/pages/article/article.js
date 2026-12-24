@@ -1,7 +1,17 @@
+/**
+ * 「健康文章」页面逻辑（JS）。
+ */
+
 const { articles, getArticle } = require('../../utils/content');
 const api = require('../../utils/api');
 const { mapBackendArticle } = require('../../utils/article');
 
+/**
+ * 判断是否数字ID
+ *
+ * @param {*} id 记录 ID
+ * @returns {Promise<*>} 异步处理结果
+ */
 const isNumericId = (id) => /^\d+$/.test(String(id || ''));
 
 Page({
@@ -13,6 +23,12 @@ Page({
     loading: false,
   },
 
+  /**
+   * 页面生命周期：加载页面时触发，读取并初始化页面参数
+   *
+   * @param {Object} options 配置选项或页面参数
+   * @returns {void} 无返回值
+   */
   onLoad(options) {
     const id = options && options.id;
     const localArticle = getArticle(id);
@@ -30,6 +46,12 @@ Page({
     this.applyLocal(articles[0]);
   },
 
+  /**
+   * 应用本地
+   *
+   * @param {*} article 文章
+   * @returns {Promise<*>} 异步处理结果
+   */
   applyLocal(article) {
     if (!article) return;
     this.remoteMode = false;
@@ -43,6 +65,12 @@ Page({
     this.syncFavorite();
   },
 
+  /**
+   * 加载远程
+   *
+   * @param {*} id 记录 ID
+   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   */
   async loadRemote(id) {
     try {
       const [detail, listRes] = await Promise.all([
@@ -72,10 +100,20 @@ Page({
     }
   },
 
+  /**
+   * 页面生命周期：页面每次显示时触发，用于刷新数据
+   *
+   * @returns {void} 无返回值
+   */
   onShow() {
     this.syncFavorite();
   },
 
+  /**
+   * 同步收藏
+   *
+   * @returns {Promise<*>} 异步处理结果
+   */
   syncFavorite() {
     if (this.remoteMode) return;
     const ids = wx.getStorageSync('articleFavorites') || [];
@@ -83,6 +121,11 @@ Page({
     this.setData({ isFavorite: !!article && ids.indexOf(article.id) > -1 });
   },
 
+  /**
+   * 切换收藏
+   *
+   * @returns {Promise<*>} 异步处理结果
+   */
   async toggleFavorite() {
     const article = this.data.article;
     if (!article) return;
@@ -126,24 +169,50 @@ Page({
     });
   },
 
+  /**
+   * 跳转到文章页面
+   *
+   * @param {Object} e 事件对象
+   * @returns {Object} 封装后的结果对象
+   */
   goArticle(e) {
     const id = e.currentTarget.dataset.id;
     wx.redirectTo({ url: `/pages/article/article?id=${id}` });
   },
 
+  /**
+   * 跳转到科普页面
+   *
+   * @returns {Object} 封装后的结果对象
+   */
   goScience() {
     wx.navigateTo({ url: '/pages/science/science' });
   },
 
+  /**
+   * 跳转到收藏页面
+   *
+   * @returns {Object} 封装后的结果对象
+   */
   goFav() {
     wx.navigateTo({ url: '/pages/favorites/favorites' });
   },
 
+  /**
+   * 向 AI 提问
+   *
+   * @returns {Object} 封装后的结果对象
+   */
   askAI() {
     const question = this.data.article ? `请解释一下：${this.data.article.title}` : '糖尿病日常管理要注意什么？';
     wx.navigateTo({ url: `/pages/ai/ai?question=${encodeURIComponent(question)}` });
   },
 
+  /**
+   * 页面生命周期：用户点击分享时触发，返回分享内容
+   *
+   * @returns {void} 无返回值
+   */
   onShareAppMessage() {
     const article = this.data.article;
     return {

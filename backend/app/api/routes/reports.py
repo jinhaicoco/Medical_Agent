@@ -1,3 +1,8 @@
+"""报告接口路由模块（FastAPI APIRouter）。
+
+包含以下接口：
+- GET /reports/visit.pdf：就诊报告PDF
+"""
 import asyncio
 from datetime import date, timedelta
 from typing import Optional
@@ -22,6 +27,19 @@ async def visit_report_pdf(
     start: Optional[date] = Query(None),
     end: Optional[date] = Query(None),
 ):
+    """就诊报告PDF（接口 GET /reports/visit.pdf）。
+
+    功能说明：后端接口 GET /reports/visit.pdf 的处理函数，就诊报告PDF并返回结果。
+
+    参数：
+        request（Request，请求）：请求对象。
+        current_user（User，用户）：当前登录用户。
+        start（Optional[date]，date）：开始。
+        end（Optional[date]，date）：结束。
+
+    返回：
+        返回处理结果（结构见调用处）。
+    """
     start_dt, end_dt = parse_date_range(start, end, default_days=30, max_days=366)
     report_data = await collect_visit_report_data(current_user.username, start_dt, end_dt)
     pdf_content = await asyncio.to_thread(render_visit_report, report_data)

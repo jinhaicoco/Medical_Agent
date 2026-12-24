@@ -1,9 +1,21 @@
+"""用户上下文模块：根据当前用户加载其健康档案等上下文信息，供智能体回答时参考。
+"""
 from datetime import date
 
 from app.db.models import Gender, User
 
 
 def format_user_info(user: User) -> str:
+    """格式化用户信息。
+
+    功能说明：格式化用户信息。
+
+    参数：
+        user（User，用户）：当前用户对象。
+
+    返回：
+        str：函数处理结果。
+    """
     age = str(user.age) if getattr(user, "age_known", False) and user.age else "未知"
     if getattr(user, "gender_known", False):
         gender = {Gender.Male: "男", Gender.FeMale: "女"}.get(user.gender, "未知")

@@ -1,3 +1,5 @@
+"""微信接口客户端：封装微信登录、手机号获取等开放接口的 HTTP 调用。
+"""
 import httpx
 
 from app.config.config import settings
@@ -5,10 +7,24 @@ from app.services.wechat_token import get_wechat_access_token
 
 
 class WechatServiceError(Exception):
+    """WechatServiceError 业务异常类：微信Service错误异常类。"""
     pass
 
 
 async def code2session(code: str) -> dict:
+    """编码2会话。
+
+    功能说明：编码2会话。
+
+    参数：
+        code（str）：验证码/授权码。
+
+    返回：
+        dict：函数处理结果。
+
+    异常：
+        WechatServiceError：出现该错误时抛出，具体条件见函数内 raise 语句。
+    """
     if not settings.WECHAT_APPID or not settings.WECHAT_SECRET:
         raise WechatServiceError("微信登录未配置 AppID/AppSecret")
     try:

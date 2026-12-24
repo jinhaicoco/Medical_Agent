@@ -1,3 +1,5 @@
+"""智能体对话工作流模块：基于 LangGraph 编排意图识别、知识检索、工具调用与回复生成等节点。
+"""
 import asyncio
 import uuid
 import time
@@ -28,10 +30,27 @@ from app.config.config import settings
 
 
 def _is_tangkang() -> bool:
+    """判断是否糖康。
+
+    功能说明：判断是否糖康。
+
+    返回：
+        bool：函数处理结果。
+    """
     return settings.DATABASE_SCHEMA_MODE.strip().lower() == "tangkang"
 
 
 def _tangkang_user_id(config: RunnableConfig):
+    """糖康用户ID。
+
+    功能说明：糖康用户ID。
+
+    参数：
+        config（RunnableConfig）：配置。
+
+    返回：
+        返回处理结果。
+    """
     value = config["configurable"].get("user_id")
     return int(value) if value is not None else None
 
@@ -140,6 +159,16 @@ tool_node = ToolNode(tools)
 
 
 def llm_call(state: State):
+    """大模型调用。
+
+    功能说明：大模型调用。
+
+    参数：
+        state（State，状态）：状态。
+
+    返回：
+        dict：包含 messages 字段的响应字典。
+    """
     knowledge_content = state["knowledge_content"]
     lst_msg = state["messages"]
     user_info = state["user_info"]
@@ -165,6 +194,16 @@ def llm_call(state: State):
 
 
 def should_continue(state: State):
+    """应continue。
+
+    功能说明：应continue。
+
+    参数：
+        state（State，状态）：状态。
+
+    返回：
+        返回处理结果。
+    """
     messages = state["messages"]
     last_message = messages[-1]
     if last_message.tool_calls:
@@ -198,6 +237,16 @@ graph_app = agent_graph
 
 
 async def main():
+    """程序入口。
+
+    功能说明：程序入口。
+
+    返回：
+        无返回值（None）。
+
+    异常：
+        ValueError：参数取值不合法时抛出。
+    """
     thread_id = str(uuid.uuid4())
     username = input("请输入你的用户名:").strip()
     async with AsyncSessionLocal() as session:

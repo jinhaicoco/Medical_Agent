@@ -1,3 +1,20 @@
+"""糖康模式（tangkang schema）科普内容接口路由模块（FastAPI APIRouter）。
+
+包含以下接口：
+- GET /articles：列出糖康文章
+- GET /articles/favorites：列出糖康收藏
+- GET /articles/{article_id}：获取糖康文章
+- POST /articles/{article_id}/favorite：收藏糖康文章
+- DELETE /articles/{article_id}/favorite：取消收藏糖康文章
+- GET /tips/today：糖康今日小贴士
+- GET /banners：糖康横幅
+- GET /ai/faq：糖康AI常见问题
+- GET /dictionary/{dict_type}：糖康字典
+- POST /feedback：提交糖康反馈
+- GET /feedback：列出糖康反馈
+
+说明：数据读写通过 app.db.tangkang 调用 MySQL 存储过程完成。
+"""
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -11,6 +28,19 @@ router = APIRouter(tags=["TangKang 内容中心"])
 
 
 def _page(total: int, items: list, page: int, page_size: int) -> dict:
+    """页面。
+
+    功能说明：页面。
+
+    参数：
+        total（int）：总数。
+        items（list）：数据对象列表。
+        page（int）：页码。
+        page_size（int）：每页数量。
+
+    返回：
+        dict：函数处理结果。
+    """
     return {"items": items, "total": total, "page": page, "page_size": page_size}
 
 
@@ -22,6 +52,20 @@ async def list_tangkang_articles(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
 ):
+    """列出糖康文章（接口 GET /articles）。
+
+    功能说明：后端接口 GET /articles 的处理函数，列出糖康文章并返回结果。
+
+    参数：
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        category（Optional[str]，str）：分类。
+        search（Optional[str]，str）：搜索。
+        page（int）：页码。
+        page_size（int）：每页数量。
+
+    返回：
+        返回处理结果（结构见调用处）。
+    """
     conditions = ["1=1"]
     params: list = []
     if category:
@@ -59,6 +103,18 @@ async def list_tangkang_favorites(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
 ):
+    """列出糖康收藏（接口 GET /articles/favorites）。
+
+    功能说明：后端接口 GET /articles/favorites 的处理函数，列出糖康收藏并返回结果。
+
+    参数：
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        page（int）：页码。
+        page_size（int）：每页数量。
+
+    返回：
+        返回处理结果（结构见调用处）。
+    """
     total_row = await tangkang.fetch_one(
         "SELECT COUNT(*) AS total FROM tk_article_favorite WHERE user_id=%s AND target_type=1",
         (current_user.id,),
@@ -87,6 +143,20 @@ async def get_tangkang_article(
     article_id: int,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """获取糖康文章（接口 GET /articles/{article_id}）。
+
+    功能说明：后端接口 GET /articles/{article_id} 的处理函数，获取糖康文章并返回结果。
+
+    参数：
+        article_id（int）：记录 ID。
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        返回处理结果。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     article = await tangkang.fetch_one(
         "SELECT * FROM tk_article WHERE id=%s AND status=1",
         (article_id,),
@@ -111,6 +181,20 @@ async def favorite_tangkang_article(
     article_id: int,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """收藏糖康文章（接口 POST /articles/{article_id}/favorite）。
+
+    功能说明：后端接口 POST /articles/{article_id}/favorite 的处理函数，收藏糖康文章并返回结果。
+
+    参数：
+        article_id（int）：记录 ID。
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        dict：包含 msg、created 字段的响应字典。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     if await tangkang.fetch_one(
         "SELECT id FROM tk_article WHERE id=%s AND status=1", (article_id,)
     ) is None:
@@ -141,6 +225,20 @@ async def unfavorite_tangkang_article(
     article_id: int,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """取消收藏糖康文章（接口 DELETE /articles/{article_id}/favorite）。
+
+    功能说明：后端接口 DELETE /articles/{article_id}/favorite 的处理函数，取消收藏糖康文章并返回结果。
+
+    参数：
+        article_id（int）：记录 ID。
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        dict：包含 msg 字段的响应字典。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     async with tangkang.connection() as conn:
         try:
             await conn.begin()
@@ -170,6 +268,16 @@ async def tangkang_today_tip(
 ):
     # 按日期做加权轮换（同一天固定、跨天变化）；指定 tip_date 的贴士优先。
     # 用 MD5(id + 日期) 生成 0~1 的稳定随机数，避免 MySQL RAND(seed) 多行时的求值不确定性。
+    """糖康今日小贴士（接口 GET /tips/today）。
+
+    功能说明：后端接口 GET /tips/today 的处理函数，糖康今日小贴士并返回结果。
+
+    参数：
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        dict：包含 item 字段的响应字典。
+    """
     tip = await tangkang.fetch_one(
         """
         SELECT t.id, t.tip_content, t.category
@@ -191,6 +299,17 @@ async def tangkang_banners(
     current_user: TkUserContext = Depends(get_tangkang_current_user),
     position: int = Query(1, ge=1, le=3),
 ):
+    """糖康横幅（接口 GET /banners）。
+
+    功能说明：后端接口 GET /banners 的处理函数，糖康横幅并返回结果。
+
+    参数：
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        position（int）：入参 position。
+
+    返回：
+        dict：包含 items 字段的响应字典。
+    """
     rows = await tangkang.fetch_all(
         """
         SELECT id, position, title, image_url, link_type, link_value, sort_no
@@ -209,6 +328,16 @@ async def tangkang_banners(
 async def tangkang_ai_faq(
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """糖康AI常见问题（接口 GET /ai/faq）。
+
+    功能说明：后端接口 GET /ai/faq 的处理函数，糖康AI常见问题并返回结果。
+
+    参数：
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        dict：包含 items 字段的响应字典。
+    """
     rows = await tangkang.fetch_all(
         """
         SELECT id, question, category, hot_score
@@ -224,6 +353,17 @@ async def tangkang_dictionary(
     dict_type: str,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """糖康字典（接口 GET /dictionary/{dict_type}）。
+
+    功能说明：后端接口 GET /dictionary/{dict_type} 的处理函数，糖康字典并返回结果。
+
+    参数：
+        dict_type（str）：类型。
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        dict：包含 dict_type、items 字段的响应字典。
+    """
     rows = await tangkang.fetch_all(
         """
         SELECT dict_key, dict_value, sort_no, remark
@@ -240,6 +380,17 @@ async def submit_tangkang_feedback(
     item: TkFeedbackCreate,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """提交糖康反馈（接口 POST /feedback）。
+
+    功能说明：后端接口 POST /feedback 的处理函数，提交糖康反馈并返回结果。
+
+    参数：
+        item（TkFeedbackCreate，糖康Feedback创建）：单条数据对象。
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        dict：包含 msg、id 字段的响应字典。
+    """
     import json
 
     async with tangkang.connection() as conn:
@@ -267,6 +418,18 @@ async def list_tangkang_feedback(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
 ):
+    """列出糖康反馈（接口 GET /feedback）。
+
+    功能说明：后端接口 GET /feedback 的处理函数，列出糖康反馈并返回结果。
+
+    参数：
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        page（int）：页码。
+        page_size（int）：每页数量。
+
+    返回：
+        返回处理结果（结构见调用处）。
+    """
     total_row = await tangkang.fetch_one(
         "SELECT COUNT(*) AS total FROM tk_feedback WHERE user_id=%s",
         (current_user.id,),

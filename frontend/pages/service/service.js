@@ -1,3 +1,7 @@
+/**
+ * 「在线客服」页面逻辑（JS）。
+ */
+
 const SERVICE_PHONE = '4008001234';
 
 Page({
@@ -18,9 +22,20 @@ Page({
     ],
   },
 
+  /**
+   * 调用在线客服
+   *
+   * @returns {Object} 封装后的结果对象
+   */
   callService() {
     wx.makePhoneCall({
       phoneNumber: SERVICE_PHONE,
+      /**
+       * 接口调用失败的回调函数
+       *
+       * @param {*} err 传入的 err
+       * @returns {void} 无返回值
+       */
       fail: (err) => {
         if (err && err.errMsg && err.errMsg.indexOf('cancel') > -1) return;
         wx.showToast({ title: '拨号失败，请稍后重试', icon: 'none' });
@@ -28,29 +43,61 @@ Page({
     });
   },
 
+  /**
+   * 复制手机号
+   *
+   * @returns {Object} 封装后的结果对象
+   */
   copyPhone() {
     wx.setClipboardData({
       data: SERVICE_PHONE,
+      /**
+       * 接口调用成功的回调函数
+       *
+       * @returns {void} 无返回值
+       */
       success: () => {
         wx.showToast({ title: '客服电话已复制', icon: 'success' });
       },
     });
   },
 
+  /**
+   * 跳转到链接页面
+   *
+   * @param {Object} e 事件对象
+   * @returns {Object} 封装后的结果对象
+   */
   goLink(e) {
     const url = e.currentTarget.dataset.url;
     if (url) wx.navigateTo({ url });
   },
 
+  /**
+   * 跳转到AI页面
+   *
+   * @returns {Object} 封装后的结果对象
+   */
   goAI() {
     wx.navigateTo({ url: '/pages/ai/ai' });
   },
 
+  /**
+   * 提问
+   *
+   * @param {Object} e 事件对象
+   * @returns {Object} 封装后的结果对象
+   */
   askQuestion(e) {
     const question = e.currentTarget.dataset.question;
     wx.navigateTo({ url: `/pages/ai/ai?question=${encodeURIComponent(question)}` });
   },
 
+  /**
+   * 页面生命周期：用户点击分享时触发，返回分享内容
+   *
+   * @returns {void} 无返回值
+   */
   onShareAppMessage() {
     return {
       title: '糖康智护 - 客服中心',

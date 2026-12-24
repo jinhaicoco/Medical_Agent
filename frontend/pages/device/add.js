@@ -1,3 +1,7 @@
+/**
+ * 「设备管理」页面逻辑（JS）。
+ */
+
 const api = require('../../utils/api');
 
 const DEVICE_TYPES = [
@@ -16,13 +20,31 @@ const ICON_BY_TYPE = {
   5: '⌚',
 };
 
+/**
+ * 补零
+ *
+ * @param {*} n 传入的 n
+ * @returns {Promise<*>} 异步处理结果
+ */
 const pad = (n) => String(n).padStart(2, '0');
 
+/**
+ * 格式化时间
+ *
+ * @param {*} value 数值或取值
+ * @returns {Promise<*>} 异步处理结果
+ */
 const formatTime = (value) => {
   const text = String(value || '').replace('T', ' ').trim();
   return text ? text.slice(0, 16) : '--';
 };
 
+/**
+ * 转换设备
+ *
+ * @param {Object} item 单条数据对象
+ * @returns {Promise<*>} 异步处理结果
+ */
 const mapDevice = (item) => {
   const typeCode = Number(item.device_type);
   return {
@@ -49,16 +71,32 @@ Page({
     submitting: false,
   },
 
+  /**
+   * 页面生命周期：加载页面时触发，读取并初始化页面参数
+   *
+   * @param {Object} options 配置选项或页面参数
+   * @returns {void} 无返回值
+   */
   onLoad(options) {
     if (options && options.sn) {
       this.setData({ deviceSn: decodeURIComponent(options.sn) });
     }
   },
 
+  /**
+   * 页面生命周期：页面每次显示时触发，用于刷新数据
+   *
+   * @returns {void} 无返回值
+   */
   onShow() {
     this.loadDevices();
   },
 
+  /**
+   * 加载设备
+   *
+   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   */
   async loadDevices() {
     if (api.isLoggedIn()) {
       try {
@@ -75,22 +113,51 @@ Page({
     this.setData({ devices, remoteMode: false });
   },
 
+  /**
+   * 处理类型变更事件
+   *
+   * @param {Object} e 事件对象
+   * @returns {Promise<*>} 异步处理结果
+   */
   onTypeChange(e) {
     this.setData({ typeIndex: Number(e.detail.value) });
   },
 
+  /**
+   * 处理名称输入事件
+   *
+   * @param {Object} e 事件对象
+   * @returns {Promise<*>} 异步处理结果
+   */
   onNameInput(e) {
     this.setData({ deviceName: e.detail.value });
   },
 
+  /**
+   * 处理序列号输入事件
+   *
+   * @param {Object} e 事件对象
+   * @returns {Promise<*>} 异步处理结果
+   */
   onSnInput(e) {
     this.setData({ deviceSn: e.detail.value.trim() });
   },
 
+  /**
+   * 扫描设备
+   *
+   * @returns {Promise<*>} 异步处理结果
+   */
   scanDevice() {
     wx.scanCode({
       onlyFromCamera: true,
       scanType: ['qrCode', 'barCode'],
+      /**
+       * 接口调用成功的回调函数
+       *
+       * @param {Object} res 接口返回结果
+       * @returns {void} 无返回值
+       */
       success: (res) => {
         const sn = (res.result || '').trim();
         if (!sn) {
@@ -100,6 +167,12 @@ Page({
         this.setData({ deviceSn: sn });
         wx.showToast({ title: '已识别设备编号', icon: 'success' });
       },
+      /**
+       * 接口调用失败的回调函数
+       *
+       * @param {*} err 传入的 err
+       * @returns {void} 无返回值
+       */
       fail: (err) => {
         if (err && err.errMsg && err.errMsg.indexOf('cancel') > -1) return;
         wx.showToast({ title: '扫码失败，请手动输入', icon: 'none' });
@@ -107,6 +180,11 @@ Page({
     });
   },
 
+  /**
+   * 新增设备
+   *
+   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   */
   async addDevice() {
     const { deviceName, deviceSn, typeIndex, devices } = this.data;
     const type = DEVICE_TYPES[typeIndex];
@@ -187,6 +265,12 @@ Page({
       content: device.name || '',
       confirmText: '保存',
       confirmColor: '#3A7BFF',
+      /**
+       * 接口调用成功的回调函数
+       *
+       * @param {Object} res 接口返回结果
+       * @returns {void} 无返回值
+       */
       success: async (res) => {
         if (!res.confirm) return;
         const name = String(res.content || '').trim();
@@ -220,6 +304,12 @@ Page({
     });
   },
 
+  /**
+   * 解绑设备
+   *
+   * @param {Object} e 事件对象
+   * @returns {Promise<*>} 异步处理结果
+   */
   unbindDevice(e) {
     const id = e.currentTarget.dataset.id;
     const device = this.data.devices.find((item) => String(item.id) === String(id));
@@ -230,6 +320,12 @@ Page({
       content: `确定要解绑“${device.name}”吗？解绑后将停止同步该设备的数据。`,
       confirmText: '解绑',
       confirmColor: '#E5484D',
+      /**
+       * 接口调用成功的回调函数
+       *
+       * @param {Object} res 接口返回结果
+       * @returns {void} 无返回值
+       */
       success: async (res) => {
         if (!res.confirm) return;
 
@@ -253,10 +349,20 @@ Page({
     });
   },
 
+  /**
+   * 跳转到使用指南页面
+   *
+   * @returns {Object} 封装后的结果对象
+   */
   goGuide() {
     wx.navigateTo({ url: '/pages/guide/guide' });
   },
 
+  /**
+   * 页面生命周期：用户点击分享时触发，返回分享内容
+   *
+   * @returns {void} 无返回值
+   */
   onShareAppMessage() {
     return {
       title: '糖康智护 - 绑定健康设备',

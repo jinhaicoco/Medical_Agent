@@ -1,3 +1,5 @@
+"""后端主测试套件：覆盖认证、健康记录、家庭、通知等核心接口及数据访问逻辑的自动化测试。
+"""
 import asyncio
 import base64
 import csv
@@ -48,17 +50,40 @@ from app.db.models import AsyncSessionLocal, ReminderSubscription
 
 
 class BackendIntegrationTests(unittest.TestCase):
+    """后端集成测试类：基于 TestClient 对后端核心接口做端到端测试。"""
+
     @classmethod
     def setUpClass(cls):
+        """设置恢复类。
+
+        功能说明：设置恢复类。
+
+        返回：
+            无返回值（None）。
+        """
         cls.client = TestClient(app)
         cls.client.__enter__()
 
     @classmethod
     def tearDownClass(cls):
+        """tearDown类。
+
+        功能说明：tearDown类。
+
+        返回：
+            无返回值（None）。
+        """
         cls.client.__exit__(None, None, None)
         shutil.rmtree(TEST_DIR, ignore_errors=True)
 
     def make_user(self):
+        """生成用户。
+
+        功能说明：生成用户。
+
+        返回：
+            tuple：包含记录 ID 与状态等字段的结果元组。
+        """
         username = "test_" + uuid.uuid4().hex[:10]
         response = self.client.post(
             "/register",
@@ -71,6 +96,13 @@ class BackendIntegrationTests(unittest.TestCase):
         return username, tokens, {"Authorization": "Bearer " + tokens["access_token"]}
 
     def test_health_and_validation(self):
+        """测试：健康校验。
+
+        功能说明：测试：健康校验。
+
+        返回：
+            无返回值（None）。
+        """
         response = self.client.get("/health", headers={"X-Request-ID": "test-request-123"})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["database"], "connected")
@@ -84,6 +116,13 @@ class BackendIntegrationTests(unittest.TestCase):
         self.assertEqual(invalid.status_code, 422)
 
     def test_refresh_logout_and_password_invalidation(self):
+        """测试：刷新退出登录密码失效。
+
+        功能说明：测试：刷新退出登录密码失效。
+
+        返回：
+            无返回值（None）。
+        """
         username, tokens, headers = self.make_user()
         refresh = self.client.post("/auth/refresh", json={"refresh_token": tokens["refresh_token"]})
         self.assertEqual(refresh.status_code, 200, refresh.text)
@@ -110,6 +149,13 @@ class BackendIntegrationTests(unittest.TestCase):
         self.assertNotEqual(username, "")
 
     def test_historical_records_pagination_and_stats(self):
+        """测试：历史记录分页统计。
+
+        功能说明：测试：历史记录分页统计。
+
+        返回：
+            无返回值（None）。
+        """
         _, _, headers = self.make_user()
         yesterday = date.today() - timedelta(days=1)
         for value in (5.5, 8.0):
@@ -167,6 +213,13 @@ class BackendIntegrationTests(unittest.TestCase):
         )
 
     def test_structured_diet_nutrients_and_private_export(self):
+        """测试：结构化饮食营养素私有导出。
+
+        功能说明：测试：结构化饮食营养素私有导出。
+
+        返回：
+            无返回值（None）。
+        """
         username, _, headers = self.make_user()
         diet = self.client.post(
             "/diet/add",
@@ -211,6 +264,13 @@ class BackendIntegrationTests(unittest.TestCase):
         self.assertEqual(rows[0]["remark"], "'=2+2")
 
     def test_diet_templates_save_reuse_search_and_isolate(self):
+        """测试：饮食模板保存复用搜索隔离。
+
+        功能说明：测试：饮食模板保存复用搜索隔离。
+
+        返回：
+            无返回值（None）。
+        """
         _, _, headers = self.make_user()
         created = self.client.post(
             "/diet/add",
@@ -284,6 +344,13 @@ class BackendIntegrationTests(unittest.TestCase):
         )
 
     def test_export_is_isolated_by_user_and_requires_auth(self):
+        """测试：导出隔离按用户要求认证。
+
+        功能说明：测试：导出隔离按用户要求认证。
+
+        返回：
+            无返回值（None）。
+        """
         _, _, owner_headers = self.make_user()
         self.client.post(
             "/glucose/add",
@@ -297,6 +364,13 @@ class BackendIntegrationTests(unittest.TestCase):
         self.assertEqual(self.client.get("/user/export").status_code, 401)
 
     def test_glucose_csv_import_is_validated_and_idempotent(self):
+        """测试：血糖CSV导入校验幂等。
+
+        功能说明：测试：血糖CSV导入校验幂等。
+
+        返回：
+            无返回值（None）。
+        """
         _, _, headers = self.make_user()
         template = self.client.get("/glucose/import/template.csv", headers=headers)
         self.assertEqual(template.status_code, 200)
@@ -359,6 +433,13 @@ class BackendIntegrationTests(unittest.TestCase):
         self.assertIn("0.1-33.3", invalid.json()["detail"])
 
     def test_android_health_connect_sync_is_idempotent_and_private(self):
+        """测试：安卓健康连接同步幂等私有。
+
+        功能说明：测试：安卓健康连接同步幂等私有。
+
+        返回：
+            无返回值（None）。
+        """
         _, _, headers = self.make_user()
         now = datetime.now(timezone.utc).replace(microsecond=0)
         sleep_start = now - timedelta(hours=8)
@@ -460,6 +541,13 @@ class BackendIntegrationTests(unittest.TestCase):
         )
 
     def test_visit_report_pdf_is_private_and_audited(self):
+        """测试：就诊报告PDF私有审计。
+
+        功能说明：测试：就诊报告PDF私有审计。
+
+        返回：
+            无返回值（None）。
+        """
         _, _, headers = self.make_user()
         observed_at = datetime.now().replace(second=0, microsecond=0)
         glucose = self.client.post(
@@ -500,6 +588,13 @@ class BackendIntegrationTests(unittest.TestCase):
         self.assertEqual(too_wide.status_code, 422)
 
     def test_health_observations_validation_trend_and_user_scope(self):
+        """测试：健康观测记录校验趋势用户范围。
+
+        功能说明：测试：健康观测记录校验趋势用户范围。
+
+        返回：
+            无返回值（None）。
+        """
         _, _, headers = self.make_user()
         weight = self.client.post(
             "/health/observations",
@@ -558,6 +653,13 @@ class BackendIntegrationTests(unittest.TestCase):
         self.assertEqual(cross_user_delete.status_code, 404)
 
     def test_profile_and_medicine_plan(self):
+        """测试：个人资料药品计划。
+
+        功能说明：测试：个人资料药品计划。
+
+        返回：
+            无返回值（None）。
+        """
         _, _, headers = self.make_user()
         info = self.client.get("/user/info", headers=headers).json()
         self.assertIsNone(info["age"])
@@ -636,6 +738,13 @@ class BackendIntegrationTests(unittest.TestCase):
         self.assertEqual(preserved["adherence_rate"], 50.0)
 
     def test_medicine_stock_refill_and_usage_are_idempotent(self):
+        """测试：药品库存refillusage幂等。
+
+        功能说明：测试：药品库存refillusage幂等。
+
+        返回：
+            无返回值（None）。
+        """
         _, _, headers = self.make_user()
         now = datetime.now().replace(second=0, microsecond=0)
         scheduled = (now - timedelta(hours=2)).replace(hour=max(0, now.hour - 2))
@@ -737,6 +846,13 @@ class BackendIntegrationTests(unittest.TestCase):
         )
 
     def test_appointment_reminders_and_user_isolation(self):
+        """测试：预约提醒用户隔离。
+
+        功能说明：测试：预约提醒用户隔离。
+
+        返回：
+            无返回值（None）。
+        """
         _, _, headers = self.make_user()
         now = datetime.now().replace(second=0, microsecond=0)
         appointment_at = now + timedelta(days=2)
@@ -800,9 +916,23 @@ class BackendIntegrationTests(unittest.TestCase):
         self.assertEqual(in_past.status_code, 422)
 
     def test_reminder_claim_is_idempotent_and_retryable(self):
+        """测试：提醒领取幂等retryable。
+
+        功能说明：测试：提醒领取幂等retryable。
+
+        返回：
+            无返回值（None）。
+        """
         username, _, _ = self.make_user()
 
         async def scenario():
+            """场景。
+
+            功能说明：场景。
+
+            返回：
+                无返回值（None）。
+            """
             base = {
                 "username": username,
                 "plan_id": None,
@@ -822,10 +952,24 @@ class BackendIntegrationTests(unittest.TestCase):
         self.client.portal.call(scenario)
 
     def test_failed_reminder_restores_reserved_subscription(self):
+        """测试：失败提醒恢复reserved订阅。
+
+        功能说明：测试：失败提醒恢复reserved订阅。
+
+        返回：
+            无返回值（None）。
+        """
         username, _, _ = self.make_user()
         template_id = "restore-template"
 
         async def scenario():
+            """场景。
+
+            功能说明：场景。
+
+            返回：
+                无返回值（None）。
+            """
             async with AsyncSessionLocal() as session:
                 session.add(
                     ReminderSubscription(
@@ -864,6 +1008,13 @@ class BackendIntegrationTests(unittest.TestCase):
         self.client.portal.call(scenario)
 
     def test_reminder_subscription_uses_server_template_and_single_grant(self):
+        """测试：提醒订阅使用服务端模板单个授予。
+
+        功能说明：测试：提醒订阅使用服务端模板单个授予。
+
+        返回：
+            无返回值（None）。
+        """
         username, _, headers = self.make_user()
         openid = "openid_" + uuid.uuid4().hex
         connection = sqlite3.connect(TEST_DIR / "medical.db")
@@ -895,6 +1046,13 @@ class BackendIntegrationTests(unittest.TestCase):
         self.assertEqual(state["subscriptions"][0]["template_id"], template_id)
 
     def test_family_binding_audit_and_steps(self):
+        """测试：家庭绑定审计步数。
+
+        功能说明：测试：家庭绑定审计步数。
+
+        返回：
+            无返回值（None）。
+        """
         _, _, owner_headers = self.make_user()
         owner = self.client.get("/user/info", headers=owner_headers).json()["username"]
         _, _, family_headers = self.make_user()
@@ -972,9 +1130,28 @@ class BackendIntegrationTests(unittest.TestCase):
         self.assertNotEqual(family, owner)
 
     def test_ai_rate_limit_and_timeout(self):
+        """测试：AI速率限制超时。
+
+        功能说明：测试：AI速率限制超时。
+
+        返回：
+            dict：包含 messages 字段的响应字典。
+        """
         _, _, headers = self.make_user()
 
         async def fake_invoke(input_data, config, max_messages=20):
+            """模拟调用。
+
+            功能说明：模拟调用。
+
+            参数：
+                input_data：请求数据。
+                config：配置。
+                max_messages：max消息。
+
+            返回：
+                dict：包含 messages 字段的响应字典。
+            """
             return {"messages": input_data["messages"] + [AIMessage(content="测试回答")]}
 
         with patch.object(ai_rate_limiter, "max_requests", 1), patch.object(
@@ -989,6 +1166,18 @@ class BackendIntegrationTests(unittest.TestCase):
         _, _, timeout_headers = self.make_user()
 
         async def slow_invoke(input_data, config, max_messages=20):
+            """慢速调用。
+
+            功能说明：慢速调用。
+
+            参数：
+                input_data：请求数据。
+                config：配置。
+                max_messages：max消息。
+
+            返回：
+                dict：包含 messages 字段的响应字典。
+            """
             await asyncio.sleep(0.05)
             return {"messages": input_data["messages"]}
 
@@ -999,6 +1188,13 @@ class BackendIntegrationTests(unittest.TestCase):
         self.assertEqual(timeout.status_code, 504, timeout.text)
 
     def test_account_deletion_removes_health_data(self):
+        """测试：账户删除移除健康数据。
+
+        功能说明：测试：账户删除移除健康数据。
+
+        返回：
+            无返回值（None）。
+        """
         username, _, headers = self.make_user()
         self.client.post(
             "/glucose/add",
@@ -1016,6 +1212,13 @@ class BackendIntegrationTests(unittest.TestCase):
         self.assertEqual(login.status_code, 401)
 
     def test_wechat_account_can_delete_with_fresh_code(self):
+        """测试：微信账户能否删除使用全新编码。
+
+        功能说明：测试：微信账户能否删除使用全新编码。
+
+        返回：
+            无返回值（None）。
+        """
         username, _, headers = self.make_user()
         openid = "wx_" + uuid.uuid4().hex
         connection = sqlite3.connect(TEST_DIR / "medical.db")
@@ -1031,9 +1234,28 @@ class BackendIntegrationTests(unittest.TestCase):
         self.assertEqual(login.status_code, 401)
 
     def test_chat_session_history_with_fake_agent(self):
+        """测试：聊天会话历史使用模拟智能体。
+
+        功能说明：测试：聊天会话历史使用模拟智能体。
+
+        返回：
+            dict：包含 messages 字段的响应字典。
+        """
         _, _, headers = self.make_user()
 
         async def fake_invoke(input_data, config, max_messages=20):
+            """模拟调用。
+
+            功能说明：模拟调用。
+
+            参数：
+                input_data：请求数据。
+                config：配置。
+                max_messages：max消息。
+
+            返回：
+                dict：包含 messages 字段的响应字典。
+            """
             return {"messages": input_data["messages"] + [AIMessage(content="测试回答")]}
 
         with patch.object(persistent_agent, "invoke", side_effect=fake_invoke):
@@ -1063,12 +1285,38 @@ class BackendIntegrationTests(unittest.TestCase):
 
 
 class CheckpointPersistenceTests(unittest.TestCase):
+    """检查点PersistenceTests类：检查点Persistence测试。"""
     def test_messages_survive_reopen(self):
+        """测试：消息仍保持重新打开。
+
+        功能说明：测试：消息仍保持重新打开。
+
+        返回：
+            无返回值（None）。
+        """
         async def scenario():
+            """场景。
+
+            功能说明：场景。
+
+            返回：
+                dict：包含 messages 字段的响应字典。
+            """
             class State(TypedDict):
+                """状态类：状态。"""
                 messages: Annotated[list[AnyMessage], add_messages]
 
             def respond(state):
+                """响应。
+
+                功能说明：响应。
+
+                参数：
+                    state：状态。
+
+                返回：
+                    dict：包含 messages 字段的响应字典。
+                """
                 return {"messages": [AIMessage(content="ok")]}
 
             persistence_dir = Path(tempfile.mkdtemp(prefix="medical_checkpoint_test_", dir=os.environ.get("TEMP", None)))
@@ -1091,7 +1339,15 @@ class CheckpointPersistenceTests(unittest.TestCase):
 
 
 class BackupRestoreTests(unittest.TestCase):
+    """备份恢复Tests类：备份恢复测试。"""
     def test_sqlite_backup_manifest_and_restore(self):
+        """测试：SQLite备份清单恢复。
+
+        功能说明：测试：SQLite备份清单恢复。
+
+        返回：
+            无返回值（None）。
+        """
         work_dir = Path(tempfile.mkdtemp(prefix="medical_backup_test_", dir=os.environ.get("TEMP", None)))
         self.addCleanup(shutil.rmtree, work_dir, True)
         source = work_dir / "source.db"
@@ -1130,7 +1386,18 @@ class BackupRestoreTests(unittest.TestCase):
 
 
 class RuntimeConfigurationTests(unittest.TestCase):
+    """运行时配置Tests类：运行时配置测试。"""
     def valid_production_settings(self, **overrides):
+        """有效生产环境设置。
+
+        功能说明：有效生产环境设置。
+
+        参数：
+            **overrides：入参 overrides。
+
+        返回：
+            返回处理结果（结构见调用处）。
+        """
         values = {
             "ENVIRONMENT": "production",
             "JWT_SECRET_KEY": "production-secret-key-0123456789-abcdefghijklmnop",
@@ -1144,9 +1411,23 @@ class RuntimeConfigurationTests(unittest.TestCase):
         return Settings(_env_file=None, **values)
 
     def test_valid_production_configuration_passes(self):
+        """测试：有效生产环境配置通过。
+
+        功能说明：测试：有效生产环境配置通过。
+
+        返回：
+            无返回值（None）。
+        """
         validate_runtime_settings(self.valid_production_settings())
 
     def test_production_rejects_root_and_unsafe_cors(self):
+        """测试：生产环境拒绝根不安全CORS。
+
+        功能说明：测试：生产环境拒绝根不安全CORS。
+
+        返回：
+            无返回值（None）。
+        """
         with self.assertRaisesRegex(RuntimeError, "root/admin/sa"):
             validate_runtime_settings(
                 self.valid_production_settings(
@@ -1161,6 +1442,13 @@ class RuntimeConfigurationTests(unittest.TestCase):
             validate_runtime_settings(self.valid_production_settings(CORS_ORIGINS="*"))
 
     def test_production_requires_wechat_secrets_when_reminders_enabled(self):
+        """测试：生产环境要求微信密钥当提醒已启用。
+
+        功能说明：测试：生产环境要求微信密钥当提醒已启用。
+
+        返回：
+            无返回值（None）。
+        """
         with self.assertRaisesRegex(RuntimeError, "WECHAT_APPID"):
             validate_runtime_settings(
                 self.valid_production_settings(WECHAT_REMINDER_ENABLED=True)

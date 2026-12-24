@@ -1,3 +1,5 @@
+"""饮食记录数据访问层（Repository）：封装数据库查询与写入操作，供路由层与服务层调用，隔离 SQL / ORM 细节。
+"""
 import asyncio
 from datetime import datetime
 from typing import Optional
@@ -21,6 +23,26 @@ async def add_diet(
     fiber: Optional[float] = None,
     sugar: Optional[float] = None,
 ) -> int:
+    """新增饮食。
+
+    功能说明：新增饮食。
+
+    参数：
+        username（str）：用户名。
+        meal_type（str）：类型。
+        food_content（str）：内容。
+        carbohydrate（Optional[float]，float）：入参 carbohydrate。
+        calories（Optional[float]，float）：热量。
+        remark（Optional[str]，str）：备注。
+        meal_time（Optional[datetime]，datetime）：餐次时间。
+        protein（Optional[float]，float）：蛋白质。
+        fat（Optional[float]，float）：脂肪。
+        fiber（Optional[float]，float）：入参 fiber。
+        sugar（Optional[float]，float）：血糖。
+
+    返回：
+        int：函数处理结果。
+    """
     async with AsyncSessionLocal() as session:
         record = DietRecord(
             username=username,
@@ -48,6 +70,20 @@ async def query_diet(
     page: Optional[int] = 1,
     page_size: int = 20,
 ):
+    """查询饮食。
+
+    功能说明：查询饮食。
+
+    参数：
+        username（str）：用户名。
+        start（Optional[datetime]，datetime）：开始。
+        end（Optional[datetime]，datetime）：结束。
+        page（Optional[int]，int）：页码。
+        page_size（int）：每页数量。
+
+    返回：
+        返回处理结果。
+    """
     async with AsyncSessionLocal() as session:
         return await paginated_records(
             session,
@@ -62,6 +98,17 @@ async def query_diet(
 
 
 async def delete_diet(username: str, record_id: int) -> bool:
+    """删除饮食。
+
+    功能说明：删除饮食。
+
+    参数：
+        username（str）：用户名。
+        record_id（int）：记录 ID。
+
+    返回：
+        bool：函数处理结果。
+    """
     async with AsyncSessionLocal() as session:
         record = await session.scalar(
             select(DietRecord).where(
@@ -90,6 +137,27 @@ async def update_diet(
     fiber: Optional[float] = None,
     sugar: Optional[float] = None,
 ) -> bool:
+    """更新饮食。
+
+    功能说明：更新饮食。
+
+    参数：
+        username（str）：用户名。
+        record_id（int）：记录 ID。
+        meal_type（Optional[str]，str）：类型。
+        food_content（Optional[str]，str）：内容。
+        carbohydrate（Optional[float]，float）：入参 carbohydrate。
+        calories（Optional[float]，float）：热量。
+        remark（Optional[str]，str）：备注。
+        meal_time（Optional[datetime]，datetime）：餐次时间。
+        protein（Optional[float]，float）：蛋白质。
+        fat（Optional[float]，float）：脂肪。
+        fiber（Optional[float]，float）：入参 fiber。
+        sugar（Optional[float]，float）：血糖。
+
+    返回：
+        bool：函数处理结果。
+    """
     async with AsyncSessionLocal() as session:
         record = await session.scalar(
             select(DietRecord).where(

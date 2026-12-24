@@ -1,3 +1,7 @@
+"""健康记录相关的 Pydantic 数据模型定义：用于请求参数校验与响应数据序列化。
+
+包含模型：GlucoseAdd、GlucoseUpdate、DietAdd、DietUpdate、SportAdd、SportUpdate、MedicineAdd、MedicineUpdate、MedicineTakenUpdate、WeRunData、HealthObservationCreate、MedicineStockRestock。
+"""
 from __future__ import annotations
 
 import re
@@ -13,6 +17,7 @@ from app.api.schemas.common import _clock_values  # noqa: F401
 
 
 class GlucoseAdd(BaseModel):
+    """血糖新增数据模型：血糖新增。"""
     glucose_value: float = Field(ge=0.1, le=33.3, allow_inf_nan=False)
     measure_period: MeasurePeriod
     remark: Optional[str] = Field(default=None, max_length=500)
@@ -23,11 +28,22 @@ class GlucoseAdd(BaseModel):
     @field_validator("measure_period", mode="before")
     @classmethod
     def normalize_period(cls, value):
+        """规范化时段。
+
+        功能说明：规范化时段。
+
+        参数：
+            value：数值。
+
+        返回：
+            返回处理结果（结构见调用处）。
+        """
         aliases = {"餐后两小时": "餐后2h", "餐后2小时": "餐后2h", "早餐后2小时": "餐后2h"}
         return aliases.get(value, value)
 
 
 class GlucoseUpdate(BaseModel):
+    """血糖更新数据模型：血糖更新。"""
     glucose_value: Optional[float] = Field(default=None, ge=0.1, le=33.3, allow_inf_nan=False)
     measure_period: Optional[MeasurePeriod] = None
     remark: Optional[str] = Field(default=None, max_length=500)
@@ -38,11 +54,22 @@ class GlucoseUpdate(BaseModel):
     @field_validator("measure_period", mode="before")
     @classmethod
     def normalize_period(cls, value):
+        """规范化时段。
+
+        功能说明：规范化时段。
+
+        参数：
+            value：数值。
+
+        返回：
+            返回处理结果（结构见调用处）。
+        """
         aliases = {"餐后两小时": "餐后2h", "餐后2小时": "餐后2h", "早餐后2小时": "餐后2h"}
         return aliases.get(value, value)
 
 
 class DietAdd(BaseModel):
+    """饮食新增数据模型：饮食新增。"""
     meal_type: MealType
     food_content: str = Field(min_length=1, max_length=1000)
     calories: Optional[float] = Field(default=None, ge=0, le=10000, allow_inf_nan=False)
@@ -58,6 +85,7 @@ class DietAdd(BaseModel):
 
 
 class DietUpdate(BaseModel):
+    """饮食更新数据模型：饮食更新。"""
     meal_type: Optional[MealType] = None
     food_content: Optional[str] = Field(default=None, min_length=1, max_length=1000)
     calories: Optional[float] = Field(default=None, ge=0, le=10000, allow_inf_nan=False)
@@ -73,6 +101,7 @@ class DietUpdate(BaseModel):
 
 
 class SportAdd(BaseModel):
+    """运动新增数据模型：运动新增。"""
     sport_type: str = Field(min_length=1, max_length=30)
     duration: int = Field(ge=1, le=600)
     intensity: Optional[Intensity] = None
@@ -83,6 +112,7 @@ class SportAdd(BaseModel):
 
 
 class SportUpdate(BaseModel):
+    """运动更新数据模型：运动更新。"""
     sport_type: Optional[str] = Field(default=None, min_length=1, max_length=30)
     duration: Optional[int] = Field(default=None, ge=1, le=600)
     intensity: Optional[Intensity] = None
@@ -93,6 +123,7 @@ class SportUpdate(BaseModel):
 
 
 class MedicineAdd(BaseModel):
+    """药品新增数据模型：药品新增。"""
     medicine_name: str = Field(min_length=1, max_length=50)
     dosage: Optional[str] = Field(default=None, max_length=30)
     is_taken: bool = True
@@ -103,6 +134,7 @@ class MedicineAdd(BaseModel):
 
 
 class MedicineUpdate(BaseModel):
+    """药品更新数据模型：药品更新。"""
     medicine_name: Optional[str] = Field(default=None, min_length=1, max_length=50)
     dosage: Optional[str] = Field(default=None, max_length=30)
     is_taken: Optional[bool] = None
@@ -113,16 +145,19 @@ class MedicineUpdate(BaseModel):
 
 
 class MedicineTakenUpdate(BaseModel):
+    """药品已服用更新数据模型：药品已服用更新。"""
     is_taken: bool
 
 
 class WeRunData(BaseModel):
+    """WeRun数据数据模型：We执行数据。"""
     code: str = Field(min_length=1, max_length=128)
     encryptedData: str = Field(min_length=1, max_length=10000)
     iv: str = Field(min_length=1, max_length=128)
 
 
 class HealthObservationCreate(BaseModel):
+    """健康观测记录创建数据模型：健康检查观测记录创建。"""
     kind: Literal["weight", "blood_pressure", "sleep", "symptom"]
     value: Optional[float] = Field(default=None, allow_inf_nan=False)
     systolic: Optional[int] = None
@@ -136,6 +171,16 @@ class HealthObservationCreate(BaseModel):
     @field_validator("text", "remark")
     @classmethod
     def strip_optional_text(cls, value):
+        """去除可选文本。
+
+        功能说明：去除可选文本。
+
+        参数：
+            value：数值。
+
+        返回：
+            返回处理结果。
+        """
         if value is None:
             return None
         value = value.strip()
@@ -143,6 +188,16 @@ class HealthObservationCreate(BaseModel):
 
     @model_validator(mode="after")
     def validate_payload(self):
+        """校验数据。
+
+        功能说明：校验数据。
+
+        返回：
+            返回处理结果。
+
+        异常：
+            ValueError：参数取值不合法时抛出。
+        """
         if self.kind == "weight":
             if self.value is None or not 20 <= self.value <= 300:
                 raise ValueError("体重需在20-300 kg之间")
@@ -170,6 +225,13 @@ class HealthObservationCreate(BaseModel):
         return self
 
     def record_values(self) -> dict:
+        """记录数值。
+
+        功能说明：记录数值。
+
+        返回：
+            dict：函数处理结果。
+        """
         unit = {
             "weight": "kg",
             "sleep": "hours",
@@ -189,6 +251,7 @@ class HealthObservationCreate(BaseModel):
 
 
 class MedicineStockRestock(BaseModel):
+    """药品库存Restock数据模型：药品库存补货。"""
     quantity: float = Field(gt=0, le=100000, allow_inf_nan=False)
     unit: Optional[StockUnit] = None
     note: Optional[str] = Field(default=None, max_length=300)
@@ -196,6 +259,16 @@ class MedicineStockRestock(BaseModel):
     @field_validator("note")
     @classmethod
     def strip_note(cls, value):
+        """去除备注。
+
+        功能说明：去除备注。
+
+        参数：
+            value：数值。
+
+        返回：
+            返回处理结果。
+        """
         return value.strip() or None if value is not None else None
 
 __all__ = ['GlucoseAdd', 'GlucoseUpdate', 'DietAdd', 'DietUpdate', 'SportAdd', 'SportUpdate', 'MedicineAdd', 'MedicineUpdate', 'MedicineTakenUpdate', 'WeRunData', 'HealthObservationCreate', 'MedicineStockRestock']

@@ -1,3 +1,5 @@
+"""饮食模板数据访问层（Repository）：封装数据库查询与写入操作，供路由层与服务层调用，隔离 SQL / ORM 细节。
+"""
 from datetime import datetime
 from typing import Optional
 
@@ -9,6 +11,16 @@ from app.db.repositories.common import PageResult, page_payload
 
 
 def template_payload(item: DietTemplate) -> dict:
+    """模板数据。
+
+    功能说明：模板数据。
+
+    参数：
+        item（DietTemplate，饮食模板）：单条数据对象。
+
+    返回：
+        dict：函数处理结果。
+    """
     return {
         "id": item.id,
         "name": item.name,
@@ -27,6 +39,16 @@ def template_payload(item: DietTemplate) -> dict:
 
 
 def record_payload(item: DietRecord) -> dict:
+    """记录数据。
+
+    功能说明：记录数据。
+
+    参数：
+        item（DietRecord，饮食记录）：单条数据对象。
+
+    返回：
+        dict：函数处理结果。
+    """
     return {
         "id": item.id,
         "meal_type": item.meal_type,
@@ -43,6 +65,20 @@ def record_payload(item: DietRecord) -> dict:
 
 
 async def create_template(username: str, values: dict) -> dict:
+    """创建模板。
+
+    功能说明：创建模板。
+
+    参数：
+        username（str）：用户名。
+        values（dict）：数值。
+
+    返回：
+        dict：函数处理结果。
+
+    异常：
+        ValueError：参数取值不合法时抛出。
+    """
     async with AsyncSessionLocal() as session:
         item = DietTemplate(username=username, **values)
         session.add(item)
@@ -60,6 +96,21 @@ async def create_template_from_record(
     record_id: int,
     name: Optional[str] = None,
 ) -> Optional[dict]:
+    """创建模板从记录。
+
+    功能说明：创建模板从记录。
+
+    参数：
+        username（str）：用户名。
+        record_id（int）：记录 ID。
+        name（Optional[str]，str）：名称。
+
+    返回：
+        Optional[dict]（dict）：函数处理结果。
+
+    异常：
+        ValueError：参数取值不合法时抛出。
+    """
     async with AsyncSessionLocal() as session:
         record = await session.scalar(
             select(DietRecord).where(
@@ -98,6 +149,19 @@ async def list_templates(
     page_size: int = 20,
     search: Optional[str] = None,
 ) -> dict:
+    """列出模板。
+
+    功能说明：列出模板。
+
+    参数：
+        username（str）：用户名。
+        page（int）：页码。
+        page_size（int）：每页数量。
+        search（Optional[str]，str）：搜索。
+
+    返回：
+        dict：函数处理结果。
+    """
     page = max(1, page)
     page_size = min(max(1, page_size), 100)
     conditions = [DietTemplate.username == username]
@@ -123,6 +187,21 @@ async def list_templates(
 
 
 async def update_template(username: str, template_id: int, values: dict) -> Optional[dict]:
+    """更新模板。
+
+    功能说明：更新模板。
+
+    参数：
+        username（str）：用户名。
+        template_id（int）：记录 ID。
+        values（dict）：数值。
+
+    返回：
+        Optional[dict]（dict）：函数处理结果。
+
+    异常：
+        ValueError：参数取值不合法时抛出。
+    """
     async with AsyncSessionLocal() as session:
         item = await session.scalar(
             select(DietTemplate).where(
@@ -145,6 +224,17 @@ async def update_template(username: str, template_id: int, values: dict) -> Opti
 
 
 async def delete_template(username: str, template_id: int) -> bool:
+    """删除模板。
+
+    功能说明：删除模板。
+
+    参数：
+        username（str）：用户名。
+        template_id（int）：记录 ID。
+
+    返回：
+        bool：函数处理结果。
+    """
     async with AsyncSessionLocal() as session:
         item = await session.scalar(
             select(DietTemplate).where(
@@ -166,6 +256,20 @@ async def create_record_from_template(
     meal_time: Optional[datetime],
     remark: Optional[str],
 ) -> Optional[dict]:
+    """创建记录从模板。
+
+    功能说明：创建记录从模板。
+
+    参数：
+        username（str）：用户名。
+        template_id（int）：记录 ID。
+        meal_type（Optional[str]，str）：类型。
+        meal_time（Optional[datetime]，datetime）：餐次时间。
+        remark（Optional[str]，str）：备注。
+
+    返回：
+        Optional[dict]（dict）：函数处理结果。
+    """
     async with AsyncSessionLocal() as session:
         template = await session.scalar(
             select(DietTemplate).where(

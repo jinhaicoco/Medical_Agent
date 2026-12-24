@@ -1,3 +1,5 @@
+<!-- 「饮食分析」页面结构模板（WXML）：定义页面布局、组件与数据绑定。 -->
+
 <view class="container">
   <!-- 日期选择：可翻动的日历条 -->
   <view class="date-picker-section">

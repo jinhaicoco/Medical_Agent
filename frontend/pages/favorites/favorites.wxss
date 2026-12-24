@@ -1,3 +1,7 @@
+/**
+ * 「我的收藏」页面样式表（WXSS）：定义页面布局与视觉样式。
+ */
+
 @import "../../styles/subpage.wxss";
 
 .tab-scroll {

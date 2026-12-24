@@ -1,3 +1,5 @@
+"""知识库加载与切分模块：读取医学知识文档并切分为可检索的文本块。
+"""
 import logging
 from pathlib import Path
 from langchain_community.document_loaders import Docx2txtLoader,DirectoryLoader
@@ -11,6 +13,20 @@ logger = logging.getLogger(__name__)
 
 @lru_cache(maxsize=1)
 def init_document(doc_path=str(APP_DIR / "agent" / "knowledge_base")):
+    """初始化文档。
+
+    功能说明：初始化文档。
+
+    参数：
+        doc_path：doc路径。
+
+    返回：
+        返回处理结果。
+
+    异常：
+        ValueError：参数取值不合法时抛出。
+        FileNotFoundError：出现该错误时抛出，具体条件见函数内 raise 语句。
+    """
     doc_path=Path(doc_path)
     if not doc_path.exists():
         raise FileNotFoundError(doc_path)
@@ -22,6 +38,16 @@ def init_document(doc_path=str(APP_DIR / "agent" / "knowledge_base")):
 
 
 def cut_chunks(doc):
+    """切分chunks。
+
+    功能说明：切分chunks。
+
+    参数：
+        doc：入参 doc。
+
+    返回：
+        返回处理结果。
+    """
     spliter=RecursiveCharacterTextSplitter(
         chunk_size=750,chunk_overlap=150)
     chunks=spliter.split_documents(documents=doc)
@@ -29,6 +55,16 @@ def cut_chunks(doc):
 
 @lru_cache(maxsize=1)
 def init_embedding():
+    """初始化嵌入。
+
+    功能说明：初始化嵌入。
+
+    返回：
+        返回处理结果。
+
+    异常：
+        FileNotFoundError：出现该错误时抛出，具体条件见函数内 raise 语句。
+    """
     embedding_path=str(APP_DIR/"agent"/"embedding_models"/"BAAI"/'bge-base-zh-v1___5')
     embedding_path=Path(embedding_path)
     if not embedding_path.exists():
@@ -39,6 +75,16 @@ def init_embedding():
     return embedding
 
 def init_vector():
+    """初始化向量。
+
+    功能说明：初始化向量。
+
+    返回：
+        返回处理结果。
+
+    异常：
+        RuntimeError：运行环境或状态异常时抛出。
+    """
     db_file=Path(settings.vector_dir)/"chroma.sqlite3"
     embedding=init_embedding()
     if db_file.exists():
@@ -73,6 +119,4 @@ def init_vector():
 
     logger.info(f"向量库构建完成，共 {total} 条")
     return vector
-
-
 

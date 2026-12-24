@@ -1,3 +1,7 @@
+/**
+ * 「使用引导」页面逻辑（JS）。
+ */
+
 Page({
   data: {
     steps: [
@@ -52,20 +56,41 @@ Page({
     ],
   },
 
+  /**
+   * 跳转到步数页面
+   *
+   * @param {Object} e 事件对象
+   * @returns {Object} 封装后的结果对象
+   */
   goStep(e) {
     const route = e.currentTarget.dataset.route;
     if (!route) return;
     wx.navigateTo({ url: route });
   },
 
+  /**
+   * 跳转到帮助中心页面
+   *
+   * @returns {Object} 封装后的结果对象
+   */
   goHelp() {
     wx.navigateTo({ url: '/pages/help/help' });
   },
 
+  /**
+   * 跳转到文章页面
+   *
+   * @returns {Object} 封装后的结果对象
+   */
   goArticle() {
     wx.navigateTo({ url: '/pages/science/science' });
   },
 
+  /**
+   * 页面生命周期：用户点击分享时触发，返回分享内容
+   *
+   * @returns {void} 无返回值
+   */
   onShareAppMessage() {
     return {
       title: '糖康智护使用指南',

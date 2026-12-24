@@ -1,3 +1,14 @@
+"""个人资料接口路由模块（FastAPI APIRouter）。
+
+包含以下接口：
+- GET /user/info：获取用户信息
+- PUT /user/info：更新个人资料
+- PUT /user/change-password：变更密码
+- POST /user/privacy-consent：接受privacy
+- GET /user/export：导出健康数据
+- POST /user/avatar：上传头像
+- DELETE /user：删除账户
+"""
 import asyncio
 import uuid
 from contextlib import AsyncExitStack
@@ -55,6 +66,16 @@ router = APIRouter(tags=["用户资料"])
 
 @router.get("/user/info")
 async def get_user_info(current_user: User = Depends(get_current_user)):
+    """获取用户信息（接口 GET /user/info）。
+
+    功能说明：后端接口 GET /user/info 的处理函数，获取用户信息并返回结果。
+
+    参数：
+        current_user（User，用户）：当前登录用户。
+
+    返回：
+        返回处理结果（结构见调用处）。
+    """
     return user_payload(current_user)
 
 
@@ -65,6 +86,21 @@ async def update_profile(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
+    """更新个人资料（接口 PUT /user/info）。
+
+    功能说明：后端接口 PUT /user/info 的处理函数，更新个人资料并返回结果。
+
+    参数：
+        item（UpdateProfile，更新资料）：单条数据对象。
+        current_user（User，用户）：当前登录用户。
+        db（AsyncSession，Async会话）：数据库会话对象。
+
+    返回：
+        返回处理结果（结构见调用处）。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     values = item.model_dump(exclude_unset=True)
     if "age" in values:
         current_user.age_known = values["age"] is not None
@@ -95,6 +131,21 @@ async def change_password(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
+    """变更密码（接口 PUT /user/change-password）。
+
+    功能说明：后端接口 PUT /user/change-password 的处理函数，变更密码并返回结果。
+
+    参数：
+        item（ChangePassword，Change密码）：单条数据对象。
+        current_user（User，用户）：当前登录用户。
+        db（AsyncSession，Async会话）：数据库会话对象。
+
+    返回：
+        dict：包含 msg 字段的响应字典。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     if not await asyncio.to_thread(verify_password, item.old_password, current_user.hashed_password):
         raise HTTPException(status_code=400, detail="原密码错误")
     if await asyncio.to_thread(verify_password, item.new_password, current_user.hashed_password):
@@ -107,6 +158,17 @@ async def change_password(
 
 @router.post("/user/privacy-consent")
 async def accept_privacy(current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    """接受privacy（接口 POST /user/privacy-consent）。
+
+    功能说明：后端接口 POST /user/privacy-consent 的处理函数，接受privacy并返回结果。
+
+    参数：
+        current_user（User，用户）：当前登录用户。
+        db（AsyncSession，Async会话）：数据库会话对象。
+
+    返回：
+        dict：包含 msg、privacy_accepted_at 字段的响应字典。
+    """
     current_user.privacy_accepted_at = datetime.now()
     current_user.updated_at = datetime.now()
     await db.commit()
@@ -121,6 +183,23 @@ async def export_health_data(
     start: Optional[date] = Query(None),
     end: Optional[date] = Query(None),
 ):
+    """导出健康数据（接口 GET /user/export）。
+
+    功能说明：后端接口 GET /user/export 的处理函数，导出健康数据并返回结果。
+
+    参数：
+        request（Request，请求）：请求对象。
+        current_user（User，用户）：当前登录用户。
+        db（AsyncSession，Async会话）：数据库会话对象。
+        start（Optional[date]，date）：开始。
+        end（Optional[date]，date）：结束。
+
+    返回：
+        返回处理结果（结构见调用处）。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     start_dt, end_dt = optional_date_range(start, end, max_days=366)
     try:
         archive, row_count = await build_health_export(
@@ -167,6 +246,21 @@ async def upload_avatar(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
+    """上传头像（接口 POST /user/avatar）。
+
+    功能说明：后端接口 POST /user/avatar 的处理函数，上传头像并返回结果。
+
+    参数：
+        file（UploadFile）：文件。
+        current_user（User，用户）：当前登录用户。
+        db（AsyncSession，Async会话）：数据库会话对象。
+
+    返回：
+        dict：包含 avatar_url 字段的响应字典。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     content = await file.read(settings.MAX_IMAGE_BYTES + 1)
     if not content:
         raise HTTPException(status_code=400, detail="图片内容为空")
@@ -197,6 +291,21 @@ async def delete_account(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
+    """删除账户（接口 DELETE /user）。
+
+    功能说明：后端接口 DELETE /user 的处理函数，删除账户并返回结果。
+
+    参数：
+        item（DeleteAccount，删除Account）：单条数据对象。
+        current_user（User，用户）：当前登录用户。
+        db（AsyncSession，Async会话）：数据库会话对象。
+
+    返回：
+        dict：包含 msg 字段的响应字典。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     if item.password:
         if not await asyncio.to_thread(verify_password, item.password, current_user.hashed_password):
             raise HTTPException(status_code=400, detail="密码验证失败")

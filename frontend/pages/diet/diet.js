@@ -70,6 +70,11 @@ Page({
     foodMatches: [],
   },
 
+  /**
+   * 页面生命周期：加载页面时触发，读取并初始化页面参数
+   *
+   * @returns {void} 无返回值
+   */
   onLoad: function () {
     this.pendingMeal = '午餐';
     this.dailyMap = wx.getStorageSync(STORAGE_KEY) || {};
@@ -79,6 +84,11 @@ Page({
     this.loadDietHistory();
   },
 
+  /**
+   * 页面生命周期：页面每次显示时触发，用于刷新数据
+   *
+   * @returns {void} 无返回值
+   */
   onShow: function () {
     this.setData({ elderMode: app.globalData.elderMode });
     // 从登录页返回后重新拉取（已登录时合并后端记录）
@@ -87,10 +97,22 @@ Page({
 
   // ============ 日期相关 ============
 
+  /**
+   * 补零2
+   *
+   * @param {*} n 传入的 n
+   * @returns {string} 处理后的字符串
+   */
   pad2: function (n) {
     return n < 10 ? '0' + n : '' + n;
   },
 
+  /**
+   * 格式化日期文本
+   *
+   * @param {string} dateStr 日期字符串
+   * @returns {string} 处理后的字符串
+   */
   formatDateText: function (dateStr) {
     if (!dateStr) return '';
     const parts = dateStr.split('-');
@@ -143,6 +165,12 @@ Page({
     });
   },
 
+  /**
+   * 处理天数点击事件
+   *
+   * @param {Object} e 事件对象
+   * @returns {Object} 封装后的结果对象
+   */
   onDayTap: function (e) {
     const date = e.currentTarget.dataset.date;
     if (date && date !== this.data.selectedDate) {
@@ -150,14 +178,30 @@ Page({
     }
   },
 
+  /**
+   * 处理上一个天数事件
+   *
+   * @returns {Promise<*>} 异步处理结果
+   */
   onPrevDay: function () {
     this.shiftDay(-1);
   },
 
+  /**
+   * 处理下一个天数事件
+   *
+   * @returns {Promise<*>} 异步处理结果
+   */
   onNextDay: function () {
     this.shiftDay(1);
   },
 
+  /**
+   * 切换天数
+   *
+   * @param {*} delta 传入的 delta
+   * @returns {Promise<*>} 异步处理结果
+   */
   shiftDay: function (delta) {
     const d = new Date(this.data.selectedDate.replace(/-/g, '/'));
     d.setDate(d.getDate() + delta);
@@ -165,6 +209,12 @@ Page({
     this.selectDate(key);
   },
 
+  /**
+   * 处理日期变更事件
+   *
+   * @param {Object} e 事件对象
+   * @returns {Promise<*>} 异步处理结果
+   */
   onDateChange: function (e) {
     this.selectDate(e.detail.value);
   },
@@ -197,6 +247,12 @@ Page({
       placeholderText: '请输入食物名称（1-50字）',
       confirmText: '保存',
       confirmColor: '#3A7BFF',
+      /**
+       * 接口调用成功的回调函数
+       *
+       * @param {Object} res 接口返回结果
+       * @returns {void} 无返回值
+       */
       success: async (res) => {
         if (!res.confirm) return;
         const name = String(res.content || '').trim();
@@ -241,6 +297,12 @@ Page({
       content: `确定删除「${record.foodName || '该记录'}」吗？`,
       confirmText: '删除',
       confirmColor: '#E5484D',
+      /**
+       * 接口调用成功的回调函数
+       *
+       * @param {Object} res 接口返回结果
+       * @returns {void} 无返回值
+       */
       success: async (res) => {
         if (!res.confirm) return;
         try {
@@ -264,6 +326,12 @@ Page({
 
   // ============ 当日统计 ============
 
+  /**
+   * 计算总数
+   *
+   * @param {Array} records 记录列表
+   * @returns {Promise<*>} 异步处理结果
+   */
   computeTotals: function (records) {
     if (!records.length) {
       return { sugarLoad: '--', purineLoad: '--', caloriesLeft: CALORIE_BUDGET };
@@ -283,6 +351,12 @@ Page({
     };
   },
 
+  /**
+   * 构建餐次
+   *
+   * @param {Array} records 记录列表
+   * @returns {Promise<*>} 异步处理结果
+   */
   buildMeals: function (records) {
     const counts = {};
     records.forEach((r) => {
@@ -296,6 +370,12 @@ Page({
 
   // ============ 拍照 / 识别 ============
 
+  /**
+   * 处理照片上传事件
+   *
+   * @param {Object} e 事件对象
+   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   */
   onPhotoUpload: function (e) {
     const meal = (e && e.currentTarget && e.currentTarget.dataset.meal) || this.pendingMeal || '午餐';
     this.pendingMeal = meal;
@@ -306,6 +386,12 @@ Page({
         content: '拍照识别由云端视觉模型完成，登录后才能使用。',
         confirmText: '去登录',
         cancelText: '暂不',
+        /**
+         * 接口调用成功的回调函数
+         *
+         * @param {Object} res 接口返回结果
+         * @returns {void} 无返回值
+         */
         success: (res) => {
           if (res.confirm) {
             wx.navigateTo({ url: '/pages/login/login' });
@@ -321,6 +407,12 @@ Page({
       mediaType: ['image'],
       sourceType: ['camera', 'album'],
       sizeType: ['compressed'],
+      /**
+       * 接口调用成功的回调函数
+       *
+       * @param {Object} res 接口返回结果
+       * @returns {void} 无返回值
+       */
       success: (res) => {
         const file = (res.tempFiles && res.tempFiles[0]) || {};
         const photoPath = file.tempFilePath;
@@ -336,6 +428,12 @@ Page({
         });
         that.recognizePhoto(photoPath, meal);
       },
+      /**
+       * 接口调用失败的回调函数
+       *
+       * @param {*} err 传入的 err
+       * @returns {void} 无返回值
+       */
       fail: (err) => {
         if (err && err.errMsg && err.errMsg.indexOf('cancel') > -1) return;
         console.error('选择图片失败:', err);
@@ -358,6 +456,12 @@ Page({
       const grams = rawGrams > 0 && rawGrams <= 5000 ? Math.round(rawGrams) : 100;
       const giResult = util.evaluateFoodGI(foodName);
       const mealConfig = this.data.mealTimes.find((m) => m.label === meal);
+      /**
+       * 转换为数字空值
+       *
+       * @param {*} value 数值或取值
+       * @returns {Promise<*>} 异步处理结果
+       */
       const toNumberOrNull = (value) => {
         if (value === null || value === undefined || value === '') return null;
         const num = Number(value);
@@ -453,6 +557,12 @@ Page({
 
     const grams = Number(food.default_weight) > 0 ? Number(food.default_weight) : 100;
     const factor = grams / 100;
+    /**
+     * 缩放
+     *
+     * @param {*} value 数值或取值
+     * @returns {*} 函数处理结果
+     */
     const scale = (value) => {
       if (value === null || value === undefined || value === '') return null;
       const num = Number(value);
@@ -556,6 +666,12 @@ Page({
 
   // ============ 手动录入 ============
 
+  /**
+   * 切换输入模式
+   *
+   * @param {Object} e 事件对象
+   * @returns {void} 无返回值
+   */
   switchInputMode: function (e) {
     this.setData({
       inputMode: e.currentTarget.dataset.mode,
@@ -564,18 +680,41 @@ Page({
     });
   },
 
+  /**
+   * 处理字段输入事件
+   *
+   * @param {Object} e 事件对象
+   * @returns {void} 无返回值
+   */
   onFieldInput: function (e) {
     this.setData({ [`formData.${e.currentTarget.dataset.field}`]: e.detail.value });
   },
 
+  /**
+   * 处理单元变更事件
+   *
+   * @param {Object} e 事件对象
+   * @returns {void} 无返回值
+   */
   onUnitChange: function (e) {
     this.setData({ 'formData.unitIndex': parseInt(e.detail.value) });
   },
 
+  /**
+   * 选择餐次时间
+   *
+   * @param {Object} e 事件对象
+   * @returns {void} 无返回值
+   */
   selectMealTime: function (e) {
     this.setData({ 'formData.mealTime': e.currentTarget.dataset.value });
   },
 
+  /**
+   * 开始分析
+   *
+   * @returns {void} 无返回值
+   */
   startAnalysis: function () {
     const { foodName, amount, unitIndex, mealTime } = this.data.formData;
     if (!foodName.trim()) {
@@ -708,6 +847,11 @@ Page({
     }
   },
 
+  /**
+   * 加载饮食历史
+   *
+   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   */
   loadDietHistory: async function () {
     const local = wx.getStorageSync('dietHistory') || [];
     this.setData({ dietHistory: local });
@@ -796,6 +940,11 @@ Page({
     }
   },
 
+  /**
+   * 页面生命周期：用户点击分享时触发，返回分享内容
+   *
+   * @returns {void} 无返回值
+   */
   onShareAppMessage: function () {
     return {
       title: '糖康智护 - 饮食健康分析',

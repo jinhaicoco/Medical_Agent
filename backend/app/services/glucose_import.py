@@ -35,10 +35,24 @@ HEADER_ALIASES = {
 
 
 class GlucoseImportError(ValueError):
+    """GlucoseImportError 业务异常类：血糖导入错误异常类。"""
     pass
 
 
 def _decode_csv(content: bytes) -> str:
+    """解码CSV。
+
+    功能说明：解码CSV。
+
+    参数：
+        content（bytes）：内容。
+
+    返回：
+        str：函数处理结果。
+
+    异常：
+        GlucoseImportError：出现该错误时抛出，具体条件见函数内 raise 语句。
+    """
     if not content:
         raise GlucoseImportError("CSV 文件为空")
     for encoding in ("utf-8-sig", "gb18030"):
@@ -50,6 +64,19 @@ def _decode_csv(content: bytes) -> str:
 
 
 def _parse_datetime(value: str) -> datetime:
+    """解析日期时间。
+
+    功能说明：解析日期时间。
+
+    参数：
+        value（str）：数值。
+
+    返回：
+        datetime：函数处理结果。
+
+    异常：
+        ValueError：参数取值不合法时抛出。
+    """
     raw = value.strip()
     if not raw:
         raise ValueError("记录时间不能为空")
@@ -83,6 +110,19 @@ def _parse_datetime(value: str) -> datetime:
 
 
 def _normalized_headers(fieldnames: Optional[list[str]]) -> dict[str, str]:
+    """规范化请求头。
+
+    功能说明：规范化请求头。
+
+    参数：
+        fieldnames（Optional[list[str]]，列表）：入参 fieldnames。
+
+    返回：
+        dict[str, str]（dictstrstr）：函数处理结果。
+
+    异常：
+        GlucoseImportError：出现该错误时抛出，具体条件见函数内 raise 语句。
+    """
     if not fieldnames:
         raise GlucoseImportError("CSV 缺少表头")
     normalized = {}
@@ -102,6 +142,21 @@ def _normalized_headers(fieldnames: Optional[list[str]]) -> dict[str, str]:
 
 
 def parse_glucose_csv(content: bytes, source: str) -> tuple[list[dict], int]:
+    """解析血糖CSV。
+
+    功能说明：解析血糖CSV。
+
+    参数：
+        content（bytes）：内容。
+        source（str）：来源。
+
+    返回：
+        tuple[list[dict], int]（tuplelistdictint）：函数处理结果。
+
+    异常：
+        GlucoseImportError：出现该错误时抛出，具体条件见函数内 raise 语句。
+        ValueError：参数取值不合法时抛出。
+    """
     text = _decode_csv(content)
     try:
         dialect = csv.Sniffer().sniff(text[:8192], delimiters=",;\t")
@@ -173,6 +228,21 @@ def parse_glucose_csv(content: bytes, source: str) -> tuple[list[dict], int]:
 
 
 async def import_glucose_csv(username: str, content: bytes, source: str) -> dict:
+    """导入血糖CSV。
+
+    功能说明：导入血糖CSV。
+
+    参数：
+        username（str）：用户名。
+        content（bytes）：内容。
+        source（str）：来源。
+
+    返回：
+        dict：函数处理结果。
+
+    异常：
+        GlucoseImportError：出现该错误时抛出，具体条件见函数内 raise 语句。
+    """
     rows, total_rows = parse_glucose_csv(content, source)
     source_ids = [row["source_record_id"] for row in rows]
     async with AsyncSessionLocal() as session:

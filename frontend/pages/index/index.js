@@ -226,6 +226,11 @@ Page({
       return false;
     };
 
+    /**
+     * 应用空
+     *
+     * @returns {Promise<*>} 异步处理结果
+     */
     const applyEmpty = () => {
       that.setData({
         latestBloodSugar: null,

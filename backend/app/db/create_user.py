@@ -14,6 +14,19 @@ from app.db.models import AsyncSessionLocal, Gender, User, engine
 
 
 def _age(value: str) -> int:
+    """年龄。
+
+    功能说明：年龄。
+
+    参数：
+        value（str）：数值。
+
+    返回：
+        int：函数处理结果。
+
+    异常：
+        ArgumentTypeError：出现该错误时抛出，具体条件见函数内 raise 语句。
+    """
     try:
         age = int(value)
     except ValueError as exc:
@@ -24,6 +37,19 @@ def _age(value: str) -> int:
 
 
 def _gender(value: str) -> Gender:
+    """性别。
+
+    功能说明：性别。
+
+    参数：
+        value（str）：数值。
+
+    返回：
+        Gender：函数处理结果。
+
+    异常：
+        ArgumentTypeError：出现该错误时抛出，具体条件见函数内 raise 语句。
+    """
     normalized = value.strip().lower()
     if normalized in {"0", "female", "女"}:
         return Gender.FeMale
@@ -33,6 +59,13 @@ def _gender(value: str) -> Gender:
 
 
 def _build_parser() -> argparse.ArgumentParser:
+    """构建解析器。
+
+    功能说明：构建解析器。
+
+    返回：
+        argparse.ArgumentParser（argparseArgumentParser）：函数处理结果。
+    """
     parser = argparse.ArgumentParser(description="幂等创建用户")
     parser.add_argument("--username", required=True, help="用户名")
     parser.add_argument("--password", required=True, help="明文密码（仅用于首次创建）")
@@ -74,6 +107,13 @@ async def add_data(
 
 
 def main() -> None:
+    """程序入口。
+
+    功能说明：程序入口。
+
+    返回：
+        无返回值（None）。
+    """
     parser = _build_parser()
     args = parser.parse_args()
     if not re.fullmatch(r"[\w\u4e00-\u9fa5]{3,20}", args.username):

@@ -28,9 +28,20 @@ App({
         source: `url("${fontData}")`,
         global: true,
         scopes: ['webview'],
+        /**
+         * 接口调用成功的回调函数
+         *
+         * @returns {void} 无返回值
+         */
         success: () => {
           console.log('[font] 思源黑体加载成功');
         },
+        /**
+         * 接口调用失败的回调函数
+         *
+         * @param {*} err 传入的 err
+         * @returns {void} 无返回值
+         */
         fail: (err) => {
           console.warn('[font] 思源黑体加载失败，已回退系统字体', err);
         },

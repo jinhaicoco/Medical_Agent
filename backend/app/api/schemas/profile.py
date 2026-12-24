@@ -1,3 +1,7 @@
+"""个人资料相关的 Pydantic 数据模型定义：用于请求参数校验与响应数据序列化。
+
+包含模型：TkUserRegister、TkProfileUpdate、UpdateProfile。
+"""
 from __future__ import annotations
 
 import re
@@ -13,6 +17,7 @@ from app.api.schemas.common import _clock_values  # noqa: F401
 
 
 class TkUserRegister(BaseModel):
+    """糖康用户注册数据模型：糖康用户注册。"""
     username: str = Field(min_length=3, max_length=50, pattern=r"^[\w\u4e00-\u9fa5]+$")
     phone: str = Field(min_length=11, max_length=20)
     password: str = Field(min_length=6, max_length=72)
@@ -26,10 +31,21 @@ class TkUserRegister(BaseModel):
     @field_validator("nickname")
     @classmethod
     def strip_nickname(cls, value):
+        """去除昵称。
+
+        功能说明：去除昵称。
+
+        参数：
+            value：数值。
+
+        返回：
+            返回处理结果。
+        """
         return value.strip() or None if value is not None else None
 
 
 class TkProfileUpdate(BaseModel):
+    """糖康资料更新数据模型：糖康个人资料更新。"""
     nickname: Optional[str] = Field(default=None, min_length=1, max_length=50)
     avatar_url: Optional[str] = Field(default=None, max_length=255)
     # 旧版小程序只提交年龄，服务端换算为生日存储
@@ -51,6 +67,16 @@ class TkProfileUpdate(BaseModel):
 
     @model_validator(mode="after")
     def validate_targets(self):
+        """校验目标。
+
+        功能说明：校验目标。
+
+        返回：
+            返回处理结果。
+
+        异常：
+            ValueError：参数取值不合法时抛出。
+        """
         if (
             self.target_glucose_min is not None
             and self.target_glucose_max is not None
@@ -61,6 +87,7 @@ class TkProfileUpdate(BaseModel):
 
 
 class UpdateProfile(BaseModel):
+    """更新资料数据模型：更新个人资料。"""
     age: Optional[int] = Field(default=None, ge=0, le=120)
     gender: Optional[int] = Field(default=None, ge=0, le=1)
     nickname: Optional[str] = Field(default=None, min_length=1, max_length=50)
@@ -78,11 +105,31 @@ class UpdateProfile(BaseModel):
     @field_validator("age")
     @classmethod
     def normalize_age(cls, value):
+        """规范化年龄。
+
+        功能说明：规范化年龄。
+
+        参数：
+            value：数值。
+
+        返回：
+            返回处理结果。
+        """
         return value if value and value > 0 else None
 
     @field_validator("nickname", "avatar_url")
     @classmethod
     def empty_to_none(cls, value):
+        """空为。
+
+        功能说明：空为。
+
+        参数：
+            value：数值。
+
+        返回：
+            返回处理结果。
+        """
         if isinstance(value, str) and not value.strip():
             return None
         return value.strip() if isinstance(value, str) else value
@@ -90,6 +137,19 @@ class UpdateProfile(BaseModel):
     @field_validator("avatar_url")
     @classmethod
     def validate_avatar_url(cls, value):
+        """校验头像地址。
+
+        功能说明：校验头像地址。
+
+        参数：
+            value：数值。
+
+        返回：
+            返回处理结果。
+
+        异常：
+            ValueError：参数取值不合法时抛出。
+        """
         if value is None:
             return value
         if value.startswith("/uploads/avatars/"):
@@ -102,6 +162,16 @@ class UpdateProfile(BaseModel):
 
     @model_validator(mode="after")
     def validate_targets(self):
+        """校验目标。
+
+        功能说明：校验目标。
+
+        返回：
+            返回处理结果。
+
+        异常：
+            ValueError：参数取值不合法时抛出。
+        """
         if self.target_glucose_min is not None and self.target_glucose_max is not None:
             if self.target_glucose_min >= self.target_glucose_max:
                 raise ValueError("血糖目标下限必须小于上限")

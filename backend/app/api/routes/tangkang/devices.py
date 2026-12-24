@@ -1,3 +1,13 @@
+"""糖康模式（tangkang schema）设备管理接口路由模块（FastAPI APIRouter）。
+
+包含以下接口：
+- GET /devices：列出糖康设备
+- POST /devices：绑定糖康设备
+- PUT /devices/{device_id}：更新糖康设备
+- DELETE /devices/{device_id}：解绑糖康设备
+
+说明：数据读写通过 app.db.tangkang 调用 MySQL 存储过程完成。
+"""
 import aiomysql
 from fastapi import APIRouter, Depends, HTTPException, Query
 
@@ -19,6 +29,16 @@ DEVICE_STATUS_NAME = {1: "正常", 2: "离线", 3: "已解绑"}
 
 
 def _device_payload(row: dict) -> dict:
+    """设备数据。
+
+    功能说明：设备数据。
+
+    参数：
+        row（dict）：行。
+
+    返回：
+        dict：函数处理结果。
+    """
     return {
         "id": int(row["id"]),
         "device_sn": row["device_sn"],
@@ -43,6 +63,19 @@ async def list_tangkang_devices(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
 ):
+    """列出糖康设备（接口 GET /devices）。
+
+    功能说明：后端接口 GET /devices 的处理函数，列出糖康设备并返回结果。
+
+    参数：
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        include_unbound（bool）：入参 include_unbound。
+        page（int）：页码。
+        page_size（int）：每页数量。
+
+    返回：
+        dict：包含 items、total、page、page_size 字段的响应字典。
+    """
     conditions = ["user_id=%s"]
     params: list = [current_user.id]
     if not include_unbound:
@@ -72,6 +105,20 @@ async def bind_tangkang_device(
     item: TkDeviceCreate,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """绑定糖康设备（接口 POST /devices）。
+
+    功能说明：后端接口 POST /devices 的处理函数，绑定糖康设备并返回结果。
+
+    参数：
+        item（TkDeviceCreate，糖康设备创建）：单条数据对象。
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        返回处理结果（结构见调用处）。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     async with tangkang.connection() as conn:
         try:
             await conn.begin()
@@ -137,6 +184,21 @@ async def update_tangkang_device(
     item: TkDeviceUpdate,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """更新糖康设备（接口 PUT /devices/{device_id}）。
+
+    功能说明：后端接口 PUT /devices/{device_id} 的处理函数，更新糖康设备并返回结果。
+
+    参数：
+        device_id（int）：记录 ID。
+        item（TkDeviceUpdate，糖康设备更新）：单条数据对象。
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        返回处理结果（结构见调用处）。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     values = item.model_dump(exclude_unset=True)
     assignments = []
     params = []
@@ -172,6 +234,20 @@ async def unbind_tangkang_device(
     device_id: int,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """解绑糖康设备（接口 DELETE /devices/{device_id}）。
+
+    功能说明：后端接口 DELETE /devices/{device_id} 的处理函数，解绑糖康设备并返回结果。
+
+    参数：
+        device_id（int）：记录 ID。
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        dict：包含 msg 字段的响应字典。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     affected = await tangkang.execute(
         """
         UPDATE tk_user_device SET status=3, unbind_at=NOW()

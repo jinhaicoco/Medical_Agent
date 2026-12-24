@@ -16,6 +16,19 @@ PASSWORD = "123456"
 
 
 async def call(client, method, path, **kwargs):
+    """调用。
+
+    功能说明：调用。
+
+    参数：
+        client：客户端。
+        method：方法。
+        path：路径。
+        **kwargs：关键字参数字典。
+
+    返回：
+        返回处理结果。
+    """
     resp = await client.request(method, f"{BASE}{path}", **kwargs)
     try:
         body = resp.json()
@@ -26,6 +39,13 @@ async def call(client, method, path, **kwargs):
 
 
 async def main():
+    """程序入口。
+
+    功能说明：程序入口。
+
+    返回：
+        无返回值（None）。
+    """
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url=BASE, timeout=120) as c:
         await call(c, "POST", "/register",

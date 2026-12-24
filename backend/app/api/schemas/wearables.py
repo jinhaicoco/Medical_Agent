@@ -1,3 +1,7 @@
+"""穿戴设备相关的 Pydantic 数据模型定义：用于请求参数校验与响应数据序列化。
+
+包含模型：HealthConnectRecordIn、HealthConnectSyncBatch。
+"""
 from __future__ import annotations
 
 import re
@@ -13,6 +17,7 @@ from app.api.schemas.common import _clock_values  # noqa: F401
 
 
 class HealthConnectRecordIn(BaseModel):
+    """健康Connect记录In数据模型：健康检查连接记录In。"""
     record_type: WearableRecordType
     external_id: str = Field(min_length=1, max_length=128, pattern=r"^[A-Za-z0-9._:-]+$")
     start_time: datetime
@@ -24,6 +29,19 @@ class HealthConnectRecordIn(BaseModel):
     @field_validator("timezone")
     @classmethod
     def validate_iana_timezone(cls, value):
+        """校验iana时区。
+
+        功能说明：校验iana时区。
+
+        参数：
+            value：数值。
+
+        返回：
+            返回处理结果。
+
+        异常：
+            ValueError：参数取值不合法时抛出。
+        """
         try:
             ZoneInfo(value)
         except (ZoneInfoNotFoundError, ValueError) as exc:
@@ -33,6 +51,19 @@ class HealthConnectRecordIn(BaseModel):
     @field_validator("start_time", "end_time")
     @classmethod
     def normalize_instant(cls, value):
+        """规范化时刻。
+
+        功能说明：规范化时刻。
+
+        参数：
+            value：数值。
+
+        返回：
+            返回处理结果。
+
+        异常：
+            ValueError：参数取值不合法时抛出。
+        """
         if value is None:
             return None
         if value.tzinfo is None:
@@ -45,6 +76,19 @@ class HealthConnectRecordIn(BaseModel):
     @field_validator("metadata")
     @classmethod
     def validate_metadata(cls, value):
+        """校验元数据。
+
+        功能说明：校验元数据。
+
+        参数：
+            value：数值。
+
+        返回：
+            返回处理结果。
+
+        异常：
+            ValueError：参数取值不合法时抛出。
+        """
         if value is None:
             return None
         if any(len(key) > 40 or len(content) > 120 for key, content in value.items()):
@@ -53,6 +97,16 @@ class HealthConnectRecordIn(BaseModel):
 
     @model_validator(mode="after")
     def validate_measurement(self):
+        """校验测量。
+
+        功能说明：校验测量。
+
+        返回：
+            返回处理结果。
+
+        异常：
+            ValueError：参数取值不合法时抛出。
+        """
         end_time = self.end_time or self.start_time
         if end_time < self.start_time:
             raise ValueError("end_time 不能早于 start_time")
@@ -83,6 +137,13 @@ class HealthConnectRecordIn(BaseModel):
         return self
 
     def point_values(self) -> dict:
+        """积分数值。
+
+        功能说明：积分数值。
+
+        返回：
+            dict：函数处理结果。
+        """
         units = {
             "steps_daily": "steps",
             "heart_rate": "bpm",
@@ -104,16 +165,37 @@ class HealthConnectRecordIn(BaseModel):
 
 
 class HealthConnectSyncBatch(BaseModel):
+    """健康ConnectSync批量数据模型：健康检查连接同步批量。"""
     records: list[HealthConnectRecordIn] = Field(min_length=1, max_length=1000)
     app_version: Optional[str] = Field(default=None, max_length=40)
 
     @field_validator("app_version")
     @classmethod
     def strip_app_version(cls, value):
+        """去除应用版本。
+
+        功能说明：去除应用版本。
+
+        参数：
+            value：数值。
+
+        返回：
+            返回处理结果。
+        """
         return value.strip() or None if value is not None else None
 
     @model_validator(mode="after")
     def reject_duplicate_ids(self):
+        """拒绝重复ID 列表。
+
+        功能说明：拒绝重复ID 列表。
+
+        返回：
+            返回处理结果。
+
+        异常：
+            ValueError：参数取值不合法时抛出。
+        """
         keys = [(item.record_type, item.external_id) for item in self.records]
         if len(set(keys)) != len(keys):
             raise ValueError("同一同步批次中包含重复 external_id")

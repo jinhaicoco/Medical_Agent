@@ -27,6 +27,13 @@ _migration_lock: asyncio.Lock | None = None
 
 
 def _get_migration_lock() -> asyncio.Lock:
+    """获取迁移加锁。
+
+    功能说明：获取迁移加锁。
+
+    返回：
+        asyncio.Lock（asyncioLock）：函数处理结果。
+    """
     global _migration_lock
     if _migration_lock is None:
         _migration_lock = asyncio.Lock()
@@ -34,10 +41,31 @@ def _get_migration_lock() -> asyncio.Lock:
 
 
 def _quote(conn, identifier: str) -> str:
+    """报价。
+
+    功能说明：报价。
+
+    参数：
+        conn：入参 conn。
+        identifier（str）：入参 identifier。
+
+    返回：
+        str：函数处理结果。
+    """
     return conn.dialect.identifier_preparer.quote(identifier)
 
 
 def _literal(value: Any) -> str:
+    """literal。
+
+    功能说明：literal。
+
+    参数：
+        value（Any，任意类型）：数值。
+
+    返回：
+        str：函数处理结果。
+    """
     if value is None:
         return "NULL"
     if isinstance(value, bool):
@@ -50,6 +78,16 @@ def _literal(value: Any) -> str:
 
 
 def _column_default(column) -> str | None:
+    """字段默认。
+
+    功能说明：字段默认。
+
+    参数：
+        column：字段。
+
+    返回：
+        str | None（strNone）：函数处理结果。
+    """
     if column.server_default is not None:
         arg = column.server_default.arg
         if isinstance(arg, str):
@@ -68,6 +106,13 @@ def _column_default(column) -> str | None:
 
 
 async def _create_mysql_database_if_needed() -> None:
+    """创建MySQL数据库ifneeded。
+
+    功能说明：创建MySQL数据库ifneeded。
+
+    返回：
+        无返回值（None）。
+    """
     url = make_url(settings.DATABASE_URL)
     if url.get_backend_name() != "mysql" or not url.database:
         return
@@ -90,6 +135,18 @@ async def _create_mysql_database_if_needed() -> None:
 
 
 async def _add_missing_columns(conn, table_name: str, columns) -> set[str]:
+    """新增缺失字段。
+
+    功能说明：新增缺失字段。
+
+    参数：
+        conn：入参 conn。
+        table_name（str）：数据表名称。
+        columns：字段。
+
+    返回：
+        set[str]（setstr）：函数处理结果。
+    """
     existing = await conn.run_sync(lambda sync_conn: {
         item["name"] for item in inspect(sync_conn).get_columns(table_name)
     })
@@ -166,6 +223,21 @@ async def _prepare_legacy_user(conn) -> None:
 
 
 async def _ensure_required_unique_indexes(conn, table_name: str, column_names: list[str]) -> None:
+    """确保必填唯一索引。
+
+    功能说明：确保必填唯一索引。
+
+    参数：
+        conn：入参 conn。
+        table_name（str）：数据表名称。
+        column_names（list[str]，列表）：字段名称。
+
+    返回：
+        无返回值（None）。
+
+    异常：
+        RuntimeError：运行环境或状态异常时抛出。
+    """
     from sqlalchemy import Index
 
     table = Base.metadata.tables[table_name]
@@ -184,6 +256,16 @@ async def _ensure_required_unique_indexes(conn, table_name: str, column_names: l
 
 
 async def _normalize_legacy_values(conn) -> None:
+    """规范化旧版数值。
+
+    功能说明：规范化旧版数值。
+
+    参数：
+        conn：入参 conn。
+
+    返回：
+        无返回值（None）。
+    """
     period_aliases = {
         "餐后两小时": "餐后2h",
         "餐后2小时": "餐后2h",
@@ -211,6 +293,16 @@ async def _normalize_legacy_values(conn) -> None:
 
 
 async def _expire_legacy_invites(conn) -> None:
+    """过期时间旧版邀请。
+
+    功能说明：过期时间旧版邀请。
+
+    参数：
+        conn：入参 conn。
+
+    返回：
+        无返回值（None）。
+    """
     result = await conn.execute(
         text(
             "SELECT id, created_at FROM family_binding "

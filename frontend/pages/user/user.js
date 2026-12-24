@@ -1,3 +1,7 @@
+/**
+ * 「用户中心」页面逻辑（JS）。
+ */
+
 const fontData = require('./font-data');
 const { notices: defaultNotices } = require('../../utils/content');
 const api = require('../../utils/api');
@@ -20,6 +24,11 @@ Page({
     devices: [],
   },
 
+  /**
+   * 页面生命周期：加载页面时触发，读取并初始化页面参数
+   *
+   * @returns {void} 无返回值
+   */
   onLoad() {
     this.loadCustomFont();
   },
@@ -33,9 +42,20 @@ Page({
       source: `url("${fontData}")`,
       global: false,
       scopes: ['webview'],
+      /**
+       * 接口调用成功的回调函数
+       *
+       * @returns {void} 无返回值
+       */
       success: () => {
         this.setData({ fontLoaded: true });
       },
+      /**
+       * 接口调用失败的回调函数
+       *
+       * @param {*} error 错误
+       * @returns {void} 无返回值
+       */
       fail: (error) => {
         console.error('自定义字体加载失败:', error);
       },
@@ -140,6 +160,12 @@ Page({
   handleLogin() {
     wx.navigateTo({
       url: '/pages/login/login',
+      /**
+       * 接口调用失败的回调函数
+       *
+       * @param {*} err 传入的 err
+       * @returns {void} 无返回值
+       */
       fail(err) {
         console.error('跳转登录页失败，请检查 app.json 是否添加了 /pages/login/login', err);
         wx.showToast({
@@ -171,6 +197,12 @@ Page({
         content: '您尚未登录，是否立即前往登录？',
         confirmText: '去登录',
         confirmColor: '#3A7BFF',
+        /**
+         * 接口调用成功的回调函数
+         *
+         * @param {Object} res 接口返回结果
+         * @returns {void} 无返回值
+         */
         success: (res) => {
           if (res.confirm) {
             this.handleLogin();
@@ -218,6 +250,11 @@ Page({
     if (targetUrl) {
       wx.navigateTo({
         url: targetUrl,
+        /**
+         * 接口调用失败的回调函数
+         *
+         * @returns {void} 无返回值
+         */
         fail() {
           // 如果目标页面是 TabBar 页面则采用 switchTab 跳转
           wx.switchTab({ url: targetUrl });
@@ -239,6 +276,12 @@ Page({
         content: '登录后才能绑定设备，是否立即前往登录？',
         confirmText: '去登录',
         confirmColor: '#3A7BFF',
+        /**
+         * 接口调用成功的回调函数
+         *
+         * @param {Object} res 接口返回结果
+         * @returns {void} 无返回值
+         */
         success: (res) => {
           if (res.confirm) this.handleLogin();
         },
@@ -249,6 +292,12 @@ Page({
     wx.scanCode({
       onlyFromCamera: true,
       scanType: ['qrCode', 'barCode'],
+      /**
+       * 接口调用成功的回调函数
+       *
+       * @param {Object} res 接口返回结果
+       * @returns {void} 无返回值
+       */
       success: (res) => {
         const sn = (res.result || '').trim();
         const url = sn
@@ -256,6 +305,12 @@ Page({
           : '/pages/device/add';
         wx.navigateTo({ url });
       },
+      /**
+       * 接口调用失败的回调函数
+       *
+       * @param {*} err 传入的 err
+       * @returns {void} 无返回值
+       */
       fail: (err) => {
         if (err && err.errMsg && err.errMsg.indexOf('cancel') > -1) return;
         wx.showToast({ title: '扫码失败，可手动添加设备', icon: 'none' });
@@ -280,8 +335,19 @@ Page({
       confirmColor: '#FF4D4F',
       cancelText: '取消',
       cancelColor: '#999999',
+      /**
+       * 接口调用成功的回调函数
+       *
+       * @param {Object} res 接口返回结果
+       * @returns {void} 无返回值
+       */
       success: (res) => {
         if (res.confirm) {
+          /**
+           * 完成退出登录
+           *
+           * @returns {Promise<*>} 异步处理结果
+           */
           const finishLogout = () => {
             const app = getApp();
             if (app && app.clearUserInfo) {
@@ -322,6 +388,11 @@ Page({
     wx.navigateTo({ url: '/pages/feedback/feedback' });
   },
 
+  /**
+   * 清空缓存
+   *
+   * @returns {void} 无返回值
+   */
   clearCache() {
     wx.showLoading({ title: '清理中...' });
     setTimeout(() => {
@@ -330,10 +401,20 @@ Page({
     }, 500);
   },
 
+  /**
+   * 关于
+   *
+   * @returns {void} 无返回值
+   */
   about() {
     wx.navigateTo({ url: '/pages/about/about' });
   },
 
+  /**
+   * 隐私
+   *
+   * @returns {void} 无返回值
+   */
   privacy() {
     wx.navigateTo({ url: '/pages/agreement/agreement?type=privacy' });
   },

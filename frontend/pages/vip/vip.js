@@ -1,3 +1,7 @@
+/**
+ * 「会员中心」页面逻辑（JS）。
+ */
+
 const member = require('../../utils/member');
 const api = require('../../utils/api');
 
@@ -47,10 +51,20 @@ Page({
     cloudOrders: [],
   },
 
+  /**
+   * 页面生命周期：页面每次显示时触发，用于刷新数据
+   *
+   * @returns {void} 无返回值
+   */
   onShow() {
     this.loadMemberInfo();
   },
 
+  /**
+   * 渲染本地
+   *
+   * @returns {Promise<*>} 异步处理结果
+   */
   renderLocal() {
     const userInfo = wx.getStorageSync('userInfo') || {};
     const summary = member.getSummary();
@@ -95,6 +109,11 @@ Page({
     });
   },
 
+  /**
+   * 加载成员信息
+   *
+   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   */
   async loadMemberInfo() {
     const userInfo = wx.getStorageSync('userInfo') || {};
 
@@ -417,6 +436,12 @@ Page({
       content: `确认充值 ¥${amount} 到会员钱包？（演示环境直接到账）`,
       confirmText: '确认充值',
       confirmColor: '#3A7BFF',
+      /**
+       * 接口调用成功的回调函数
+       *
+       * @param {Object} res 接口返回结果
+       * @returns {void} 无返回值
+       */
       success: async (res) => {
         if (!res.confirm) return;
         try {
@@ -440,6 +465,12 @@ Page({
       content: `使用 ${template.points} 积分兑换「${template.title}」？`,
       confirmText: '兑换',
       confirmColor: '#3A7BFF',
+      /**
+       * 接口调用成功的回调函数
+       *
+       * @param {Object} res 接口返回结果
+       * @returns {void} 无返回值
+       */
       success: async (res) => {
         if (!res.confirm) return;
         try {
@@ -463,12 +494,24 @@ Page({
       (item) => item.status === 'unused' && product.member_price >= item.min_amount
     );
 
+    /**
+     * 地点订单
+     *
+     * @param {string} couponId 优惠券ID
+     * @returns {Promise<*>} 异步处理结果
+     */
     const placeOrder = (couponId) => {
       wx.showModal({
         title: '确认下单',
         content: `购买「${product.name}」，会员价 ¥${product.member_price.toFixed(2)}，从钱包余额扣除。`,
         confirmText: '确认购买',
         confirmColor: '#3A7BFF',
+        /**
+         * 接口调用成功的回调函数
+         *
+         * @param {Object} res 接口返回结果
+         * @returns {void} 无返回值
+         */
         success: async (res) => {
           if (!res.confirm) return;
           try {
@@ -494,6 +537,12 @@ Page({
     );
     wx.showActionSheet({
       itemList,
+      /**
+       * 接口调用成功的回调函数
+       *
+       * @param {Object} res 接口返回结果
+       * @returns {void} 无返回值
+       */
       success: (res) => {
         const coupon = res.tapIndex > 0 ? eligible[res.tapIndex - 1] : null;
         placeOrder(coupon ? coupon.id : null);
@@ -510,6 +559,12 @@ Page({
       content: '取消后订单金额将退回钱包余额，确认取消吗？',
       confirmText: '取消订单',
       confirmColor: '#E5484D',
+      /**
+       * 接口调用成功的回调函数
+       *
+       * @param {Object} res 接口返回结果
+       * @returns {void} 无返回值
+       */
       success: async (res) => {
         if (!res.confirm) return;
         try {
@@ -523,6 +578,11 @@ Page({
     });
   },
 
+  /**
+   * 校验
+   *
+   * @returns {Promise<*>} 异步处理结果
+   */
   async checkIn() {
     if (this.data.checkedToday) {
       wx.showToast({ title: '今天已经签到啦', icon: 'none' });
@@ -570,23 +630,49 @@ Page({
     }
   },
 
+  /**
+   * 跳转到任务页面
+   *
+   * @param {Object} e 事件对象
+   * @returns {Object} 封装后的结果对象
+   */
   goTask(e) {
     const url = e.currentTarget.dataset.url;
     if (!url) return;
     wx.navigateTo({
       url,
+      /**
+       * 接口调用失败的回调函数
+       *
+       * @returns {void} 无返回值
+       */
       fail: () => wx.switchTab({ url }),
     });
   },
 
+  /**
+   * 跳转到在线客服页面
+   *
+   * @returns {Object} 封装后的结果对象
+   */
   goService() {
     wx.navigateTo({ url: '/pages/service/service' });
   },
 
+  /**
+   * 跳转到使用指南页面
+   *
+   * @returns {Object} 封装后的结果对象
+   */
   goGuide() {
     wx.navigateTo({ url: '/pages/guide/guide' });
   },
 
+  /**
+   * 打开成员公告
+   *
+   * @returns {Object} 封装后的结果对象
+   */
   openMemberNotice() {
     wx.showModal({
       title: '会员规则说明',
@@ -598,6 +684,11 @@ Page({
     });
   },
 
+  /**
+   * 页面生命周期：用户点击分享时触发，返回分享内容
+   *
+   * @returns {void} 无返回值
+   */
   onShareAppMessage() {
     return {
       title: '糖康智护 - 会员健康权益',

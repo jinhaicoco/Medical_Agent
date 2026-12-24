@@ -1,3 +1,5 @@
+"""智能体大模型（LLM）客户端初始化模块：根据配置创建并暴露用于 LangGraph 工作流调用的大模型实例。
+"""
 from langchain_openai import ChatOpenAI
 from app.config.config import settings
 

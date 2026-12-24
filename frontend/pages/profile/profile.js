@@ -1,3 +1,7 @@
+/**
+ * 「个人资料」页面逻辑（JS）。
+ */
+
 const app = getApp();
 const api = require('../../utils/api');
 const GENDERS = ['未设置', '男', '女'];
@@ -13,10 +17,20 @@ Page({
     genders: GENDERS,
   },
 
+  /**
+   * 页面生命周期：加载页面时触发，读取并初始化页面参数
+   *
+   * @returns {void} 无返回值
+   */
   onLoad() {
     this.loadProfile();
   },
 
+  /**
+   * 页面生命周期：页面每次显示时触发，用于刷新数据
+   *
+   * @returns {void} 无返回值
+   */
   onShow() {
     // 从登录页返回后同步登录状态
     if (!this.data.isLoggedIn) {
@@ -24,6 +38,11 @@ Page({
     }
   },
 
+  /**
+   * 加载个人资料
+   *
+   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   */
   async loadProfile() {
     const userInfo = wx.getStorageSync('userInfo');
     if (!userInfo || !api.isLoggedIn()) {
@@ -61,10 +80,21 @@ Page({
     }
   },
 
+  /**
+   * 跳转到登录页面
+   *
+   * @returns {void} 无返回值
+   */
   goLogin() {
     wx.navigateTo({ url: '/pages/login/login' });
   },
 
+  /**
+   * 处理选择头像事件
+   *
+   * @param {Object} e 事件对象
+   * @returns {void} 无返回值
+   */
   onChooseAvatar(e) {
     const tempPath = e.detail.avatarUrl;
     if (!tempPath) return;
@@ -73,9 +103,20 @@ Page({
     try {
       wx.getFileSystemManager().saveFile({
         tempFilePath: tempPath,
+        /**
+         * 接口调用成功的回调函数
+         *
+         * @param {Object} res 接口返回结果
+         * @returns {void} 无返回值
+         */
         success: (res) => {
           this.setData({ avatarUrl: res.savedFilePath });
         },
+        /**
+         * 接口调用失败的回调函数
+         *
+         * @returns {void} 无返回值
+         */
         fail: () => {
           this.setData({ avatarUrl: tempPath });
         },
@@ -85,18 +126,41 @@ Page({
     }
   },
 
+  /**
+   * 处理昵称输入事件
+   *
+   * @param {Object} e 事件对象
+   * @returns {Promise<*>} 异步处理结果
+   */
   onNicknameInput(e) {
     this.setData({ nickName: e.detail.value });
   },
 
+  /**
+   * 处理年龄输入事件
+   *
+   * @param {Object} e 事件对象
+   * @returns {Promise<*>} 异步处理结果
+   */
   onAgeInput(e) {
     this.setData({ age: e.detail.value });
   },
 
+  /**
+   * 处理性别变更事件
+   *
+   * @param {Object} e 事件对象
+   * @returns {Promise<*>} 异步处理结果
+   */
   onGenderChange(e) {
     this.setData({ genderIndex: Number(e.detail.value) });
   },
 
+  /**
+   * 保存个人资料
+   *
+   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   */
   async saveProfile() {
     const { avatarUrl, nickName, genderIndex, age } = this.data;
     const trimmedName = nickName.trim();
@@ -165,12 +229,23 @@ Page({
     }, 700);
   },
 
+  /**
+   * 变更手机号
+   *
+   * @returns {Object} 封装后的结果对象
+   */
   changePhone() {
     wx.showModal({
       title: '更换手机号',
       content: '手机号与账号安全相关，请联系客服验证身份后更换。',
       confirmText: '联系客服',
       confirmColor: '#3A7BFF',
+      /**
+       * 接口调用成功的回调函数
+       *
+       * @param {Object} res 接口返回结果
+       * @returns {void} 无返回值
+       */
       success: (res) => {
         if (res.confirm) {
           wx.navigateTo({ url: '/pages/service/service' });
@@ -179,6 +254,11 @@ Page({
     });
   },
 
+  /**
+   * 页面生命周期：用户点击分享时触发，返回分享内容
+   *
+   * @returns {void} 无返回值
+   */
   onShareAppMessage() {
     return {
       title: '糖康智护 - 个人资料',

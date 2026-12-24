@@ -1,3 +1,23 @@
+"""糖康模式（tangkang schema）饮食与运动记录接口路由模块（FastAPI APIRouter）。
+
+包含以下接口：
+- GET /diet/foods：搜索糖康食物
+- POST /diet/add：新增糖康饮食
+- GET /diet/list：列出糖康饮食
+- DELETE /diet/delete/{record_id}：删除糖康饮食
+- PUT /diet/update/{record_id}：更新糖康饮食
+- POST /diet/recognize：识别糖康饮食
+- GET /diet/summary：糖康饮食摘要
+- GET /sport/exercises：列出糖康运动
+- POST /sport/add：新增糖康运动
+- GET /sport/list：列出糖康运动
+- DELETE /sport/delete/{record_id}：删除糖康运动
+- PUT /sport/update/{record_id}：更新糖康运动
+- POST /sport/werun：同步糖康微信运动
+- GET /sport/summary：糖康运动摘要
+
+说明：数据读写通过 app.db.tangkang 调用 MySQL 存储过程完成。
+"""
 import base64
 import json
 import re
@@ -47,6 +67,17 @@ def _parse_legacy_food(food_content: str, amount: Optional[str], calories: Optio
 
 
 async def _build_legacy_item(record: dict, kcal_hint: Optional[float]) -> dict:
+    """构建旧版数据项。
+
+    功能说明：构建旧版数据项。
+
+    参数：
+        record（dict）：记录。
+        kcal_hint（Optional[float]，float）：入参 kcal_hint。
+
+    返回：
+        dict：函数处理结果。
+    """
     parsed = _parse_legacy_food(record["food_content"], record.get("amount"), kcal_hint)
     food = await tangkang.fetch_one(
         """
@@ -83,6 +114,17 @@ async def _build_legacy_item(record: dict, kcal_hint: Optional[float]) -> dict:
 
 
 async def _insert_diet_item(record_id: int, item: dict) -> None:
+    """插入饮食数据项。
+
+    功能说明：插入饮食数据项。
+
+    参数：
+        record_id（int）：记录 ID。
+        item（dict）：单条数据对象。
+
+    返回：
+        无返回值（None）。
+    """
     await tangkang.execute(
         """
         INSERT INTO tk_diet_record_item
@@ -104,6 +146,17 @@ async def _insert_diet_item(record_id: int, item: dict) -> None:
 
 
 async def _refresh_diet_totals(record_id: int, user_id: int) -> None:
+    """刷新饮食总数。
+
+    功能说明：刷新饮食总数。
+
+    参数：
+        record_id（int）：记录 ID。
+        user_id（int）：用户 ID。
+
+    返回：
+        无返回值（None）。
+    """
     await tangkang.execute(
         """
         UPDATE tk_diet_record r
@@ -119,6 +172,19 @@ async def _refresh_diet_totals(record_id: int, user_id: int) -> None:
 
 def _page(total: int, items: list, page: int, page_size: int) -> dict:
     # data 别名兼容现有小程序；新前端使用 items。
+    """页面。
+
+    功能说明：页面。
+
+    参数：
+        total（int）：总数。
+        items（list）：数据对象列表。
+        page（int）：页码。
+        page_size（int）：每页数量。
+
+    返回：
+        dict：函数处理结果。
+    """
     return {"items": items, "data": items, "total": total, "page": page, "page_size": page_size}
 
 
@@ -129,6 +195,19 @@ async def search_tangkang_foods(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
 ):
+    """搜索糖康食物（接口 GET /diet/foods）。
+
+    功能说明：后端接口 GET /diet/foods 的处理函数，搜索糖康食物并返回结果。
+
+    参数：
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        search（Optional[str]，str）：搜索。
+        page（int）：页码。
+        page_size（int）：每页数量。
+
+    返回：
+        返回处理结果（结构见调用处）。
+    """
     conditions = ["status=1"]
     params: list = []
     if search:
@@ -157,6 +236,20 @@ async def add_tangkang_diet(
     item: TkDietRecordCreate,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """新增糖康饮食（接口 POST /diet/add）。
+
+    功能说明：后端接口 POST /diet/add 的处理函数，新增糖康饮食并返回结果。
+
+    参数：
+        item（TkDietRecordCreate，糖康饮食记录创建）：单条数据对象。
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        返回处理结果（结构见调用处）。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     if not item.items:
         # 旧版小程序：仅传 food_content + calories
         legacy = {
@@ -255,6 +348,17 @@ async def add_tangkang_diet(
 
 
 def _diet_payload(record: dict, items: list[dict]) -> dict:
+    """饮食数据。
+
+    功能说明：饮食数据。
+
+    参数：
+        record（dict）：记录。
+        items（list[dict]，列表）：数据对象列表。
+
+    返回：
+        dict：函数处理结果。
+    """
     return {
         "id": int(record["id"]),
         "meal_type": int(record["meal_type"]),
@@ -298,6 +402,18 @@ async def list_tangkang_diet(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
 ):
+    """列出糖康饮食（接口 GET /diet/list）。
+
+    功能说明：后端接口 GET /diet/list 的处理函数，列出糖康饮食并返回结果。
+
+    参数：
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        page（int）：页码。
+        page_size（int）：每页数量。
+
+    返回：
+        返回处理结果（结构见调用处）。
+    """
     total_row = await tangkang.fetch_one(
         "SELECT COUNT(*) AS total FROM tk_diet_record WHERE user_id=%s",
         (current_user.id,),
@@ -331,6 +447,20 @@ async def delete_tangkang_diet(
     record_id: int,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """删除糖康饮食（接口 DELETE /diet/delete/{record_id}）。
+
+    功能说明：后端接口 DELETE /diet/delete/{record_id} 的处理函数，删除糖康饮食并返回结果。
+
+    参数：
+        record_id（int）：记录 ID。
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        dict：包含 msg 字段的响应字典。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     affected = await tangkang.execute(
         "DELETE FROM tk_diet_record WHERE id=%s AND user_id=%s",
         (record_id, current_user.id),
@@ -346,6 +476,21 @@ async def update_tangkang_diet(
     item: TkDietRecordUpdate,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """更新糖康饮食（接口 PUT /diet/update/{record_id}）。
+
+    功能说明：后端接口 PUT /diet/update/{record_id} 的处理函数，更新糖康饮食并返回结果。
+
+    参数：
+        record_id（int）：记录 ID。
+        item（TkDietRecordUpdate，糖康饮食记录更新）：单条数据对象。
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        返回处理结果（结构见调用处）。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     record = await tangkang.fetch_one(
         "SELECT * FROM tk_diet_record WHERE id=%s AND user_id=%s",
         (record_id, current_user.id),
@@ -490,6 +635,17 @@ async def recognize_tangkang_diet(
                 ingredients = "、".join(parts)[:200]
 
         def optional_estimate(name: str, maximum: float) -> Optional[float]:
+            """可选估算。
+
+            功能说明：可选估算。
+
+            参数：
+                name（str）：名称。
+                maximum（float）：入参 maximum。
+
+            返回：
+                Optional[float]（float）：函数处理结果。
+            """
             value = info.get(name)
             if value is None:
                 return None
@@ -522,6 +678,16 @@ async def recognize_tangkang_diet(
 async def tangkang_diet_summary(
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """糖康饮食摘要（接口 GET /diet/summary）。
+
+    功能说明：后端接口 GET /diet/summary 的处理函数，糖康饮食摘要并返回结果。
+
+    参数：
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        dict：包含 source、items 字段的响应字典。
+    """
     rows = await tangkang.fetch_all(
         """
         SELECT * FROM v_diet_daily_summary
@@ -537,6 +703,17 @@ async def list_tangkang_exercises(
     current_user: TkUserContext = Depends(get_tangkang_current_user),
     search: Optional[str] = Query(None, max_length=50),
 ):
+    """列出糖康运动（接口 GET /sport/exercises）。
+
+    功能说明：后端接口 GET /sport/exercises 的处理函数，列出糖康运动并返回结果。
+
+    参数：
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        search（Optional[str]，str）：搜索。
+
+    返回：
+        dict：包含 items 字段的响应字典。
+    """
     rows = await tangkang.fetch_all(
         """
         SELECT id, exercise_name, category, met, description
@@ -555,6 +732,20 @@ async def add_tangkang_exercise(
     item: TkExerciseCreate,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """新增糖康运动（接口 POST /sport/add）。
+
+    功能说明：后端接口 POST /sport/add 的处理函数，新增糖康运动并返回结果。
+
+    参数：
+        item（TkExerciseCreate，糖康运动创建）：单条数据对象。
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        返回处理结果（结构见调用处）。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     weight_kg = current_user.weight_kg or DEFAULT_WEIGHT_KG
     exercise_name = item.exercise_name
     met = item.met
@@ -599,6 +790,16 @@ async def add_tangkang_exercise(
 
 
 def _exercise_payload(row: dict) -> dict:
+    """运动数据。
+
+    功能说明：运动数据。
+
+    参数：
+        row（dict）：行。
+
+    返回：
+        dict：函数处理结果。
+    """
     return {
         "id": int(row["id"]),
         "exercise_id": row["exercise_id"],
@@ -629,6 +830,18 @@ async def list_tangkang_exercise(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
 ):
+    """列出糖康运动（接口 GET /sport/list）。
+
+    功能说明：后端接口 GET /sport/list 的处理函数，列出糖康运动并返回结果。
+
+    参数：
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        page（int）：页码。
+        page_size（int）：每页数量。
+
+    返回：
+        返回处理结果（结构见调用处）。
+    """
     total_row = await tangkang.fetch_one(
         "SELECT COUNT(*) AS total FROM tk_exercise_record WHERE user_id=%s",
         (current_user.id,),
@@ -653,6 +866,20 @@ async def delete_tangkang_exercise(
     record_id: int,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """删除糖康运动（接口 DELETE /sport/delete/{record_id}）。
+
+    功能说明：后端接口 DELETE /sport/delete/{record_id} 的处理函数，删除糖康运动并返回结果。
+
+    参数：
+        record_id（int）：记录 ID。
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        dict：包含 msg 字段的响应字典。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     affected = await tangkang.execute(
         "DELETE FROM tk_exercise_record WHERE id=%s AND user_id=%s",
         (record_id, current_user.id),
@@ -668,6 +895,21 @@ async def update_tangkang_exercise(
     item: TkExerciseUpdate,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """更新糖康运动（接口 PUT /sport/update/{record_id}）。
+
+    功能说明：后端接口 PUT /sport/update/{record_id} 的处理函数，更新糖康运动并返回结果。
+
+    参数：
+        record_id（int）：记录 ID。
+        item（TkExerciseUpdate，糖康运动更新）：单条数据对象。
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        返回处理结果（结构见调用处）。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     values = item.model_dump(exclude_unset=True)
     if not values:
         raise HTTPException(status_code=422, detail="没有需要更新的字段")
@@ -729,6 +971,16 @@ async def sync_tangkang_werun(
 async def tangkang_exercise_summary(
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """糖康运动摘要（接口 GET /sport/summary）。
+
+    功能说明：后端接口 GET /sport/summary 的处理函数，糖康运动摘要并返回结果。
+
+    参数：
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        dict：包含 source、items 字段的响应字典。
+    """
     rows = await tangkang.fetch_all(
         "SELECT * FROM v_exercise_daily_summary WHERE user_id=%s ORDER BY stat_date",
         (current_user.id,),

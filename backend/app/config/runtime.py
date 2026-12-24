@@ -8,6 +8,19 @@ from app.config.config import Settings, settings
 
 
 def validate_runtime_settings(config: Settings = settings) -> None:
+    """校验运行时设置。
+
+    功能说明：校验运行时设置。
+
+    参数：
+        config（Settings）：配置。
+
+    返回：
+        无返回值（None）。
+
+    异常：
+        RuntimeError：运行环境或状态异常时抛出。
+    """
     environment = config.ENVIRONMENT.strip().lower()
     schema_mode = config.DATABASE_SCHEMA_MODE.strip().lower()
     if schema_mode not in {"legacy", "tangkang"}:

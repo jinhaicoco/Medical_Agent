@@ -1,3 +1,7 @@
+/**
+ * 「设置」页面逻辑（JS）。
+ */
+
 const app = getApp();
 const api = require('../../utils/api');
 
@@ -13,11 +17,21 @@ Page({
     sessionsLoading: false,
   },
 
+  /**
+   * 页面生命周期：页面每次显示时触发，用于刷新数据
+   *
+   * @returns {void} 无返回值
+   */
   onShow() {
     this.loadSettings();
     this.updateCacheSize();
   },
 
+  /**
+   * 加载设置
+   *
+   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   */
   async loadSettings() {
     const settings = wx.getStorageSync('userSettings') || {};
     const userInfo = wx.getStorageSync('userInfo');
@@ -109,6 +123,12 @@ Page({
       content: `确定让「${session.device}」下线吗？该设备的刷新令牌将失效。`,
       confirmText: '下线',
       confirmColor: '#E5484D',
+      /**
+       * 接口调用成功的回调函数
+       *
+       * @param {Object} res 接口返回结果
+       * @returns {void} 无返回值
+       */
       success: async (res) => {
         if (!res.confirm) return;
         try {
@@ -133,6 +153,12 @@ Page({
       editable: true,
       placeholderText: '请输入原密码',
       confirmText: '下一步',
+      /**
+       * 接口调用成功的回调函数
+       *
+       * @param {*} res1 传入的 res1
+       * @returns {void} 无返回值
+       */
       success: (res1) => {
         if (!res1.confirm) return;
         const oldPassword = String(res1.content || '').trim();
@@ -145,6 +171,12 @@ Page({
           editable: true,
           placeholderText: '请输入新密码（6-32 位）',
           confirmText: '下一步',
+          /**
+           * 接口调用成功的回调函数
+           *
+           * @param {*} res2 传入的 res2
+           * @returns {void} 无返回值
+           */
           success: (res2) => {
             if (!res2.confirm) return;
             const newPassword = String(res2.content || '').trim();
@@ -157,6 +189,12 @@ Page({
               editable: true,
               placeholderText: '请再次输入新密码',
               confirmText: '确认修改',
+              /**
+               * 接口调用成功的回调函数
+               *
+               * @param {*} res3 传入的 res3
+               * @returns {void} 无返回值
+               */
               success: async (res3) => {
                 if (!res3.confirm) return;
                 if (String(res3.content || '').trim() !== newPassword) {
@@ -171,6 +209,11 @@ Page({
                     showCancel: false,
                     confirmText: '去登录',
                     confirmColor: '#3A7BFF',
+                    /**
+                     * 接口调用成功的回调函数
+                     *
+                     * @returns {void} 无返回值
+                     */
                     success: () => {
                       this.forceLogoutToLogin();
                     },
@@ -198,12 +241,26 @@ Page({
     wx.navigateTo({ url: '/pages/login/login' });
   },
 
+  /**
+   * 保存设置
+   *
+   * @param {string} key 键名
+   * @param {*} value 数值或取值
+   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   */
   saveSetting(key, value) {
     const settings = wx.getStorageSync('userSettings') || {};
     settings[key] = value;
     wx.setStorageSync('userSettings', settings);
   },
 
+  /**
+   * 同步设置
+   *
+   * @param {Object} payload 请求/业务数据
+   * @param {string} fallbackMessage fallback消息
+   * @returns {Promise<*>} 异步处理结果
+   */
   async syncSetting(payload, fallbackMessage) {
     if (!api.isLoggedIn()) return;
     try {
@@ -213,6 +270,12 @@ Page({
     }
   },
 
+  /**
+   * 切换长辈模式
+   *
+   * @param {Object} e 事件对象
+   * @returns {void} 无返回值
+   */
   toggleElderMode(e) {
     const enabled = e.detail.value;
     app.setElderMode(enabled);
@@ -224,6 +287,12 @@ Page({
     });
   },
 
+  /**
+   * 切换通知
+   *
+   * @param {Object} e 事件对象
+   * @returns {void} 无返回值
+   */
   toggleNotify(e) {
     const enabled = e.detail.value;
     this.saveSetting('notifyEnabled', enabled);
@@ -238,11 +307,22 @@ Page({
     );
   },
 
+  /**
+   * 切换自动同步
+   *
+   * @param {Object} e 事件对象
+   * @returns {void} 无返回值
+   */
   toggleAutoSync(e) {
     this.saveSetting('autoSync', e.detail.value);
     this.setData({ autoSync: e.detail.value });
   },
 
+  /**
+   * 更新缓存大小
+   *
+   * @returns {void} 无返回值
+   */
   updateCacheSize() {
     try {
       const info = wx.getStorageInfoSync();
@@ -255,10 +335,21 @@ Page({
     }
   },
 
+  /**
+   * 清空缓存
+   *
+   * @returns {void} 无返回值
+   */
   clearCache() {
     wx.showModal({
       title: '清理缓存',
       content: '将清除本地缓存的饮食、运动等临时数据，登录状态和健康档案会保留。',
+      /**
+       * 接口调用成功的回调函数
+       *
+       * @param {Object} res 接口返回结果
+       * @returns {void} 无返回值
+       */
       success: (res) => {
         if (!res.confirm) return;
 
@@ -292,31 +383,67 @@ Page({
     });
   },
 
+  /**
+   * 跳转到个人资料页面
+   *
+   * @returns {Promise<*>} 异步处理结果
+   */
   goProfile() {
     wx.navigateTo({ url: '/pages/profile/profile' });
   },
 
+  /**
+   * 跳转到用户协议页面
+   *
+   * @param {Object} e 事件对象
+   * @returns {Promise<*>} 异步处理结果
+   */
   goAgreement(e) {
     const type = e.currentTarget.dataset.type || 'user';
     wx.navigateTo({ url: `/pages/agreement/agreement?type=${type}` });
   },
 
+  /**
+   * 跳转到关于页面
+   *
+   * @returns {Promise<*>} 异步处理结果
+   */
   goAbout() {
     wx.navigateTo({ url: '/pages/about/about' });
   },
 
+  /**
+   * 跳转到帮助中心页面
+   *
+   * @returns {Promise<*>} 异步处理结果
+   */
   goHelp() {
     wx.navigateTo({ url: '/pages/help/help' });
   },
 
+  /**
+   * 跳转到反馈页面
+   *
+   * @returns {Promise<*>} 异步处理结果
+   */
   goFeedback() {
     wx.navigateTo({ url: '/pages/feedback/feedback' });
   },
 
+  /**
+   * 跳转到在线客服页面
+   *
+   * @returns {Promise<*>} 异步处理结果
+   */
   goService() {
     wx.navigateTo({ url: '/pages/service/service' });
   },
 
+  /**
+   * 退出登录
+   *
+   * @returns {Promise<*>} 异步处理结果
+   */
   logout() {
     if (!this.data.isLoggedIn) {
       wx.showToast({ title: '您尚未登录', icon: 'none' });
@@ -328,6 +455,12 @@ Page({
       content: '退出后将清除本机登录状态，云端健康数据不会丢失。',
       confirmText: '退出',
       confirmColor: '#E5484D',
+      /**
+       * 接口调用成功的回调函数
+       *
+       * @param {Object} res 接口返回结果
+       * @returns {void} 无返回值
+       */
       success: async (res) => {
         if (!res.confirm) return;
 
@@ -353,6 +486,11 @@ Page({
     });
   },
 
+  /**
+   * 页面生命周期：用户点击分享时触发，返回分享内容
+   *
+   * @returns {void} 无返回值
+   */
   onShareAppMessage() {
     return {
       title: '糖康智护 - 设置',

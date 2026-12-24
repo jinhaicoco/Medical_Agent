@@ -32,6 +32,16 @@ MAX_EXPORT_ROWS = 10000
 
 
 def _safe_cell(value):
+    """safecell。
+
+    功能说明：safecell。
+
+    参数：
+        value：数值。
+
+    返回：
+        返回处理结果。
+    """
     if value is None:
         return ""
     if isinstance(value, (datetime, date)):
@@ -49,6 +59,17 @@ def _safe_cell(value):
 
 
 def _csv_bytes(headers: list[str], rows: list[dict]) -> bytes:
+    """CSVbytes。
+
+    功能说明：CSVbytes。
+
+    参数：
+        headers（list[str]，列表）：请求头。
+        rows（list[dict]，列表）：行。
+
+    返回：
+        bytes：函数处理结果。
+    """
     output = io.StringIO(newline="")
     writer = csv.writer(output, lineterminator="\r\n")
     writer.writerow(headers)
@@ -63,6 +84,22 @@ async def build_health_export(
     start: Optional[datetime] = None,
     end: Optional[datetime] = None,
 ) -> tuple[bytes, int]:
+    """构建健康导出。
+
+    功能说明：构建健康导出。
+
+    参数：
+        session（AsyncSession，Async会话）：数据库会话对象。
+        username（str）：用户名。
+        start（Optional[datetime]，datetime）：开始。
+        end（Optional[datetime]，datetime）：结束。
+
+    返回：
+        tuple[bytes, int]（tuplebytesint）：函数处理结果。
+
+    异常：
+        ValueError：参数取值不合法时抛出。
+    """
     datasets: list[tuple[str, list[str], list[dict]]] = []
     used = 0
 

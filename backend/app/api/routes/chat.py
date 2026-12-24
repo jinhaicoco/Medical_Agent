@@ -1,3 +1,10 @@
+"""AI 问答接口路由模块（FastAPI APIRouter）。
+
+包含以下接口：
+- POST /chat：聊天端点
+- GET /chat/history：聊天历史
+- DELETE /chat/history/{session_ref}：删除聊天历史
+"""
 from __future__ import annotations
 
 import asyncio
@@ -31,6 +38,20 @@ DISCLAIMER = "以上内容仅供健康管理参考，不构成诊断或治疗建
 
 @router.post("/chat")
 async def chat_endpoint(req: ChatRequest, current_user: User = Depends(get_current_user)):
+    """聊天端点（接口 POST /chat）。
+
+    功能说明：后端接口 POST /chat 的处理函数，聊天端点并返回结果。
+
+    参数：
+        req（ChatRequest，聊天请求）：请求对象。
+        current_user（User，用户）：当前登录用户。
+
+    返回：
+        dict：包含 reply、thread_id、session_id 字段的响应字典。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     await enforce_limit(ai_rate_limiter, f"user:{current_user.username}")
     chat_session = await get_or_create_session(current_user.username, req.thread_id, req.user_query)
     if chat_session is None:
@@ -93,6 +114,22 @@ async def chat_history(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
 ):
+    """聊天历史（接口 GET /chat/history）。
+
+    功能说明：后端接口 GET /chat/history 的处理函数，聊天历史并返回结果。
+
+    参数：
+        current_user（User，用户）：当前登录用户。
+        thread_id（Optional[str]，str）：记录 ID。
+        page（int）：页码。
+        page_size（int）：每页数量。
+
+    返回：
+        返回处理结果。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     if thread_id:
         result = await list_messages(current_user.username, thread_id, page, page_size)
         if result is None:
@@ -103,6 +140,20 @@ async def chat_history(
 
 @router.delete("/chat/history/{session_ref}")
 async def delete_chat_history(session_ref: str, current_user: User = Depends(get_current_user)):
+    """删除聊天历史（接口 DELETE /chat/history/{session_ref}）。
+
+    功能说明：后端接口 DELETE /chat/history/{session_ref} 的处理函数，删除聊天历史并返回结果。
+
+    参数：
+        session_ref（str）：数据库会话对象。
+        current_user（User，用户）：当前登录用户。
+
+    返回：
+        dict：包含 msg 字段的响应字典。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     session = await resolve_session(current_user.username, session_ref)
     if session is None:
         raise HTTPException(status_code=404, detail="会话不存在或无权删除")

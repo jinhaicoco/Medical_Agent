@@ -1,3 +1,5 @@
+<!-- 「健康报告」页面结构模板（WXML）：定义页面布局、组件与数据绑定。 -->
+
 <view class="container {{elderMode ? 'elder-mode' : ''}}">
 
 <!-- 周期切换 TAB -->

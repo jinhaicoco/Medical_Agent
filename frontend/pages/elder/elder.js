@@ -21,10 +21,20 @@ Page({
     },
   },
 
+  /**
+   * 页面生命周期：加载页面时触发，读取并初始化页面参数
+   *
+   * @returns {void} 无返回值
+   */
   onLoad: function () {
     this.loadData();
   },
 
+  /**
+   * 页面生命周期：页面每次显示时触发，用于刷新数据
+   *
+   * @returns {void} 无返回值
+   */
   onShow: function () {
     this.loadData();
   },
@@ -71,6 +81,12 @@ Page({
         content: '请先添加家属联系方式',
         showCancel: false,
         confirmText: '去添加',
+        /**
+         * 接口调用成功的回调函数
+         *
+         * @param {Object} res 接口返回结果
+         * @returns {void} 无返回值
+         */
         success: (res) => {
           if (res.confirm) {
             this.showAddDialog();
@@ -88,6 +104,12 @@ Page({
       const names = contacts.map((c) => `${c.relation}（${c.name}）`);
       wx.showActionSheet({
         itemList: names,
+        /**
+         * 接口调用成功的回调函数
+         *
+         * @param {Object} res 接口返回结果
+         * @returns {void} 无返回值
+         */
         success: (res) => {
           this.makePhoneCall(contacts[res.tapIndex].phone);
         },
@@ -107,6 +129,12 @@ Page({
 
     wx.makePhoneCall({
       phoneNumber: phoneNumber,
+      /**
+       * 接口调用失败的回调函数
+       *
+       * @param {*} err 传入的 err
+       * @returns {void} 无返回值
+       */
       fail: (err) => {
         console.error('拨号失败:', err);
         util.showToast('拨号失败，请检查号码');
@@ -229,6 +257,11 @@ Page({
     }
   },
 
+  /**
+   * 页面生命周期：用户点击分享时触发，返回分享内容
+   *
+   * @returns {void} 无返回值
+   */
   onShareAppMessage: function () {
     return {
       title: '糖康智护 - 老年关怀模式',

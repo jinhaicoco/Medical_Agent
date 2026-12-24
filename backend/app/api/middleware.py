@@ -11,15 +11,43 @@ from app.config.config import Settings
 
 
 class _BodyTooLarge(Exception):
+    """_BodyTooLarge 业务异常类：请求体TooLarge类。"""
     pass
 
 
 class MaxBodySizeMiddleware:
+    """Max请求体Size中间件类：Max请求体Size中间件。"""
     def __init__(self, app, max_bytes: int):
+        """初始化实例属性。
+
+        功能说明：初始化实例属性。
+
+        参数：
+            app：应用。
+            max_bytes（int）：入参 max_bytes。
+
+        返回：
+            无返回值（None）。
+        """
         self.app = app
         self.max_bytes = max_bytes
 
     async def __call__(self, scope, receive, send):
+        """使实例可像函数一样被调用。
+
+        功能说明：使实例可像函数一样被调用。
+
+        参数：
+            scope：范围。
+            receive：接收。
+            send：发送。
+
+        返回：
+            返回处理结果。
+
+        异常：
+            _BodyTooLarge：出现该错误时抛出，具体条件见函数内 raise 语句。
+        """
         if scope["type"] != "http":
             return await self.app(scope, receive, send)
         for key, value in scope.get("headers", []):
@@ -38,6 +66,16 @@ class MaxBodySizeMiddleware:
         response_started = False
 
         async def limited_receive():
+            """受限接收。
+
+            功能说明：受限接收。
+
+            返回：
+                返回处理结果。
+
+            异常：
+                _BodyTooLarge：出现该错误时抛出，具体条件见函数内 raise 语句。
+            """
             nonlocal total
             message = await receive()
             if message["type"] == "http.request":
@@ -47,6 +85,16 @@ class MaxBodySizeMiddleware:
             return message
 
         async def tracked_send(message):
+            """已跟踪发送。
+
+            功能说明：已跟踪发送。
+
+            参数：
+                message：消息内容。
+
+            返回：
+                无返回值（None）。
+            """
             nonlocal response_started
             if message["type"] == "http.response.start":
                 response_started = True
@@ -64,6 +112,17 @@ class MaxBodySizeMiddleware:
 
 
 def configure_middlewares(app: FastAPI, settings: Settings) -> None:
+    """配置中间件。
+
+    功能说明：配置中间件。
+
+    参数：
+        app（FastAPI）：应用。
+        settings（Settings）：设置。
+
+    返回：
+        返回处理结果。
+    """
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
@@ -76,6 +135,17 @@ def configure_middlewares(app: FastAPI, settings: Settings) -> None:
 
     @app.middleware("http")
     async def security_headers(request, call_next):
+        """安全请求头。
+
+        功能说明：安全请求头。
+
+        参数：
+            request：请求对象。
+            call_next：调用下一个。
+
+        返回：
+            返回处理结果。
+        """
         incoming_request_id = request.headers.get("x-request-id", "")
         request_id = (
             incoming_request_id

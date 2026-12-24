@@ -1,3 +1,7 @@
+/**
+ * 「家庭管理」页面逻辑（JS）。
+ */
+
 const api = require('../../utils/api');
 
 const PERMISSIONS = [
@@ -33,11 +37,22 @@ Page({
     sharedLoading: false,
   },
 
+  /**
+   * 页面生命周期：页面每次显示时触发，用于刷新数据
+   *
+   * @returns {void} 无返回值
+   */
   onShow() {
     this.loadContacts();
     this.loadBindings();
   },
 
+  /**
+   * 获取权限
+   *
+   * @param {string} phone 手机号
+   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   */
   getPermissions(phone) {
     const saved = wx.getStorageSync('familyContactPermissions') || {};
     const legacy = (wx.getStorageSync('familyContacts') || []).find(
@@ -50,6 +65,12 @@ Page({
     };
   },
 
+  /**
+   * 装饰
+   *
+   * @param {*} raw 传入的 raw
+   * @returns {Promise<*>} 异步处理结果
+   */
   decorate(raw) {
     return raw.map((item) => ({
       ...item,
@@ -58,6 +79,11 @@ Page({
     }));
   },
 
+  /**
+   * 加载联系人
+   *
+   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   */
   async loadContacts() {
     if (api.isLoggedIn()) {
       try {
@@ -76,11 +102,22 @@ Page({
     this.setData({ contacts: this.decorate(raw), remoteMode: false });
   },
 
+  /**
+   * 保存联系人
+   *
+   * @param {*} contacts 联系人
+   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   */
   saveContacts(contacts) {
     wx.setStorageSync('familyContacts', contacts);
     this.setData({ contacts });
   },
 
+  /**
+   * 切换表单
+   *
+   * @returns {Promise<*>} 异步处理结果
+   */
   toggleForm() {
     this.setData({
       showForm: !this.data.showForm,
@@ -88,11 +125,22 @@ Page({
     });
   },
 
+  /**
+   * 处理表单输入事件
+   *
+   * @param {Object} e 事件对象
+   * @returns {Promise<*>} 异步处理结果
+   */
   onFormInput(e) {
     const field = e.currentTarget.dataset.field;
     this.setData({ [`form.${field}`]: e.detail.value });
   },
 
+  /**
+   * 新增联系人
+   *
+   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   */
   async addContact() {
     const { relation, name, phone } = this.data.form;
     if (!relation.trim()) {
@@ -151,6 +199,12 @@ Page({
     wx.showToast({ title: '家属已添加', icon: 'success' });
   },
 
+  /**
+   * 切换权限
+   *
+   * @param {Object} e 事件对象
+   * @returns {Promise<*>} 异步处理结果
+   */
   togglePermission(e) {
     const index = Number(e.currentTarget.dataset.index);
     const key = e.currentTarget.dataset.key;
@@ -171,14 +225,31 @@ Page({
     });
   },
 
+  /**
+   * 调用联系人
+   *
+   * @param {Object} e 事件对象
+   * @returns {Promise<*>} 异步处理结果
+   */
   callContact(e) {
     const phone = e.currentTarget.dataset.phone;
     wx.makePhoneCall({
       phoneNumber: phone,
+      /**
+       * 接口调用失败的回调函数
+       *
+       * @returns {void} 无返回值
+       */
       fail: () => {},
     });
   },
 
+  /**
+   * 移除联系人
+   *
+   * @param {Object} e 事件对象
+   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   */
   removeContact(e) {
     const index = Number(e.currentTarget.dataset.index);
     const contact = this.data.contacts[index];
@@ -189,6 +260,12 @@ Page({
       content: `确定要移除“${contact.name}”吗？移除后将停止共享健康数据。`,
       confirmText: '移除',
       confirmColor: '#E5484D',
+      /**
+       * 接口调用成功的回调函数
+       *
+       * @param {Object} res 接口返回结果
+       * @returns {void} 无返回值
+       */
       success: async (res) => {
         if (!res.confirm) return;
 
@@ -217,6 +294,12 @@ Page({
     }
     try {
       const res = await api.listFamilyBindings();
+      /**
+       * 装饰
+       *
+       * @param {Object} item 单条数据对象
+       * @returns {Promise<*>} 异步处理结果
+       */
       const decorate = (item) => {
         const permission = Number(item.permission) || 0;
         return {
@@ -315,10 +398,21 @@ Page({
     if (!code) return;
     wx.setClipboardData({
       data: code,
+      /**
+       * 接口调用成功的回调函数
+       *
+       * @returns {void} 无返回值
+       */
       success: () => wx.showToast({ title: '邀请码已复制', icon: 'none' }),
     });
   },
 
+  /**
+   * 处理绑定编码输入事件
+   *
+   * @param {Object} e 事件对象
+   * @returns {Promise<*>} 异步处理结果
+   */
   onBindCodeInput(e) {
     this.setData({ bindCode: e.detail.value });
   },
@@ -387,6 +481,12 @@ Page({
       content: '解除后将不再共享健康数据，确认解除吗？',
       confirmText: '解除',
       confirmColor: '#E5484D',
+      /**
+       * 接口调用成功的回调函数
+       *
+       * @param {Object} res 接口返回结果
+       * @returns {void} 无返回值
+       */
       success: async (res) => {
         if (!res.confirm) return;
         try {
@@ -440,16 +540,31 @@ Page({
     }
   },
 
+  /**
+   * 关闭共享
+   *
+   * @returns {Promise<*>} 异步处理结果
+   */
   closeShared() {
     this.setData({ showShared: false });
   },
 
   preventBubble() {},
 
+  /**
+   * 跳转到长辈页面
+   *
+   * @returns {Promise<*>} 异步处理结果
+   */
   goElder() {
     wx.navigateTo({ url: '/pages/elder/elder' });
   },
 
+  /**
+   * 页面生命周期：用户点击分享时触发，返回分享内容
+   *
+   * @returns {void} 无返回值
+   */
   onShareAppMessage() {
     return {
       title: '邀请您关注我的健康状况',
@@ -458,6 +573,11 @@ Page({
   },
 });
 
+/**
+ * 认证可用的
+ *
+ * @returns {Promise<*>} 异步处理结果
+ */
 function authAvailable() {
   return api.isLoggedIn();
 }

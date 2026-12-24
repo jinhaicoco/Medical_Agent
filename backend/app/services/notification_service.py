@@ -19,6 +19,16 @@ from app.db.repositories.medicine_plan import due_reminders
 
 
 def _preference_payload(item: UserNotificationPreference) -> dict:
+    """偏好设置数据。
+
+    功能说明：偏好设置数据。
+
+    参数：
+        item（UserNotificationPreference，用户通知Preference）：单条数据对象。
+
+    返回：
+        dict：函数处理结果。
+    """
     return {
         "in_app_enabled": item.in_app_enabled,
         "wechat_enabled": item.wechat_enabled,
@@ -30,6 +40,16 @@ def _preference_payload(item: UserNotificationPreference) -> dict:
 
 
 async def get_preferences(username: str) -> dict:
+    """获取偏好设置。
+
+    功能说明：获取偏好设置。
+
+    参数：
+        username（str）：用户名。
+
+    返回：
+        dict：函数处理结果。
+    """
     async with AsyncSessionLocal() as session:
         item = await session.scalar(
             select(UserNotificationPreference).where(
@@ -49,6 +69,17 @@ async def get_preferences(username: str) -> dict:
 
 
 async def update_preferences(username: str, values: dict) -> dict:
+    """更新偏好设置。
+
+    功能说明：更新偏好设置。
+
+    参数：
+        username（str）：用户名。
+        values（dict）：数值。
+
+    返回：
+        dict：函数处理结果。
+    """
     async with AsyncSessionLocal() as session:
         item = await session.scalar(
             select(UserNotificationPreference).where(
@@ -68,6 +99,18 @@ async def update_preferences(username: str, values: dict) -> dict:
 
 
 def _inside_quiet_hours(now: datetime, start, end) -> bool:
+    """insidequiet小时。
+
+    功能说明：insidequiet小时。
+
+    参数：
+        now（datetime）：当前时间。
+        start：开始。
+        end：结束。
+
+    返回：
+        bool：函数处理结果。
+    """
     current_time = now.time().replace(tzinfo=None)
     if start < end:
         return start <= current_time < end
@@ -76,6 +119,17 @@ def _inside_quiet_hours(now: datetime, start, end) -> bool:
 
 
 async def can_send_wechat(username: str, now: datetime | None = None) -> bool:
+    """判断能否发送微信。
+
+    功能说明：判断能否发送微信。
+
+    参数：
+        username（str）：用户名。
+        now（datetime | None，datetimeNone）：当前时间。
+
+    返回：
+        bool：函数处理结果。
+    """
     preferences = await get_preferences(username)
     if not preferences["wechat_enabled"]:
         return False
@@ -89,6 +143,16 @@ async def can_send_wechat(username: str, now: datetime | None = None) -> bool:
 
 
 def _notification_payload(item: UserNotification) -> dict:
+    """通知数据。
+
+    功能说明：通知数据。
+
+    参数：
+        item（UserNotification，用户通知）：单条数据对象。
+
+    返回：
+        dict：函数处理结果。
+    """
     return {
         "id": item.id,
         "kind": item.kind,
@@ -109,6 +173,19 @@ async def list_notifications(
     page_size: int = 20,
     unread_only: bool = False,
 ) -> dict:
+    """列出通知。
+
+    功能说明：列出通知。
+
+    参数：
+        username（str）：用户名。
+        page（int）：页码。
+        page_size（int）：每页数量。
+        unread_only（bool）：未读仅。
+
+    返回：
+        dict：函数处理结果。
+    """
     from sqlalchemy import func
 
     page = max(1, page)
@@ -150,6 +227,17 @@ async def list_notifications(
 
 
 async def mark_notification_read(username: str, notification_id: int) -> bool:
+    """标记通知读取。
+
+    功能说明：标记通知读取。
+
+    参数：
+        username（str）：用户名。
+        notification_id（int）：记录 ID。
+
+    返回：
+        bool：函数处理结果。
+    """
     now = datetime.now()
     async with AsyncSessionLocal() as session:
         item = await session.scalar(
@@ -169,6 +257,16 @@ async def mark_notification_read(username: str, notification_id: int) -> bool:
 
 
 async def mark_all_notifications_read(username: str) -> int:
+    """标记全部通知读取。
+
+    功能说明：标记全部通知读取。
+
+    参数：
+        username（str）：用户名。
+
+    返回：
+        int：函数处理结果。
+    """
     async with AsyncSessionLocal() as session:
         result = await session.execute(
             update(UserNotification)
@@ -184,6 +282,17 @@ async def mark_all_notifications_read(username: str) -> int:
 
 
 async def dismiss_notification(username: str, notification_id: int) -> bool:
+    """忽略通知。
+
+    功能说明：忽略通知。
+
+    参数：
+        username（str）：用户名。
+        notification_id（int）：记录 ID。
+
+    返回：
+        bool：函数处理结果。
+    """
     async with AsyncSessionLocal() as session:
         item = await session.scalar(
             select(UserNotification).where(
@@ -210,6 +319,20 @@ async def resolve_notifications(
     resource_id: str | None = None,
     idempotency_key: str | None = None,
 ) -> int:
+    """解析通知。
+
+    功能说明：解析通知。
+
+    参数：
+        username（str）：用户名。
+        kind（str | None，strNone）：入参 kind。
+        resource_type（str | None，strNone）：类型。
+        resource_id（str | None，strNone）：记录 ID。
+        idempotency_key（str | None，strNone）：idempotency键。
+
+    返回：
+        int：函数处理结果。
+    """
     conditions = [UserNotification.username == username, UserNotification.is_active.is_(True)]
     if kind:
         conditions.append(UserNotification.kind == kind)
@@ -230,6 +353,17 @@ async def resolve_notifications(
 
 
 async def _upsert_notification(session, event: dict) -> bool:
+    """新增或更新通知。
+
+    功能说明：新增或更新通知。
+
+    参数：
+        session：数据库会话对象。
+        event（dict）：事件。
+
+    返回：
+        bool：函数处理结果。
+    """
     item = await session.scalar(
         select(UserNotification).where(
             UserNotification.username == event["username"],
@@ -261,6 +395,16 @@ async def _upsert_notification(session, event: dict) -> bool:
 
 
 async def sync_notification_inbox(now: datetime | None = None) -> dict:
+    """同步通知收件箱。
+
+    功能说明：同步通知收件箱。
+
+    参数：
+        now（datetime | None，datetimeNone）：当前时间。
+
+    返回：
+        dict：函数处理结果。
+    """
     now = now or datetime.now()
     events = []
     for reminder in await due_reminders(now):

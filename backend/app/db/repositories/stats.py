@@ -1,3 +1,5 @@
+"""健康统计数据访问层（Repository）：封装数据库查询与写入操作，供路由层与服务层调用，隔离 SQL / ORM 细节。
+"""
 from datetime import datetime
 from sqlalchemy import case, func, select
 
@@ -14,6 +16,17 @@ from app.db.models import (
 
 
 def _round(value, digits: int = 1):
+    """轮次。
+
+    功能说明：轮次。
+
+    参数：
+        value：数值。
+        digits（int）：入参 digits。
+
+    返回：
+        返回处理结果。
+    """
     return round(float(value), digits) if value is not None else None
 
 
@@ -24,6 +37,20 @@ async def glucose_stats(
     target_min: float = 3.9,
     target_max: float = 7.0,
 ) -> dict:
+    """血糖统计。
+
+    功能说明：血糖统计。
+
+    参数：
+        username（str）：用户名。
+        start（datetime）：开始。
+        end（datetime）：结束。
+        target_min（float）：入参 target_min。
+        target_max（float）：入参 target_max。
+
+    返回：
+        dict：函数处理结果。
+    """
     async with AsyncSessionLocal() as session:
         conditions = [
             BloodGlucoseRecord.username == username,
@@ -81,6 +108,18 @@ async def glucose_stats(
 
 
 async def sport_stats(username: str, start: datetime, end: datetime) -> dict:
+    """运动统计。
+
+    功能说明：运动统计。
+
+    参数：
+        username（str）：用户名。
+        start（datetime）：开始。
+        end（datetime）：结束。
+
+    返回：
+        dict：函数处理结果。
+    """
     async with AsyncSessionLocal() as session:
         result = await session.execute(
             select(
@@ -119,6 +158,18 @@ async def sport_stats(username: str, start: datetime, end: datetime) -> dict:
 
 
 async def medicine_stats(username: str, start: datetime, end: datetime) -> dict:
+    """药品统计。
+
+    功能说明：药品统计。
+
+    参数：
+        username（str）：用户名。
+        start（datetime）：开始。
+        end（datetime）：结束。
+
+    返回：
+        dict：函数处理结果。
+    """
     from app.db.repositories.medicine_plan import adherence_stats
 
     async with AsyncSessionLocal() as session:
@@ -162,6 +213,21 @@ async def report_summary(
     target_min: float,
     target_max: float,
 ) -> dict:
+    """报告摘要。
+
+    功能说明：报告摘要。
+
+    参数：
+        username（str）：用户名。
+        start（datetime）：开始。
+        end（datetime）：结束。
+        report_type（str）：类型。
+        target_min（float）：入参 target_min。
+        target_max（float）：入参 target_max。
+
+    返回：
+        dict：函数处理结果。
+    """
     glucose = await glucose_stats(username, start, end, target_min, target_max)
     sport = await sport_stats(username, start, end)
     medicine = await medicine_stats(username, start, end)

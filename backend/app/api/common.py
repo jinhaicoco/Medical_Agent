@@ -1,3 +1,5 @@
+"""API 公共工具模块：提供统一响应结构、分页参数解析、时间处理等路由层通用辅助函数。
+"""
 from datetime import date, datetime, time, timedelta
 from typing import Optional
 
@@ -8,6 +10,16 @@ from app.db.models import Gender, User
 
 
 def get_client_ip(request: Request) -> str:
+    """获取客户端IP。
+
+    功能说明：获取客户端IP。
+
+    参数：
+        request（Request，请求）：请求对象。
+
+    返回：
+        str：函数处理结果。
+    """
     if settings.TRUST_PROXY_HEADERS:
         forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
         if forwarded:
@@ -21,6 +33,22 @@ def parse_date_range(
     default_days: int = 7,
     max_days: int = 366,
 ) -> tuple[datetime, datetime]:
+    """解析日期范围。
+
+    功能说明：解析日期范围。
+
+    参数：
+        start（Optional[date]，date）：开始。
+        end（Optional[date]，date）：结束。
+        default_days（int）：天数。
+        max_days（int）：天数。
+
+    返回：
+        tuple[datetime, datetime]（tupledatetimedatetime）：函数处理结果。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     if start is None and end is None:
         end_date = date.today()
         start_date = end_date - timedelta(days=default_days - 1)
@@ -45,6 +73,18 @@ def parse_date_range(
 def optional_date_range(
     start: Optional[date], end: Optional[date], max_days: int = 3660
 ) -> tuple[Optional[datetime], Optional[datetime]]:
+    """可选日期范围。
+
+    功能说明：可选日期范围。
+
+    参数：
+        start（Optional[date]，date）：开始。
+        end（Optional[date]，date）：结束。
+        max_days（int）：天数。
+
+    返回：
+        tuple[Optional[datetime], Optional[datetime]]（tuple可选datetime可选datetime）：函数处理结果。
+    """
     if start is None and end is None:
         return None, None
     if start is not None and end is None:
@@ -55,6 +95,16 @@ def optional_date_range(
 
 
 def user_payload(user: User) -> dict:
+    """用户数据。
+
+    功能说明：用户数据。
+
+    参数：
+        user（User，用户）：当前用户对象。
+
+    返回：
+        dict：函数处理结果。
+    """
     gender = None
     if getattr(user, "gender_known", False):
         gender = {Gender.Male: 1, Gender.FeMale: 0}.get(user.gender)

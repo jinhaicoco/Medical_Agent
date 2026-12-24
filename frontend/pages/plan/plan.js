@@ -1,3 +1,7 @@
+/**
+ * 「用药计划」页面逻辑（JS）。
+ */
+
 const api = require('../../utils/api');
 
 const DEFAULT_PLAN = {
@@ -21,6 +25,11 @@ Page({
     ],
   },
 
+  /**
+   * 页面生命周期：页面每次显示时触发，用于刷新数据
+   *
+   * @returns {void} 无返回值
+   */
   onShow() {
     const saved = wx.getStorageSync('healthPlan');
     if (saved) {
@@ -32,6 +41,11 @@ Page({
     this.loadRemotePlan();
   },
 
+  /**
+   * 加载远程计划
+   *
+   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   */
   async loadRemotePlan() {
     if (!api.isLoggedIn()) return;
     try {
@@ -74,11 +88,24 @@ Page({
     }
   },
 
+  /**
+   * 处理计划输入事件
+   *
+   * @param {Object} e 事件对象
+   * @returns {Promise<*>} 异步处理结果
+   */
   onPlanInput(e) {
     const field = e.currentTarget.dataset.field;
     this.setData({ [`plan.${field}`]: e.detail.value });
   },
 
+  /**
+   * 持久化计划
+   *
+   * @param {*} plan 计划
+   * @param {*} savedAt 传入的 savedAt
+   * @returns {Promise<*>} 异步处理结果
+   */
   async persistPlan(plan, savedAt) {
     wx.setStorageSync('healthPlan', { plan, savedAt });
 
@@ -109,6 +136,11 @@ Page({
     }
   },
 
+  /**
+   * 保存计划
+   *
+   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   */
   async savePlan() {
     const plan = this.data.plan;
     const numericFields = ['fastingMin', 'fastingMax', 'postMealMax', 'stepsGoal', 'exerciseMinutes', 'waterCups'];
@@ -137,10 +169,21 @@ Page({
     wx.showToast({ title: '健康计划已保存', icon: 'success' });
   },
 
+  /**
+   * 重置计划
+   *
+   * @returns {Promise<*>} 异步处理结果
+   */
   resetPlan() {
     wx.showModal({
       title: '恢复默认目标',
       content: '将把各项健康目标恢复为推荐值，已保存的记录不会受到影响。',
+      /**
+       * 接口调用成功的回调函数
+       *
+       * @param {Object} res 接口返回结果
+       * @returns {void} 无返回值
+       */
       success: async (res) => {
         if (!res.confirm) return;
         const plan = { ...DEFAULT_PLAN };
@@ -156,15 +199,31 @@ Page({
     });
   },
 
+  /**
+   * 跳转到指定页面
+   *
+   * @param {Object} e 事件对象
+   * @returns {Object} 封装后的结果对象
+   */
   goPage(e) {
     const route = e.currentTarget.dataset.route;
     if (route) wx.navigateTo({ url: route });
   },
 
+  /**
+   * 跳转到报告页面
+   *
+   * @returns {Object} 封装后的结果对象
+   */
   goReport() {
     wx.navigateTo({ url: '/pages/report/report' });
   },
 
+  /**
+   * 页面生命周期：用户点击分享时触发，返回分享内容
+   *
+   * @returns {void} 无返回值
+   */
   onShareAppMessage() {
     return {
       title: '我的控糖健康计划',

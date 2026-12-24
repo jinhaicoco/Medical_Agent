@@ -1,3 +1,7 @@
+"""家庭相关的 Pydantic 数据模型定义：用于请求参数校验与响应数据序列化。
+
+包含模型：ContactAdd、ContactUpdate、BindAccept、FamilyPermissionUpdate。
+"""
 from __future__ import annotations
 
 import re
@@ -13,6 +17,7 @@ from app.api.schemas.common import _clock_values  # noqa: F401
 
 
 class ContactAdd(BaseModel):
+    """联系人新增数据模型：联系人新增。"""
     relation: str = Field(min_length=1, max_length=20)
     name: str = Field(min_length=1, max_length=20)
     phone: str = Field(min_length=11, max_length=20)
@@ -21,6 +26,7 @@ class ContactAdd(BaseModel):
 
 
 class ContactUpdate(BaseModel):
+    """联系人更新数据模型：联系人更新。"""
     relation: Optional[str] = Field(default=None, min_length=1, max_length=20)
     name: Optional[str] = Field(default=None, min_length=1, max_length=20)
     phone: Optional[str] = Field(default=None, max_length=20)
@@ -29,6 +35,7 @@ class ContactUpdate(BaseModel):
 
 
 class BindAccept(BaseModel):
+    """BindAccept数据模型：绑定接受。"""
     invite_code: str = Field(min_length=4, max_length=16, pattern=r"^[A-Za-z0-9]+$")
 
 
@@ -36,12 +43,26 @@ FamilyPermission = Literal["glucose", "diet", "sport", "medicine", "observations
 
 
 class FamilyPermissionUpdate(BaseModel):
+    """家庭权限更新数据模型：家庭权限更新。"""
     permissions: list[FamilyPermission] = Field(default_factory=list, max_length=5)
     expires_at: Optional[datetime] = None
 
     @field_validator("expires_at")
     @classmethod
     def validate_expiry(cls, value):
+        """校验过期时间。
+
+        功能说明：校验过期时间。
+
+        参数：
+            value：数值。
+
+        返回：
+            返回处理结果。
+
+        异常：
+            ValueError：参数取值不合法时抛出。
+        """
         if value is not None:
             now = datetime.now(value.tzinfo) if value.tzinfo else datetime.now()
             if value <= now:
@@ -55,6 +76,16 @@ class FamilyPermissionUpdate(BaseModel):
     @field_validator("permissions")
     @classmethod
     def normalize_permissions(cls, values):
+        """规范化权限。
+
+        功能说明：规范化权限。
+
+        参数：
+            values：数值。
+
+        返回：
+            返回处理结果（结构见调用处）。
+        """
         return sorted(set(values))
 
 __all__ = ['ContactAdd', 'ContactUpdate', 'BindAccept', 'FamilyPermission', 'FamilyPermissionUpdate']

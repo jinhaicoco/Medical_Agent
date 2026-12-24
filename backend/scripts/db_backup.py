@@ -20,6 +20,19 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 
 def sqlite_path(database_url: str) -> Path:
+    """SQLite路径。
+
+    功能说明：SQLite路径。
+
+    参数：
+        database_url（str）：数据库地址。
+
+    返回：
+        Path：函数处理结果。
+
+    异常：
+        ValueError：参数取值不合法时抛出。
+    """
     url = make_url(database_url)
     if url.get_backend_name() != "sqlite" or not url.database or url.database == ":memory:":
         raise ValueError("备份目标不是持久化 SQLite 数据库")
@@ -30,6 +43,16 @@ def sqlite_path(database_url: str) -> Path:
 
 
 def _sha256(path: Path) -> str:
+    """SHA256。
+
+    功能说明：SHA256。
+
+    参数：
+        path（Path）：路径。
+
+    返回：
+        str：函数处理结果。
+    """
     digest = hashlib.sha256()
     with path.open("rb") as file:
         for chunk in iter(lambda: file.read(1024 * 1024), b""):
@@ -38,6 +61,19 @@ def _sha256(path: Path) -> str:
 
 
 def _sqlite_integrity(path: Path) -> None:
+    """SQLiteintegrity。
+
+    功能说明：SQLiteintegrity。
+
+    参数：
+        path（Path）：路径。
+
+    返回：
+        无返回值（None）。
+
+    异常：
+        RuntimeError：运行环境或状态异常时抛出。
+    """
     connection = sqlite3.connect(f"file:{path.as_posix()}?mode=ro", uri=True)
     try:
         result = connection.execute("PRAGMA integrity_check").fetchone()
@@ -48,6 +84,20 @@ def _sqlite_integrity(path: Path) -> None:
 
 
 def backup_sqlite(source: Path, target: Path) -> None:
+    """备份SQLite。
+
+    功能说明：备份SQLite。
+
+    参数：
+        source（Path）：来源。
+        target（Path）：入参 target。
+
+    返回：
+        无返回值（None）。
+
+    异常：
+        FileNotFoundError：出现该错误时抛出，具体条件见函数内 raise 语句。
+    """
     if not source.is_file():
         raise FileNotFoundError(source)
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -62,6 +112,17 @@ def backup_sqlite(source: Path, target: Path) -> None:
 
 
 def _mysql_command(binary: str, url: URL) -> tuple[list[str], dict]:
+    """MySQLcommand。
+
+    功能说明：MySQLcommand。
+
+    参数：
+        binary（str）：入参 binary。
+        url（URL）：地址。
+
+    返回：
+        tuple[list[str], dict]（tupleliststrdict）：函数处理结果。
+    """
     command = [
         binary,
         "--host",
@@ -81,6 +142,21 @@ def _mysql_command(binary: str, url: URL) -> tuple[list[str], dict]:
 
 
 def backup_mysql(database_url: str, target: Path) -> None:
+    """备份MySQL。
+
+    功能说明：备份MySQL。
+
+    参数：
+        database_url（str）：数据库地址。
+        target（Path）：入参 target。
+
+    返回：
+        无返回值（None）。
+
+    异常：
+        RuntimeError：运行环境或状态异常时抛出。
+        ValueError：参数取值不合法时抛出。
+    """
     url = make_url(database_url)
     if url.get_backend_name() != "mysql" or not url.database:
         raise ValueError("备份目标不是 MySQL 数据库")
@@ -100,6 +176,18 @@ def backup_mysql(database_url: str, target: Path) -> None:
 
 
 def _prune_backups(output_dir: Path, prefixes: tuple[str, ...], keep: int) -> None:
+    """清理备份。
+
+    功能说明：清理备份。
+
+    参数：
+        output_dir（Path）：入参 output_dir。
+        prefixes（tuple[str, ...]，tuplestr）：入参 prefixes。
+        keep（int）：入参 keep。
+
+    返回：
+        无返回值（None）。
+    """
     if keep <= 0:
         return
     for prefix in prefixes:
@@ -114,6 +202,22 @@ def backup_database(
     checkpoint_url: Optional[str] = None,
     keep: int = 7,
 ) -> dict:
+    """备份数据库。
+
+    功能说明：备份数据库。
+
+    参数：
+        database_url（str）：数据库地址。
+        output_dir（Path）：入参 output_dir。
+        checkpoint_url（Optional[str]，str）：检查点地址。
+        keep（int）：入参 keep。
+
+    返回：
+        dict：函数处理结果。
+
+    异常：
+        ValueError：参数取值不合法时抛出。
+    """
     output_dir.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     backend = make_url(database_url).get_backend_name()
@@ -153,6 +257,13 @@ def backup_database(
 
 
 def main() -> None:
+    """程序入口。
+
+    功能说明：程序入口。
+
+    返回：
+        无返回值（None）。
+    """
     from app.config.config import settings
 
     parser = argparse.ArgumentParser(description="备份业务数据库和 LangGraph checkpoint")

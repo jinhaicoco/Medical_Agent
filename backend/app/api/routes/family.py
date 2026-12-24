@@ -1,3 +1,19 @@
+"""家庭与成员接口路由模块（FastAPI APIRouter）。
+
+包含以下接口：
+- GET /family/care/people：照护人
+- POST /family/contact/add：新增联系人路由
+- GET /family/contact/list：列出联系人路由
+- PUT /family/contact/update/{contact_id}：更新联系人路由
+- DELETE /family/contact/delete/{contact_id}：删除联系人路由
+- POST /family/bind/create：创建绑定路由
+- POST /family/bind/accept：接受绑定路由
+- GET /family/bind/list：列出绑定路由
+- PUT /family/bind/{binding_id}/permissions：更新绑定权限路由
+- DELETE /family/bind/delete/{binding_id}：删除绑定路由
+- GET /family/shared/{owner_username}/summary：共享摘要路由
+- GET /family/care/{owner_username}/records/{kind}：共享记录路由
+"""
 from datetime import date, datetime, timedelta
 from typing import Literal, Optional
 
@@ -43,6 +59,16 @@ router = APIRouter(tags=["亲友绑定与共享"])
 
 @router.get("/family/care/people")
 async def care_people(current_user: User = Depends(get_current_user)):
+    """照护人（接口 GET /family/care/people）。
+
+    功能说明：后端接口 GET /family/care/people 的处理函数，照护人并返回结果。
+
+    参数：
+        current_user（User，用户）：当前登录用户。
+
+    返回：
+        dict：包含 items 字段的响应字典。
+    """
     owner_user = aliased(User)
     now = datetime.now()
     async with AsyncSessionLocal() as session:
@@ -82,12 +108,33 @@ async def care_people(current_user: User = Depends(get_current_user)):
 
 @router.post("/family/contact/add")
 async def add_contact_route(item: ContactAdd, current_user: User = Depends(get_current_user)):
+    """新增联系人路由（接口 POST /family/contact/add）。
+
+    功能说明：后端接口 POST /family/contact/add 的处理函数，新增联系人路由并返回结果。
+
+    参数：
+        item（ContactAdd，Contact新增）：单条数据对象。
+        current_user（User，用户）：当前登录用户。
+
+    返回：
+        dict：包含 msg、id 字段的响应字典。
+    """
     contact_id = await add_contact(current_user.username, item.relation, item.name, item.phone)
     return {"msg": "联系人新增成功", "id": contact_id}
 
 
 @router.get("/family/contact/list")
 async def list_contact_route(current_user: User = Depends(get_current_user)):
+    """列出联系人路由（接口 GET /family/contact/list）。
+
+    功能说明：后端接口 GET /family/contact/list 的处理函数，列出联系人路由并返回结果。
+
+    参数：
+        current_user（User，用户）：当前登录用户。
+
+    返回：
+        dict：包含 data 字段的响应字典。
+    """
     records = await query_contacts(current_user.username)
     return {
         "data": [
@@ -103,6 +150,21 @@ async def update_contact_route(
     item: ContactUpdate,
     current_user: User = Depends(get_current_user),
 ):
+    """更新联系人路由（接口 PUT /family/contact/update/{contact_id}）。
+
+    功能说明：后端接口 PUT /family/contact/update/{contact_id} 的处理函数，更新联系人路由并返回结果。
+
+    参数：
+        contact_id（int）：记录 ID。
+        item（ContactUpdate，Contact更新）：单条数据对象。
+        current_user（User，用户）：当前登录用户。
+
+    返回：
+        dict：包含 msg 字段的响应字典。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     ok = await update_contact(
         current_user.username,
         contact_id,
@@ -117,6 +179,20 @@ async def update_contact_route(
 
 @router.delete("/family/contact/delete/{contact_id}")
 async def delete_contact_route(contact_id: int, current_user: User = Depends(get_current_user)):
+    """删除联系人路由（接口 DELETE /family/contact/delete/{contact_id}）。
+
+    功能说明：后端接口 DELETE /family/contact/delete/{contact_id} 的处理函数，删除联系人路由并返回结果。
+
+    参数：
+        contact_id（int）：记录 ID。
+        current_user（User，用户）：当前登录用户。
+
+    返回：
+        dict：包含 msg 字段的响应字典。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     if not await delete_contact(current_user.username, contact_id):
         raise HTTPException(status_code=404, detail="联系人不存在或无权删除")
     return {"msg": "联系人删除成功"}
@@ -124,11 +200,35 @@ async def delete_contact_route(contact_id: int, current_user: User = Depends(get
 
 @router.post("/family/bind/create")
 async def create_binding_route(current_user: User = Depends(get_current_user)):
+    """创建绑定路由（接口 POST /family/bind/create）。
+
+    功能说明：后端接口 POST /family/bind/create 的处理函数，创建绑定路由并返回结果。
+
+    参数：
+        current_user（User，用户）：当前登录用户。
+
+    返回：
+        dict：包含 invite_code 字段的响应字典。
+    """
     return {"invite_code": await create_binding(current_user.username)}
 
 
 @router.post("/family/bind/accept")
 async def accept_binding_route(item: BindAccept, current_user: User = Depends(get_current_user)):
+    """接受绑定路由（接口 POST /family/bind/accept）。
+
+    功能说明：后端接口 POST /family/bind/accept 的处理函数，接受绑定路由并返回结果。
+
+    参数：
+        item（BindAccept）：单条数据对象。
+        current_user（User，用户）：当前登录用户。
+
+    返回：
+        dict：包含 msg 字段的响应字典。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     result = await accept_binding(current_user.username, item.invite_code)
     messages = {
         "ok": (200, "绑定成功；等待被关注者授权共享数据"),
@@ -146,6 +246,16 @@ async def accept_binding_route(item: BindAccept, current_user: User = Depends(ge
 
 @router.get("/family/bind/list")
 async def list_binding_route(current_user: User = Depends(get_current_user)):
+    """列出绑定路由（接口 GET /family/bind/list）。
+
+    功能说明：后端接口 GET /family/bind/list 的处理函数，列出绑定路由并返回结果。
+
+    参数：
+        current_user（User，用户）：当前登录用户。
+
+    返回：
+        dict：包含 owners、families 字段的响应字典。
+    """
     owners = await query_owner_bindings(current_user.username)
     families = await query_family_bindings(current_user.username)
     return {
@@ -181,6 +291,22 @@ async def update_binding_permissions_route(
     request: Request,
     current_user: User = Depends(get_current_user),
 ):
+    """更新绑定权限路由（接口 PUT /family/bind/{binding_id}/permissions）。
+
+    功能说明：后端接口 PUT /family/bind/{binding_id}/permissions 的处理函数，更新绑定权限路由并返回结果。
+
+    参数：
+        binding_id（int）：记录 ID。
+        item（FamilyPermissionUpdate，家庭Permission更新）：单条数据对象。
+        request（Request，请求）：请求对象。
+        current_user（User，用户）：当前登录用户。
+
+    返回：
+        返回处理结果。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     expires_at = item.expires_at
     if item.permissions and expires_at is None:
         expires_at = datetime.now() + timedelta(days=90)
@@ -210,6 +336,20 @@ async def update_binding_permissions_route(
 
 @router.delete("/family/bind/delete/{binding_id}")
 async def delete_binding_route(binding_id: int, current_user: User = Depends(get_current_user)):
+    """删除绑定路由（接口 DELETE /family/bind/delete/{binding_id}）。
+
+    功能说明：后端接口 DELETE /family/bind/delete/{binding_id} 的处理函数，删除绑定路由并返回结果。
+
+    参数：
+        binding_id（int）：记录 ID。
+        current_user（User，用户）：当前登录用户。
+
+    返回：
+        dict：包含 msg 字段的响应字典。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     if not await delete_binding(current_user.username, binding_id):
         raise HTTPException(status_code=404, detail="绑定不存在或无权操作")
     return {"msg": "已解除绑定"}
@@ -225,6 +365,24 @@ async def shared_summary_route(
     end: Optional[date] = Query(None),
     days: int = Query(7, ge=1, le=90),
 ):
+    """共享摘要路由（接口 GET /family/shared/{owner_username}/summary）。
+
+    功能说明：后端接口 GET /family/shared/{owner_username}/summary 的处理函数，共享摘要路由并返回结果。
+
+    参数：
+        owner_username（str）：所有者用户名。
+        request（Request，请求）：请求对象。
+        current_user（User，用户）：当前登录用户。
+        start（Optional[date]，date）：开始。
+        end（Optional[date]，date）：结束。
+        days（int）：天数。
+
+    返回：
+        返回处理结果。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     access = await get_binding_permissions(current_user.username, owner_username)
     if access is None:
         raise HTTPException(status_code=403, detail="未绑定或共享权限已过期")
@@ -347,6 +505,26 @@ async def shared_records_route(
     page: int = Query(1, ge=1, le=1000),
     page_size: int = Query(20, ge=1, le=100),
 ):
+    """共享记录路由（接口 GET /family/care/{owner_username}/records/{kind}）。
+
+    功能说明：后端接口 GET /family/care/{owner_username}/records/{kind} 的处理函数，共享记录路由并返回结果。
+
+    参数：
+        owner_username（str）：所有者用户名。
+        kind（Literal['glucose', 'diet', 'sport', 'medicine', 'observations']，Literalglucosedietsportmedicineobservations）：入参 kind。
+        request（Request，请求）：请求对象。
+        current_user（User，用户）：当前登录用户。
+        start（Optional[date]，date）：开始。
+        end（Optional[date]，date）：结束。
+        page（int）：页码。
+        page_size（int）：每页数量。
+
+    返回：
+        dict：包含 legacy_record_count、legacy_items、note 字段的响应字典。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     access = await get_binding_permissions(current_user.username, owner_username)
     if access is None:
         raise HTTPException(status_code=403, detail="未绑定或共享权限已过期")

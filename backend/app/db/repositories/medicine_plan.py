@@ -1,3 +1,5 @@
+"""用药计划数据访问层（Repository）：封装数据库查询与写入操作，供路由层与服务层调用，隔离 SQL / ORM 细节。
+"""
 from datetime import date, datetime, time, timedelta
 from typing import Optional
 
@@ -18,6 +20,16 @@ REMINDER_GRACE = timedelta(minutes=30)
 
 
 def plan_payload(plan: MedicinePlan) -> dict:
+    """计划数据。
+
+    功能说明：计划数据。
+
+    参数：
+        plan（MedicinePlan，药品计划）：计划。
+
+    返回：
+        dict：函数处理结果。
+    """
     return {
         "id": plan.id,
         "medicine_name": plan.medicine_name,
@@ -37,6 +49,17 @@ def plan_payload(plan: MedicinePlan) -> dict:
 
 
 def _plan_applies(plan: MedicinePlan, day: date) -> bool:
+    """计划应用。
+
+    功能说明：计划应用。
+
+    参数：
+        plan（MedicinePlan，药品计划）：计划。
+        day（date）：天数。
+
+    返回：
+        bool：函数处理结果。
+    """
     if not plan.is_active or day < plan.start_date:
         return False
     if plan.end_date and day > plan.end_date:
@@ -49,6 +72,17 @@ def _plan_applies(plan: MedicinePlan, day: date) -> bool:
 
 
 def _plan_schedules(plan: MedicinePlan, day: date) -> list[datetime]:
+    """计划。
+
+    功能说明：计划。
+
+    参数：
+        plan（MedicinePlan，药品计划）：计划。
+        day（date）：天数。
+
+    返回：
+        list[datetime]（列表）：函数处理结果。
+    """
     if not _plan_applies(plan, day):
         return []
     schedules = []
@@ -62,6 +96,18 @@ def _plan_schedules(plan: MedicinePlan, day: date) -> list[datetime]:
 
 
 def _iter_schedules(plan: MedicinePlan, start: datetime, end: datetime):
+    """iter计划。
+
+    功能说明：iter计划。
+
+    参数：
+        plan（MedicinePlan，药品计划）：计划。
+        start（datetime）：开始。
+        end（datetime）：结束。
+
+    返回：
+        无返回值（None）。
+    """
     day = start.date()
     last_day = (end - timedelta(microseconds=1)).date()
     while day <= last_day:
@@ -99,6 +145,17 @@ async def _ensure_schedule_logs(session, plan: MedicinePlan, start: datetime, en
 
 
 async def create_plan(username: str, values: dict) -> dict:
+    """创建计划。
+
+    功能说明：创建计划。
+
+    参数：
+        username（str）：用户名。
+        values（dict）：数值。
+
+    返回：
+        dict：函数处理结果。
+    """
     async with AsyncSessionLocal() as session:
         plan = MedicinePlan(username=username, **values)
         session.add(plan)
@@ -125,6 +182,17 @@ async def create_plan(username: str, values: dict) -> dict:
 
 
 async def list_plans(username: str, include_inactive: bool = True) -> list[dict]:
+    """列出计划。
+
+    功能说明：列出计划。
+
+    参数：
+        username（str）：用户名。
+        include_inactive（bool）：include未激活。
+
+    返回：
+        list[dict]（列表）：函数处理结果。
+    """
     async with AsyncSessionLocal() as session:
         stmt = select(MedicinePlan).where(MedicinePlan.username == username)
         if not include_inactive:
@@ -134,12 +202,39 @@ async def list_plans(username: str, include_inactive: bool = True) -> list[dict]
 
 
 async def get_owned_plan(session, username: str, plan_id: int) -> Optional[MedicinePlan]:
+    """获取已拥有计划。
+
+    功能说明：获取已拥有计划。
+
+    参数：
+        session：数据库会话对象。
+        username（str）：用户名。
+        plan_id（int）：记录 ID。
+
+    返回：
+        Optional[MedicinePlan]（药品计划）：函数处理结果。
+    """
     return await session.scalar(
         select(MedicinePlan).where(MedicinePlan.id == plan_id, MedicinePlan.username == username)
     )
 
 
 async def update_plan(username: str, plan_id: int, values: dict) -> Optional[dict]:
+    """更新计划。
+
+    功能说明：更新计划。
+
+    参数：
+        username（str）：用户名。
+        plan_id（int）：记录 ID。
+        values（dict）：数值。
+
+    返回：
+        Optional[dict]（dict）：函数处理结果。
+
+    异常：
+        ValueError：参数取值不合法时抛出。
+    """
     async with AsyncSessionLocal() as session:
         plan = await get_owned_plan(session, username, plan_id)
         if plan is None:
@@ -216,6 +311,17 @@ async def update_plan(username: str, plan_id: int, values: dict) -> Optional[dic
 
 
 async def disable_plan(username: str, plan_id: int) -> bool:
+    """禁用计划。
+
+    功能说明：禁用计划。
+
+    参数：
+        username（str）：用户名。
+        plan_id（int）：记录 ID。
+
+    返回：
+        bool：函数处理结果。
+    """
     async with AsyncSessionLocal() as session:
         plan = await get_owned_plan(session, username, plan_id)
         if plan is None:
@@ -252,6 +358,20 @@ async def _intake_rows(
     end: datetime,
     include_pending: bool = True,
 ) -> list[dict]:
+    """摄入行。
+
+    功能说明：摄入行。
+
+    参数：
+        session：数据库会话对象。
+        username（str）：用户名。
+        start（datetime）：开始。
+        end（datetime）：结束。
+        include_pending（bool）：入参 include_pending。
+
+    返回：
+        list[dict]（列表）：函数处理结果。
+    """
     log_rows = (
         await session.execute(
             select(MedicineIntakeLog, MedicinePlan)
@@ -314,6 +434,16 @@ async def _intake_rows(
 
 
 async def today_schedule(username: str) -> dict:
+    """今日计划。
+
+    功能说明：今日计划。
+
+    参数：
+        username（str）：用户名。
+
+    返回：
+        dict：函数处理结果。
+    """
     now = datetime.now()
     start = datetime.combine(now.date(), time.min)
     end = start + timedelta(days=1)
@@ -336,6 +466,24 @@ async def record_intake(
     status: str,
     quantity_used: Optional[float] = None,
 ) -> Optional[dict]:
+    """记录摄入。
+
+    功能说明：记录摄入。
+
+    参数：
+        username（str）：用户名。
+        plan_id（int）：记录 ID。
+        scheduled_time（datetime）：scheduled时间。
+        taken_time（Optional[datetime]，datetime）：已服用时间。
+        status（str）：状态值。
+        quantity_used（Optional[float]，float）：入参 quantity_used。
+
+    返回：
+        Optional[dict]（dict）：函数处理结果。
+
+    异常：
+        ValueError：参数取值不合法时抛出。
+    """
     async with AsyncSessionLocal() as session:
         plan = await session.scalar(
             select(MedicinePlan)
@@ -459,6 +607,23 @@ async def restock_plan(
     unit: Optional[str],
     note: Optional[str],
 ) -> Optional[dict]:
+    """补货计划。
+
+    功能说明：补货计划。
+
+    参数：
+        username（str）：用户名。
+        plan_id（int）：记录 ID。
+        quantity（float）：入参 quantity。
+        unit（Optional[str]，str）：单元。
+        note（Optional[str]，str）：备注。
+
+    返回：
+        Optional[dict]（dict）：函数处理结果。
+
+    异常：
+        ValueError：参数取值不合法时抛出。
+    """
     async with AsyncSessionLocal() as session:
         plan = await session.scalar(
             select(MedicinePlan)
@@ -519,6 +684,16 @@ async def restock_plan(
 
 
 async def list_stock(username: str) -> list[dict]:
+    """列出库存。
+
+    功能说明：列出库存。
+
+    参数：
+        username（str）：用户名。
+
+    返回：
+        list[dict]（列表）：函数处理结果。
+    """
     async with AsyncSessionLocal() as session:
         plans = (
             await session.execute(
@@ -549,6 +724,18 @@ async def list_stock(username: str) -> list[dict]:
 
 
 async def stock_history(username: str, plan_id: int, limit: int = 50) -> Optional[list[dict]]:
+    """库存历史。
+
+    功能说明：库存历史。
+
+    参数：
+        username（str）：用户名。
+        plan_id（int）：记录 ID。
+        limit（int）：数量上限。
+
+    返回：
+        Optional[list[dict]]（列表）：函数处理结果。
+    """
     async with AsyncSessionLocal() as session:
         plan = await get_owned_plan(session, username, plan_id)
         if plan is None:
@@ -579,6 +766,18 @@ async def stock_history(username: str, plan_id: int, limit: int = 50) -> Optiona
 
 
 async def adherence_stats(username: str, start: datetime, end: datetime) -> dict:
+    """依从性统计。
+
+    功能说明：依从性统计。
+
+    参数：
+        username（str）：用户名。
+        start（datetime）：开始。
+        end（datetime）：结束。
+
+    返回：
+        dict：函数处理结果。
+    """
     async with AsyncSessionLocal() as session:
         rows = await _intake_rows(session, username, start, end)
     counts = {
@@ -598,6 +797,19 @@ async def adherence_stats(username: str, start: datetime, end: datetime) -> dict
 
 
 async def save_subscription(username: str, template_id: str, status: str, remaining_count: int) -> dict:
+    """保存订阅。
+
+    功能说明：保存订阅。
+
+    参数：
+        username（str）：用户名。
+        template_id（str）：记录 ID。
+        status（str）：状态值。
+        remaining_count（int）：remaining统计。
+
+    返回：
+        dict：函数处理结果。
+    """
     async with AsyncSessionLocal() as session:
         record = await session.scalar(
             select(ReminderSubscription).where(
@@ -622,6 +834,17 @@ async def save_subscription(username: str, template_id: str, status: str, remain
 
 
 async def get_reminder_state(username: str, limit: int = 50) -> dict:
+    """获取提醒状态。
+
+    功能说明：获取提醒状态。
+
+    参数：
+        username（str）：用户名。
+        limit（int）：数量上限。
+
+    返回：
+        dict：函数处理结果。
+    """
     from app.db.models import ReminderLog
 
     async with AsyncSessionLocal() as session:

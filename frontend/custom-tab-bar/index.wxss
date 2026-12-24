@@ -1,3 +1,7 @@
+/**
+ * 自定义底部标签栏样式表（WXSS）。
+ */
+
 .custom-tab-bar {
   position: fixed;
   left: 0;

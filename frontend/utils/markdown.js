@@ -7,6 +7,12 @@
 
 const FONT = "font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;";
 
+/**
+ * 转义 HTML 字符
+ *
+ * @param {string} text 文本内容
+ * @returns {string} 处理后的字符串
+ */
 const escapeHtml = (text) =>
   String(text)
     .replace(/&/g, '&amp;')
@@ -16,6 +22,12 @@ const escapeHtml = (text) =>
 const CODE_INLINE_STYLE =
   'background:#EEF2F8;color:#C7254E;padding:1px 8rpx;border-radius:8rpx;font-family:Menlo,Consolas,monospace;font-size:0.9em;';
 
+/**
+ * 内联
+ *
+ * @param {string} text 文本内容
+ * @returns {string} 处理后的字符串
+ */
 const inline = (text) => {
   let s = escapeHtml(text);
   const codes = [];
@@ -52,6 +64,13 @@ const inline = (text) => {
   return s.replace(/\n/g, '<br/>');
 };
 
+/**
+ * heading
+ *
+ * @param {*} level 级别
+ * @param {string} text 文本内容
+ * @returns {string} 处理后的字符串
+ */
 const heading = (level, text) => {
   const sizes = { 1: '1.3em', 2: '1.2em', 3: '1.1em', 4: '1.02em' };
   const margins = level <= 2 ? '14rpx 0 8rpx' : '12rpx 0 6rpx';
@@ -61,9 +80,22 @@ const heading = (level, text) => {
   )}</p>`;
 };
 
+/**
+ * 段落
+ *
+ * @param {string} text 文本内容
+ * @returns {*} 函数处理结果
+ */
 const paragraph = (text) =>
   `<p style="margin:0 0 10rpx;line-height:1.7;word-break:break-word">${inline(text)}</p>`;
 
+/**
+ * 编码拦截
+ *
+ * @param {*} code 验证码或授权码
+ * @param {*} lang 传入的 lang
+ * @returns {*} 函数处理结果
+ */
 const codeBlock = (code, lang) => {
   const label = lang
     ? `<p style="margin:0 0 6rpx;font-size:0.78em;color:#8A94A6;text-transform:uppercase">${escapeHtml(
@@ -78,6 +110,12 @@ const codeBlock = (code, lang) => {
   );
 };
 
+/**
+ * blockquote
+ *
+ * @param {string} text 文本内容
+ * @returns {*} 函数处理结果
+ */
 const blockquote = (text) =>
   `<blockquote style="margin:10rpx 0;padding:8rpx 0 8rpx 18rpx;border-left:6rpx solid #C9D6EA;color:#5B6B84;line-height:1.65">${inline(
     text
@@ -85,6 +123,12 @@ const blockquote = (text) =>
 
 const HR = '<hr style="margin:16rpx 0;border:none;border-top:2rpx solid #E6EBF2"/>';
 
+/**
+ * 获取拦截列表
+ *
+ * @param {Array} items 数据项列表
+ * @returns {*} 函数处理结果
+ */
 const listBlock = (items) => {
   let html = '<div style="margin:4rpx 0 10rpx">';
   items.forEach((item) => {
@@ -100,6 +144,12 @@ const listBlock = (items) => {
   return html;
 };
 
+/**
+ * 拆分行
+ *
+ * @param {*} line 折线
+ * @returns {*} 函数处理结果
+ */
 const splitRow = (line) => {
   let row = line.trim();
   if (row.charAt(0) === '|') row = row.slice(1);
@@ -107,12 +157,25 @@ const splitRow = (line) => {
   return row.split('|').map((cell) => cell.trim());
 };
 
+/**
+ * 判断是否数据表Separator
+ *
+ * @param {*} line 折线
+ * @returns {boolean} 判断结果（true / false）
+ */
 const isTableSeparator = (line) => {
   if (!line || line.indexOf('-') === -1) return false;
   const cells = splitRow(line);
   return cells.length > 0 && cells.every((cell) => /^:?-{2,}:?$/.test(cell));
 };
 
+/**
+ * 数据表拦截
+ *
+ * @param {*} header 请求头
+ * @param {Array} rows 数据行列表
+ * @returns {*} 函数处理结果
+ */
 const tableBlock = (header, rows) => {
   const cellStyle =
     'padding:10rpx 14rpx;border:2rpx solid #E3EBF7;font-size:0.9em;line-height:1.5;vertical-align:top;';
@@ -153,6 +216,13 @@ const BLOCK_START = [
   /^\s*([-*+]|\d+[.)])\s+/,
 ];
 
+/**
+ * 判断是否拦截开始
+ *
+ * @param {Array} lines 数据列表
+ * @param {*} index 索引值
+ * @returns {boolean} 判断结果（true / false）
+ */
 const isBlockStart = (lines, index) => {
   const trimmed = (lines[index] || '').trim();
   if (!trimmed) return true;

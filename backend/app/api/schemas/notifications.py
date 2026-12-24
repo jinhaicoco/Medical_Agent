@@ -1,3 +1,7 @@
+"""通知相关的 Pydantic 数据模型定义：用于请求参数校验与响应数据序列化。
+
+包含模型：NotificationPreferencesUpdate。
+"""
 from __future__ import annotations
 
 import re
@@ -13,6 +17,7 @@ from app.api.schemas.common import _clock_values  # noqa: F401
 
 
 class NotificationPreferencesUpdate(BaseModel):
+    """通知偏好设置更新数据模型：通知偏好设置更新。"""
     in_app_enabled: Optional[bool] = None
     wechat_enabled: Optional[bool] = None
     quiet_start: Optional[time] = None
@@ -22,6 +27,19 @@ class NotificationPreferencesUpdate(BaseModel):
     @field_validator("quiet_start", "quiet_end")
     @classmethod
     def minute_precision(cls, value):
+        """分钟精度。
+
+        功能说明：分钟精度。
+
+        参数：
+            value：数值。
+
+        返回：
+            返回处理结果。
+
+        异常：
+            ValueError：参数取值不合法时抛出。
+        """
         if value is not None and (value.second or value.microsecond):
             raise ValueError("免打扰时间只支持精确到分钟")
         return value
@@ -29,6 +47,19 @@ class NotificationPreferencesUpdate(BaseModel):
     @field_validator("timezone")
     @classmethod
     def validate_timezone(cls, value):
+        """校验时区。
+
+        功能说明：校验时区。
+
+        参数：
+            value：数值。
+
+        返回：
+            返回处理结果。
+
+        异常：
+            ValueError：参数取值不合法时抛出。
+        """
         if value is not None:
             try:
                 ZoneInfo(value)
@@ -38,6 +69,16 @@ class NotificationPreferencesUpdate(BaseModel):
 
     @model_validator(mode="after")
     def validate_quiet_hours(self):
+        """校验quiet小时。
+
+        功能说明：校验quiet小时。
+
+        返回：
+            返回处理结果。
+
+        异常：
+            ValueError：参数取值不合法时抛出。
+        """
         start_set = "quiet_start" in self.model_fields_set
         end_set = "quiet_end" in self.model_fields_set
         if start_set != end_set:

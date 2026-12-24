@@ -1,3 +1,7 @@
+/**
+ * 「用户协议」页面逻辑（JS）。
+ */
+
 const USER_SECTIONS = [
   {
     heading: '一、服务说明',
@@ -89,6 +93,12 @@ Page({
     sections: [],
   },
 
+  /**
+   * 页面生命周期：加载页面时触发，读取并初始化页面参数
+   *
+   * @param {Object} options 配置选项或页面参数
+   * @returns {void} 无返回值
+   */
   onLoad(options) {
     const type = options && options.type === 'privacy' ? 'privacy' : 'user';
     const isPrivacy = type === 'privacy';
@@ -105,10 +115,20 @@ Page({
     wx.setNavigationBarTitle({ title: isPrivacy ? '隐私政策' : '用户服务协议' });
   },
 
+  /**
+   * 跳转到在线客服页面
+   *
+   * @returns {Object} 封装后的结果对象
+   */
   goService() {
     wx.navigateTo({ url: '/pages/service/service' });
   },
 
+  /**
+   * 页面生命周期：用户点击分享时触发，返回分享内容
+   *
+   * @returns {void} 无返回值
+   */
   onShareAppMessage() {
     return {
       title: this.data.title,

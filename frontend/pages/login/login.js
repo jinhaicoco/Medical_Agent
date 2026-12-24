@@ -56,6 +56,12 @@ Page({
       content: '请使用注册手机号联系客服验证身份后重置密码。',
       confirmText: '联系客服',
       confirmColor: '#3A7BFF',
+      /**
+       * 接口调用成功的回调函数
+       *
+       * @param {Object} res 接口返回结果
+       * @returns {void} 无返回值
+       */
       success: (res) => {
         if (res.confirm) {
           wx.navigateTo({ url: '/pages/service/service' });
@@ -157,6 +163,12 @@ Page({
     this.setData({ wechatLoading: true });
     wx.showLoading({ title: '登录中...', mask: true });
 
+    /**
+     * 失败登录
+     *
+     * @param {string} message 消息内容
+     * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+     */
     const failLogin = (message) => {
       this.setData({ wechatLoading: false });
       wx.hideLoading();
@@ -167,6 +179,12 @@ Page({
     };
 
     wx.login({
+      /**
+       * 接口调用成功的回调函数
+       *
+       * @param {Object} res 接口返回结果
+       * @returns {void} 无返回值
+       */
       success: async (res) => {
         if (!res.code) {
           failLogin('获取微信登录凭证失败，请重试');
@@ -189,6 +207,11 @@ Page({
           failLogin((error && error.message) || '微信登录失败，请改用账号密码登录');
         }
       },
+      /**
+       * 接口调用失败的回调函数
+       *
+       * @returns {void} 无返回值
+       */
       fail: () => failLogin('微信登录失败，请稍后重试'),
     });
   },
@@ -216,6 +239,12 @@ Page({
 
     wx.showLoading({ title: '登录中...', mask: true });
 
+    /**
+     * 登录使用手机号编码
+     *
+     * @param {*} wechatCode 微信编码
+     * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+     */
     const loginWithPhoneCode = async (wechatCode) => {
       try {
         const tokens = await api.wechatPhoneLogin(detail.code, wechatCode);
@@ -234,11 +263,27 @@ Page({
 
     // 同时获取 wx.login 的 code，用于把 openid 绑定到账号
     wx.login({
+      /**
+       * 接口调用成功的回调函数
+       *
+       * @param {Object} res 接口返回结果
+       * @returns {void} 无返回值
+       */
       success: (res) => loginWithPhoneCode(res.code || ''),
+      /**
+       * 接口调用失败的回调函数
+       *
+       * @returns {void} 无返回值
+       */
       fail: () => loginWithPhoneCode(''),
     });
   },
 
+  /**
+   * 页面生命周期：页面每次显示时触发，用于刷新数据
+   *
+   * @returns {void} 无返回值
+   */
   onShow() {
     // 若本地已有有效令牌，直接标记为已登录
     if (authClient.isLoggedIn()) {

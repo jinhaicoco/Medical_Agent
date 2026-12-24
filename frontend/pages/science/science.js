@@ -1,3 +1,7 @@
+/**
+ * 「科普知识」页面逻辑（JS）。
+ */
+
 const { articles } = require('../../utils/content');
 const api = require('../../utils/api');
 const { mapBackendArticle } = require('../../utils/article');
@@ -15,6 +19,11 @@ Page({
     total: articles.length,
   },
 
+  /**
+   * 页面生命周期：加载页面时触发，读取并初始化页面参数
+   *
+   * @returns {void} 无返回值
+   */
   onLoad() {
     this.allArticles = articles;
     this.setData({
@@ -25,6 +34,11 @@ Page({
     this.loadRemoteArticles();
   },
 
+  /**
+   * 加载远程文章
+   *
+   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   */
   async loadRemoteArticles() {
     if (!api.isLoggedIn()) return;
     try {
@@ -45,22 +59,47 @@ Page({
     }
   },
 
+  /**
+   * 处理精选变更事件
+   *
+   * @param {Object} e 事件对象
+   * @returns {Object} 封装后的结果对象
+   */
   onFeaturedChange(e) {
     this.setData({ featuredIndex: e.detail.current });
   },
 
+  /**
+   * 切换到 tabBar 页面
+   *
+   * @param {Object} e 事件对象
+   * @returns {Object} 封装后的结果对象
+   */
   switchTab(e) {
     const tab = e.currentTarget.dataset.tab;
     this.setData({ activeTab: tab });
     this.applyFilter(tab, this.data.keyword);
   },
 
+  /**
+   * 处理搜索输入事件
+   *
+   * @param {Object} e 事件对象
+   * @returns {Object} 封装后的结果对象
+   */
   onSearchInput(e) {
     const keyword = e.detail.value;
     this.setData({ keyword });
     this.applyFilter(this.data.activeTab, keyword);
   },
 
+  /**
+   * 应用筛选
+   *
+   * @param {*} tab 传入的 tab
+   * @param {string} keyword 搜索关键词
+   * @returns {Object} 封装后的结果对象
+   */
   applyFilter(tab, keyword) {
     const kw = (keyword || '').trim();
     const source = this.allArticles || articles;
@@ -81,24 +120,50 @@ Page({
     this.setData({ list, total: source.length });
   },
 
+  /**
+   * 清空搜索
+   *
+   * @returns {Object} 封装后的结果对象
+   */
   clearSearch() {
     this.setData({ keyword: '' });
     this.applyFilter(this.data.activeTab, '');
   },
 
+  /**
+   * 跳转到文章页面
+   *
+   * @param {Object} e 事件对象
+   * @returns {Object} 封装后的结果对象
+   */
   goArticle(e) {
     const id = e.currentTarget.dataset.id;
     wx.navigateTo({ url: `/pages/article/article?id=${id}` });
   },
 
+  /**
+   * 跳转到AI页面
+   *
+   * @returns {Object} 封装后的结果对象
+   */
   goAI() {
     wx.navigateTo({ url: '/pages/ai/ai' });
   },
 
+  /**
+   * 跳转到收藏页面
+   *
+   * @returns {Object} 封装后的结果对象
+   */
   goFav() {
     wx.navigateTo({ url: '/pages/favorites/favorites' });
   },
 
+  /**
+   * 页面生命周期：用户点击分享时触发，返回分享内容
+   *
+   * @returns {void} 无返回值
+   */
   onShareAppMessage() {
     return {
       title: '糖康科普 - 控糖知识一站学',

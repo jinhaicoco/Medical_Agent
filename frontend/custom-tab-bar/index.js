@@ -1,3 +1,7 @@
+/**
+ * 自定义底部标签栏逻辑（JS）。
+ */
+
 Component({
   data: {
     selected: 0,
@@ -26,6 +30,12 @@ Component({
   },
 
   methods: {
+    /**
+     * 切换到 tabBar 页面
+     *
+     * @param {Object} e 事件对象
+     * @returns {void} 无返回值
+     */
     switchTab(e) {
       const { index, path } = e.currentTarget.dataset;
       if (index === this.data.selected) return;

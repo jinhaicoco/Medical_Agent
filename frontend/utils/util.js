@@ -367,6 +367,12 @@ const showConfirm = (content) => {
     wx.showModal({
       title: '提示',
       content,
+      /**
+       * 接口调用成功的回调函数
+       *
+       * @param {Object} res 接口返回结果
+       * @returns {void} 无返回值
+       */
       success: (res) => {
         resolve(res.confirm);
       },

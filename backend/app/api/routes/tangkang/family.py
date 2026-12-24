@@ -1,3 +1,23 @@
+"""糖康模式（tangkang schema）家庭与成员接口路由模块（FastAPI APIRouter）。
+
+包含以下接口：
+- POST /family/bind：绑定糖康家庭
+- GET /family/contact/list：列出糖康联系人
+- POST /family/contact/add：新增糖康联系人
+- PUT /family/contact/update/{contact_id}：更新糖康联系人
+- DELETE /family/contact/delete/{contact_id}：删除糖康联系人
+- POST /family/bind/create：创建邀请编码
+- POST /family/bind/accept：接受邀请编码
+- GET /family/bind/list：列出邀请绑定
+- DELETE /family/bind/delete/{relation_id}：删除邀请绑定
+- GET /family/bindings：列出糖康家庭绑定
+- PUT /family/bind/{relation_id}/accept：接受糖康家庭绑定
+- PUT /family/bind/{relation_id}/permission：更新糖康家庭权限
+- DELETE /family/bind/{relation_id}：删除糖康家庭绑定
+- GET /family/shared/{owner_id}/summary：共享家庭摘要
+
+说明：数据读写通过 app.db.tangkang 调用 MySQL 存储过程完成。
+"""
 import json
 import secrets
 import threading
@@ -26,6 +46,16 @@ _store_lock = threading.RLock()
 
 
 def _load_store(path: Path) -> dict:
+    """加载存储。
+
+    功能说明：加载存储。
+
+    参数：
+        path（Path）：路径。
+
+    返回：
+        dict：函数处理结果。
+    """
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
         return data if isinstance(data, dict) else {}
@@ -34,6 +64,17 @@ def _load_store(path: Path) -> dict:
 
 
 def _save_store(path: Path, data: dict) -> None:
+    """保存存储。
+
+    功能说明：保存存储。
+
+    参数：
+        path（Path）：路径。
+        data（dict）：请求数据。
+
+    返回：
+        无返回值（None）。
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + ".tmp")
     tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -41,19 +82,58 @@ def _save_store(path: Path, data: dict) -> None:
 
 
 def _user_contacts(store: dict, user_id: int) -> list:
+    """用户联系人。
+
+    功能说明：用户联系人。
+
+    参数：
+        store（dict）：存储。
+        user_id（int）：用户 ID。
+
+    返回：
+        list：函数处理结果。
+    """
     contacts = store.setdefault("contacts", {})
     return contacts.setdefault(str(user_id), [])
 
 
 def _new_invite_code() -> str:
+    """新的邀请编码。
+
+    功能说明：新的邀请编码。
+
+    返回：
+        str：函数处理结果。
+    """
     return "".join(secrets.choice(_INVITE_ALPHABET) for _ in range(8))
 
 
 def _permission_names(value: int) -> list[str]:
+    """权限名称。
+
+    功能说明：权限名称。
+
+    参数：
+        value（int）：数值。
+
+    返回：
+        list[str]（列表）：函数处理结果。
+    """
     return [name for bit, name in PERMISSION_NAMES.items() if value & bit]
 
 
 def _relation_payload(row: dict, current_user_id: int) -> dict:
+    """relation数据。
+
+    功能说明：relation数据。
+
+    参数：
+        row（dict）：行。
+        current_user_id（int）：当前登录用户。
+
+    返回：
+        dict：函数处理结果。
+    """
     return {
         "id": int(row["id"]),
         "role": "elder" if int(row["user_id"]) == current_user_id else "relative",
@@ -87,6 +167,20 @@ async def bind_tangkang_family(
     item: TkFamilyBindCreate,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """绑定糖康家庭（接口 POST /family/bind）。
+
+    功能说明：后端接口 POST /family/bind 的处理函数，绑定糖康家庭并返回结果。
+
+    参数：
+        item（TkFamilyBindCreate，糖康家庭Bind创建）：单条数据对象。
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        返回处理结果（结构见调用处）。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     try:
         values = await tangkang.call_procedure(
             "sp_bind_family",
@@ -109,6 +203,16 @@ async def bind_tangkang_family(
 async def list_tangkang_contacts(
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """列出糖康联系人（接口 GET /family/contact/list）。
+
+    功能说明：后端接口 GET /family/contact/list 的处理函数，列出糖康联系人并返回结果。
+
+    参数：
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        dict：包含 data 字段的响应字典。
+    """
     with _store_lock:
         store = _load_store(_CONTACT_FILE)
         rows = list(_user_contacts(store, current_user.id))
@@ -120,6 +224,20 @@ async def add_tangkang_contact(
     payload: dict = Body(...),
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """新增糖康联系人（接口 POST /family/contact/add）。
+
+    功能说明：后端接口 POST /family/contact/add 的处理函数，新增糖康联系人并返回结果。
+
+    参数：
+        payload（dict）：请求/令牌载荷字典。
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        dict：包含 msg、id 字段的响应字典。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     relation = str(payload.get("relation") or "").strip()[:20]
     name = str(payload.get("name") or "").strip()[:50]
     phone = str(payload.get("phone") or "").strip()[:20]
@@ -144,6 +262,21 @@ async def update_tangkang_contact(
     payload: dict = Body(...),
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """更新糖康联系人（接口 PUT /family/contact/update/{contact_id}）。
+
+    功能说明：后端接口 PUT /family/contact/update/{contact_id} 的处理函数，更新糖康联系人并返回结果。
+
+    参数：
+        contact_id（int）：记录 ID。
+        payload（dict）：请求/令牌载荷字典。
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        dict：包含 msg 字段的响应字典。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     with _store_lock:
         store = _load_store(_CONTACT_FILE)
         rows = _user_contacts(store, current_user.id)
@@ -167,6 +300,20 @@ async def delete_tangkang_contact(
     contact_id: int,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """删除糖康联系人（接口 DELETE /family/contact/delete/{contact_id}）。
+
+    功能说明：后端接口 DELETE /family/contact/delete/{contact_id} 的处理函数，删除糖康联系人并返回结果。
+
+    参数：
+        contact_id（int）：记录 ID。
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        dict：包含 msg 字段的响应字典。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     with _store_lock:
         store = _load_store(_CONTACT_FILE)
         rows = _user_contacts(store, current_user.id)
@@ -182,6 +329,16 @@ async def delete_tangkang_contact(
 async def create_invite_code(
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """创建邀请编码（接口 POST /family/bind/create）。
+
+    功能说明：后端接口 POST /family/bind/create 的处理函数，创建邀请编码并返回结果。
+
+    参数：
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        dict：包含 invite_code 字段的响应字典。
+    """
     with _store_lock:
         store = _load_store(_INVITE_FILE)
         invites = store.setdefault("invites", {})
@@ -205,6 +362,20 @@ async def accept_invite_code(
     payload: dict = Body(...),
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """接受邀请编码（接口 POST /family/bind/accept）。
+
+    功能说明：后端接口 POST /family/bind/accept 的处理函数，接受邀请编码并返回结果。
+
+    参数：
+        payload（dict）：请求/令牌载荷字典。
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        dict：包含 msg 字段的响应字典。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     code = str(payload.get("invite_code") or "").strip().upper()
     if not code:
         raise HTTPException(status_code=422, detail="请输入邀请码")
@@ -286,6 +457,20 @@ async def delete_invite_binding(
     relation_id: int,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """删除邀请绑定（接口 DELETE /family/bind/delete/{relation_id}）。
+
+    功能说明：后端接口 DELETE /family/bind/delete/{relation_id} 的处理函数，删除邀请绑定并返回结果。
+
+    参数：
+        relation_id（int）：记录 ID。
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        dict：包含 msg 字段的响应字典。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     affected = await tangkang.execute(
         """
         UPDATE tk_family_relation SET status=2
@@ -307,6 +492,16 @@ async def delete_invite_binding(
 async def list_tangkang_family_bindings(
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """列出糖康家庭绑定（接口 GET /family/bindings）。
+
+    功能说明：后端接口 GET /family/bindings 的处理函数，列出糖康家庭绑定并返回结果。
+
+    参数：
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        dict：包含 items、as_elder、as_relative 字段的响应字典。
+    """
     rows = await tangkang.fetch_all(
         _RELATION_SELECT
         + """
@@ -336,6 +531,20 @@ async def accept_tangkang_family_binding(
     relation_id: int,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """接受糖康家庭绑定（接口 PUT /family/bind/{relation_id}/accept）。
+
+    功能说明：后端接口 PUT /family/bind/{relation_id}/accept 的处理函数，接受糖康家庭绑定并返回结果。
+
+    参数：
+        relation_id（int）：记录 ID。
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        dict：包含 msg 字段的响应字典。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     affected = await tangkang.execute(
         """
         UPDATE tk_family_relation
@@ -358,6 +567,21 @@ async def update_tangkang_family_permission(
     item: TkFamilyPermissionUpdate,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """更新糖康家庭权限（接口 PUT /family/bind/{relation_id}/permission）。
+
+    功能说明：后端接口 PUT /family/bind/{relation_id}/permission 的处理函数，更新糖康家庭权限并返回结果。
+
+    参数：
+        relation_id（int）：记录 ID。
+        item（TkFamilyPermissionUpdate，糖康家庭Permission更新）：单条数据对象。
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        dict：包含 msg、permission、permission_names 字段的响应字典。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     owned = await tangkang.fetch_one(
         """
         SELECT id, permission FROM tk_family_relation
@@ -387,6 +611,20 @@ async def delete_tangkang_family_binding(
     relation_id: int,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """删除糖康家庭绑定（接口 DELETE /family/bind/{relation_id}）。
+
+    功能说明：后端接口 DELETE /family/bind/{relation_id} 的处理函数，删除糖康家庭绑定并返回结果。
+
+    参数：
+        relation_id（int）：记录 ID。
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        dict：包含 msg 字段的响应字典。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     affected = await tangkang.execute(
         """
         UPDATE tk_family_relation SET status=2
@@ -406,6 +644,22 @@ async def shared_family_summary(
     current_user: TkUserContext = Depends(get_tangkang_current_user),
     days: int = Query(7, ge=1, le=90),
 ):
+    """共享家庭摘要（接口 GET /family/shared/{owner_id}/summary）。
+
+    功能说明：后端接口 GET /family/shared/{owner_id}/summary 的处理函数，共享家庭摘要并返回结果。
+
+    参数：
+        owner_id（int）：记录 ID。
+        request（Request，请求）：请求对象。
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        days（int）：天数。
+
+    返回：
+        返回处理结果。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     relation = await tangkang.fetch_one(
         """
         SELECT * FROM tk_family_relation

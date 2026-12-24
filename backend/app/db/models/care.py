@@ -1,3 +1,7 @@
+"""SQLAlchemy ORM 数据表模型定义（家庭照护）。
+
+包含模型：FamilyContact、FamilyBinding、CareAppointment、UserNotificationPreference、UserNotification、ChatSession、AuditLog。
+"""
 from __future__ import annotations
 
 from datetime import date, datetime
@@ -29,6 +33,7 @@ from app.db.models.base import Base, Gender
 
 
 class FamilyContact(Base):
+    """家庭联系人数据表模型：家庭联系人。"""
     __tablename__ = "family_contact"
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -45,6 +50,7 @@ class FamilyContact(Base):
 
 
 class FamilyBinding(Base):
+    """家庭绑定数据表模型：家庭绑定。"""
     __tablename__ = "family_binding"
     __table_args__ = (
         UniqueConstraint("owner_username", "family_username", name="uq_family_binding_pair"),
@@ -71,6 +77,7 @@ class FamilyBinding(Base):
 
 
 class CareAppointment(Base):
+    """照护预约数据表模型：照护预约。"""
     __tablename__ = "care_appointment"
     __table_args__ = (
         Index("ix_care_appointment_user_time", "username", "appointment_at"),
@@ -99,6 +106,7 @@ class CareAppointment(Base):
 
 
 class UserNotificationPreference(Base):
+    """用户通知偏好设置数据表模型：用户通知偏好设置。"""
     __tablename__ = "user_notification_preference"
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -116,6 +124,7 @@ class UserNotificationPreference(Base):
 
 
 class UserNotification(Base):
+    """用户通知数据表模型：用户通知。"""
     __tablename__ = "user_notification"
     __table_args__ = (
         UniqueConstraint("username", "idempotency_key", name="uq_user_notification_key"),
@@ -147,6 +156,7 @@ class UserNotification(Base):
 
 
 class ChatSession(Base):
+    """聊天会话数据表模型：聊天会话。"""
     __tablename__ = "chat_session"
     __table_args__ = (Index("ix_chat_session_username_updated", "username", "updated_at"),)
 
@@ -163,6 +173,7 @@ class ChatSession(Base):
 
 
 class AuditLog(Base):
+    """审计日志数据表模型：审计记录。"""
     __tablename__ = "audit_log"
     __table_args__ = (Index("ix_audit_actor_created", "actor_username", "created_at"),)
 

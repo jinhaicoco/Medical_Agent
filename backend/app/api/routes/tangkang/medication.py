@@ -1,3 +1,19 @@
+"""糖康模式（tangkang schema）用药管理接口路由模块（FastAPI APIRouter）。
+
+包含以下接口：
+- POST /medicine/plan：创建糖康用药
+- GET /medicine/plan：列出糖康用药
+- PUT /medicine/plan/{medication_id}：更新糖康用药
+- DELETE /medicine/plan/{medication_id}：停止糖康用药
+- POST /medicine/generate-logs：生成今日用药日志
+- GET /medicine/today：糖康今日用药
+- POST /medicine/intake/{log_id}：记录糖康摄入
+- GET /medicine/list：列出糖康用药记录
+- GET /medicine/adherence：糖康依从性
+- GET /medicine/plan/{medication_id}/logs：糖康用药历史
+
+说明：数据读写通过 app.db.tangkang 调用 MySQL 存储过程完成。
+"""
 from datetime import date, datetime, timedelta
 from typing import Optional
 
@@ -14,6 +30,17 @@ STATUS_NAME = {0: "待服", 1: "已服", 2: "漏服", 3: "跳过"}
 
 
 def _plan_payload(medication: dict, plans: list[dict]) -> dict:
+    """计划数据。
+
+    功能说明：计划数据。
+
+    参数：
+        medication（dict）：用药。
+        plans（list[dict]，列表）：计划。
+
+    返回：
+        dict：函数处理结果。
+    """
     return {
         "id": int(medication["id"]),
         "drug_name": medication["drug_name"],
@@ -45,6 +72,17 @@ async def create_tangkang_medication(
     item: TkMedicationCreate,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """创建糖康用药（接口 POST /medicine/plan）。
+
+    功能说明：后端接口 POST /medicine/plan 的处理函数，创建糖康用药并返回结果。
+
+    参数：
+        item（TkMedicationCreate，糖康用药创建）：单条数据对象。
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        返回处理结果（结构见调用处）。
+    """
     repeat_days = ",".join(str(day) for day in item.repeat_days)
     async with tangkang.connection() as conn:
         async with conn.cursor() as cursor:
@@ -104,6 +142,17 @@ async def list_tangkang_medications(
     current_user: TkUserContext = Depends(get_tangkang_current_user),
     include_stopped: bool = Query(True),
 ):
+    """列出糖康用药（接口 GET /medicine/plan）。
+
+    功能说明：后端接口 GET /medicine/plan 的处理函数，列出糖康用药并返回结果。
+
+    参数：
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        include_stopped（bool）：入参 include_stopped。
+
+    返回：
+        dict：包含 data 字段的响应字典。
+    """
     medication_condition = "" if include_stopped else " AND m.status=1"
     rows = await tangkang.fetch_all(
         f"""
@@ -138,6 +187,21 @@ async def update_tangkang_medication(
     item: TkMedicationUpdate,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """更新糖康用药（接口 PUT /medicine/plan/{medication_id}）。
+
+    功能说明：后端接口 PUT /medicine/plan/{medication_id} 的处理函数，更新糖康用药并返回结果。
+
+    参数：
+        medication_id（int）：记录 ID。
+        item（TkMedicationUpdate，糖康用药更新）：单条数据对象。
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        返回处理结果（结构见调用处）。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     allowed = {
         "drug_name",
         "specification",
@@ -215,6 +279,20 @@ async def stop_tangkang_medication(
     medication_id: int,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """停止糖康用药（接口 DELETE /medicine/plan/{medication_id}）。
+
+    功能说明：后端接口 DELETE /medicine/plan/{medication_id} 的处理函数，停止糖康用药并返回结果。
+
+    参数：
+        medication_id（int）：记录 ID。
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        dict：包含 msg 字段的响应字典。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     affected = await tangkang.execute(
         "UPDATE tk_medication SET status=2 WHERE id=%s AND user_id=%s AND status=1",
         (medication_id, current_user.id),
@@ -237,6 +315,16 @@ async def stop_tangkang_medication(
 async def generate_today_medication_logs(
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """生成今日用药日志（接口 POST /medicine/generate-logs）。
+
+    功能说明：后端接口 POST /medicine/generate-logs 的处理函数，生成今日用药日志并返回结果。
+
+    参数：
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        dict：包含 msg、total 字段的响应字典。
+    """
     await tangkang.call_procedure(
         "sp_generate_medication_logs",
         (current_user.id, date.today()),
@@ -252,6 +340,16 @@ async def generate_today_medication_logs(
 async def tangkang_today_medication(
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """糖康今日用药（接口 GET /medicine/today）。
+
+    功能说明：后端接口 GET /medicine/today 的处理函数，糖康今日用药并返回结果。
+
+    参数：
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        dict：包含 date、items、pending、taken、missed 等 字段的响应字典。
+    """
     rows = await tangkang.fetch_all(
         """
         SELECT log_id, plan_id, drug_name, specification, dosage_unit, dosage,
@@ -290,6 +388,21 @@ async def record_tangkang_intake(
     item: TkMedicationIntake,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """记录糖康摄入（接口 POST /medicine/intake/{log_id}）。
+
+    功能说明：后端接口 POST /medicine/intake/{log_id} 的处理函数，记录糖康摄入并返回结果。
+
+    参数：
+        log_id（int）：记录 ID。
+        item（TkMedicationIntake，糖康用药Intake）：单条数据对象。
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        dict：包含 msg、id、status、status_name、taken_at 等 字段的响应字典。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     target_status = 1 if item.status == "taken" else 3
     taken_at = item.taken_at if item.status == "taken" else None
     affected = await tangkang.execute(
@@ -325,6 +438,16 @@ async def record_tangkang_intake(
 
 
 def _legacy_time_text(value) -> Optional[str]:
+    """旧版时间文本。
+
+    功能说明：旧版时间文本。
+
+    参数：
+        value：数值。
+
+    返回：
+        Optional[str]（str）：函数处理结果。
+    """
     if value is None:
         return None
     if isinstance(value, datetime):
@@ -407,6 +530,16 @@ async def list_tangkang_medication_records(
 async def tangkang_adherence(
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """糖康依从性（接口 GET /medicine/adherence）。
+
+    功能说明：后端接口 GET /medicine/adherence 的处理函数，糖康依从性并返回结果。
+
+    参数：
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        dict：包含 days、items 字段的响应字典。
+    """
     row = await tangkang.fetch_one(
         "SELECT * FROM v_medication_adherence_30d WHERE user_id=%s",
         (current_user.id,),
@@ -429,6 +562,18 @@ async def tangkang_medication_history(
     current_user: TkUserContext = Depends(get_tangkang_current_user),
     days: int = Query(30, ge=1, le=366),
 ):
+    """糖康用药历史（接口 GET /medicine/plan/{medication_id}/logs）。
+
+    功能说明：后端接口 GET /medicine/plan/{medication_id}/logs 的处理函数，糖康用药历史并返回结果。
+
+    参数：
+        medication_id（int）：记录 ID。
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        days（int）：天数。
+
+    返回：
+        dict：包含 items 字段的响应字典。
+    """
     start = date.today() - timedelta(days=days - 1)
     rows = await tangkang.fetch_all(
         """

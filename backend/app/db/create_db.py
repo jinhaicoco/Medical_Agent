@@ -1,3 +1,5 @@
+"""数据库初始化脚本：创建数据库及数据表结构，供首次部署时使用。
+"""
 import argparse
 import asyncio
 import logging
@@ -17,6 +19,13 @@ logger = logging.getLogger(__name__)
 
 
 async def create_table():
+    """创建数据表。
+
+    功能说明：创建数据表。
+
+    返回：
+        无返回值（None）。
+    """
     if settings.DATABASE_SCHEMA_MODE.strip().lower() == "tangkang":
         from app.db.tangkang import close_pool, open_pool, verify_schema
 

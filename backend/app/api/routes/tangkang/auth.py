@@ -1,3 +1,20 @@
+"""糖康模式（tangkang schema）登录认证接口路由模块（FastAPI APIRouter）。
+
+包含以下接口：
+- POST /register：注册糖康用户
+- POST /login：登录糖康用户
+- POST /login/wechat：微信OpenID登录
+- POST /login/wechat-phone：微信手机号登录
+- POST /auth/logout：退出登录糖康用户
+- POST /auth/refresh：刷新糖康令牌
+- GET /auth/sessions：列出糖康会话
+- DELETE /auth/sessions/{session_id}：撤销糖康会话
+- GET /user/info：获取糖康个人资料
+- PUT /user/info：更新糖康个人资料
+- PUT /user/change-password：变更糖康密码
+
+说明：数据读写通过 app.db.tangkang 调用 MySQL 存储过程完成。
+"""
 import asyncio
 import hashlib
 import secrets
@@ -37,6 +54,16 @@ router = APIRouter(tags=["TangKang 账号"])
 
 
 def _client_ip(request: Request) -> str:
+    """客户端IP。
+
+    功能说明：客户端IP。
+
+    参数：
+        request（Request，请求）：请求对象。
+
+    返回：
+        str：函数处理结果。
+    """
     if settings.TRUST_PROXY_HEADERS:
         forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
         if forwarded:
@@ -45,6 +72,16 @@ def _client_ip(request: Request) -> str:
 
 
 def _profile_payload(user: TkUserContext) -> dict:
+    """个人资料数据。
+
+    功能说明：个人资料数据。
+
+    参数：
+        user（TkUserContext，糖康用户上下文）：当前用户对象。
+
+    返回：
+        dict：函数处理结果。
+    """
     age = None
     if user.birthday:
         today = date.today()
@@ -87,6 +124,19 @@ def _profile_payload(user: TkUserContext) -> dict:
 
 @router.post("/register", status_code=status.HTTP_201_CREATED)
 async def register_tangkang_user(item: TkUserRegister):
+    """注册糖康用户（接口 POST /register）。
+
+    功能说明：后端接口 POST /register 的处理函数，注册糖康用户并返回结果。
+
+    参数：
+        item（TkUserRegister，糖康用户注册）：单条数据对象。
+
+    返回：
+        dict：包含 msg、id、username 字段的响应字典。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     password_hash = await asyncio.to_thread(get_password_hash, item.password)
     try:
         user_id = await tangkang.insert_user(
@@ -104,10 +154,34 @@ async def register_tangkang_user(item: TkUserRegister):
 
 
 def _password_fingerprint(password_hash: str) -> str:
+    """密码指纹。
+
+    功能说明：密码指纹。
+
+    参数：
+        password_hash（str）：明文密码。
+
+    返回：
+        str：函数处理结果。
+    """
     return hashlib.sha256(password_hash.encode("utf-8")).hexdigest()[:20]
 
 
 async def _issue_token_pair(user: dict, request: Request) -> dict:
+    """问题令牌配对。
+
+    功能说明：问题令牌配对。
+
+    参数：
+        user（dict）：当前用户对象。
+        request（Request，请求）：请求对象。
+
+    返回：
+        dict：函数处理结果。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     fingerprint = _password_fingerprint(user["password_hash"])
     access_expire_minutes = min(settings.ACCESS_TOKEN_EXPIRE_MINUTES, 30)
     refresh_expire_days = min(settings.REFRESH_TOKEN_EXPIRE_DAYS, REFRESH_TOKEN_EXPIRE_DAYS)
@@ -145,6 +219,20 @@ async def login_tangkang_user(
     request: Request,
     form_data: OAuth2PasswordRequestForm = Depends(),
 ):
+    """登录糖康用户（接口 POST /login）。
+
+    功能说明：后端接口 POST /login 的处理函数，登录糖康用户并返回结果。
+
+    参数：
+        request（Request，请求）：请求对象。
+        form_data（OAuth2PasswordRequestForm，O认证2密码请求Form）：请求数据。
+
+    返回：
+        dict：包含 username 字段的响应字典。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     keys = [
         f"ip:{_client_ip(request)}",
         f"account:{form_data.username.lower()[:80]}",
@@ -339,6 +427,17 @@ async def logout_tangkang_user(
     item: LogoutRequest = LogoutRequest(),
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """退出登录糖康用户（接口 POST /auth/logout）。
+
+    功能说明：后端接口 POST /auth/logout 的处理函数，退出登录糖康用户并返回结果。
+
+    参数：
+        item（LogoutRequest，Logout请求）：单条数据对象。
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        dict：包含 msg、revoked_refresh_sessions、access_token_note、username 字段的响应字典。
+    """
     revoked = 0
     if item.refresh_token:
         token_data = verify_token(item.refresh_token, expected_type="refresh")
@@ -360,6 +459,20 @@ async def logout_tangkang_user(
 
 @router.post("/auth/refresh")
 async def refresh_tangkang_tokens(item: RefreshRequest, request: Request):
+    """刷新糖康令牌（接口 POST /auth/refresh）。
+
+    功能说明：后端接口 POST /auth/refresh 的处理函数，刷新糖康令牌并返回结果。
+
+    参数：
+        item（RefreshRequest，刷新请求）：单条数据对象。
+        request（Request，请求）：请求对象。
+
+    返回：
+        dict：包含 username 字段的响应字典。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     token_data = verify_token(item.refresh_token, expected_type="refresh")
     if token_data is None or not token_data.jti:
         raise HTTPException(status_code=401, detail="刷新令牌无效或已过期")
@@ -389,6 +502,16 @@ async def refresh_tangkang_tokens(item: RefreshRequest, request: Request):
 async def list_tangkang_sessions(
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """列出糖康会话（接口 GET /auth/sessions）。
+
+    功能说明：后端接口 GET /auth/sessions 的处理函数，列出糖康会话并返回结果。
+
+    参数：
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        dict：包含 items 字段的响应字典。
+    """
     return {"items": await tangkang.list_auth_sessions(current_user.id)}
 
 
@@ -397,6 +520,20 @@ async def revoke_tangkang_session(
     session_id: int,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """撤销糖康会话（接口 DELETE /auth/sessions/{session_id}）。
+
+    功能说明：后端接口 DELETE /auth/sessions/{session_id} 的处理函数，撤销糖康会话并返回结果。
+
+    参数：
+        session_id（int）：数据库会话对象。
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        dict：包含 msg 字段的响应字典。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     if not await tangkang.revoke_owned_auth_session(current_user.id, session_id):
         raise HTTPException(status_code=404, detail="会话不存在、已撤销或无权操作")
     return {"msg": "登录会话已撤销"}
@@ -407,6 +544,16 @@ async def revoke_tangkang_session(
 async def get_tangkang_profile(
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """获取糖康个人资料（接口 GET /user/info）。
+
+    功能说明：后端接口 GET /user/info 的处理函数，获取糖康个人资料并返回结果。
+
+    参数：
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        返回处理结果（结构见调用处）。
+    """
     return _profile_payload(current_user)
 
 
@@ -416,6 +563,20 @@ async def update_tangkang_profile(
     item: TkProfileUpdate,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """更新糖康个人资料（接口 PUT /user/info）。
+
+    功能说明：后端接口 PUT /user/info 的处理函数，更新糖康个人资料并返回结果。
+
+    参数：
+        item（TkProfileUpdate，糖康资料更新）：单条数据对象。
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        返回处理结果（结构见调用处）。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     values = item.model_dump(exclude_unset=True)
     if "age" in values:
         age = values.pop("age")
@@ -462,6 +623,20 @@ async def change_tangkang_password(
     item: ChangePassword,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """变更糖康密码（接口 PUT /user/change-password）。
+
+    功能说明：后端接口 PUT /user/change-password 的处理函数，变更糖康密码并返回结果。
+
+    参数：
+        item（ChangePassword，Change密码）：单条数据对象。
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        dict：包含 msg、revoked_sessions 字段的响应字典。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     if not await asyncio.to_thread(
         verify_password, item.old_password, current_user.password_hash
     ):

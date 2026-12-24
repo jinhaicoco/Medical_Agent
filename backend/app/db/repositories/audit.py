@@ -1,3 +1,5 @@
+"""审计日志数据访问层（Repository）：封装数据库查询与写入操作，供路由层与服务层调用，隔离 SQL / ORM 细节。
+"""
 import json
 from datetime import datetime
 from typing import Optional
@@ -18,6 +20,23 @@ async def write_audit(
     detail: Optional[dict] = None,
     session=None,
 ) -> None:
+    """write审计。
+
+    功能说明：write审计。
+
+    参数：
+        actor_username（str）：actor用户名。
+        action（str）：入参 action。
+        resource_type（str）：类型。
+        resource_id（Optional[str]，str）：记录 ID。
+        owner_username（Optional[str]，str）：所有者用户名。
+        ip_address（Optional[str]，str）：IP地址。
+        detail（Optional[dict]，dict）：详情。
+        session：数据库会话对象。
+
+    返回：
+        无返回值（None）。
+    """
     owns_session = session is None
     if owns_session:
         session = AsyncSessionLocal()
@@ -44,6 +63,18 @@ async def write_audit(
 
 
 async def list_audit_logs(username: str, page: int = 1, page_size: int = 20) -> dict:
+    """列出审计日志。
+
+    功能说明：列出审计日志。
+
+    参数：
+        username（str）：用户名。
+        page（int）：页码。
+        page_size（int）：每页数量。
+
+    返回：
+        dict：函数处理结果。
+    """
     page = max(1, page)
     page_size = min(max(1, page_size), 100)
     async with AsyncSessionLocal() as session:

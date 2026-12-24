@@ -250,6 +250,12 @@ Page({
       .readLocalRecords()
       .map(bloodRecords.attachEvaluation);
 
+    /**
+     * 设置记录
+     *
+     * @param {Array} records 记录列表
+     * @returns {Promise<*>} 异步处理结果
+     */
     const setRecords = (records) => {
       that.setData({
         recentRecords: records
@@ -314,6 +320,12 @@ Page({
       placeholderText: '请输入血糖值（0.5-40.0）',
       confirmText: '保存',
       confirmColor: '#3A7BFF',
+      /**
+       * 接口调用成功的回调函数
+       *
+       * @param {Object} res 接口返回结果
+       * @returns {void} 无返回值
+       */
       success: async (res) => {
         if (!res.confirm) return;
         const value = Number(String(res.content || '').trim());

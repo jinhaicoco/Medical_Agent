@@ -38,6 +38,13 @@ logger = logging.getLogger(__name__)
 
 
 async def _reminder_loop():
+    """提醒循环。
+
+    功能说明：提醒循环。
+
+    返回：
+        无返回值（None）。
+    """
     while True:
         try:
             result = await dispatch_due_reminders()
@@ -50,6 +57,13 @@ async def _reminder_loop():
 
 
 async def _notification_loop():
+    """通知循环。
+
+    功能说明：通知循环。
+
+    返回：
+        无返回值（None）。
+    """
     while True:
         try:
             result = await sync_notification_inbox()
@@ -63,6 +77,16 @@ async def _notification_loop():
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    """应用生命周期管理（启动与关闭时的资源初始化/清理）。
+
+    功能说明：应用生命周期管理（启动与关闭时的资源初始化/清理）。
+
+    参数：
+        _app（FastAPI）：应用。
+
+    返回：
+        无返回值（None）。
+    """
     validate_runtime_settings(settings)
     tangkang_mode = settings.DATABASE_SCHEMA_MODE.strip().lower() == "tangkang"
     if tangkang_mode:
@@ -100,6 +124,13 @@ async def lifespan(_app: FastAPI):
 
 
 def create_app() -> FastAPI:
+    """创建应用。
+
+    功能说明：创建应用。
+
+    返回：
+        FastAPI：函数处理结果。
+    """
     application = FastAPI(
         title="糖康智护后端 API",
         version="2.0.0",

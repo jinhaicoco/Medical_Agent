@@ -1,3 +1,7 @@
+"""预约相关的 Pydantic 数据模型定义：用于请求参数校验与响应数据序列化。
+
+包含模型：AppointmentCreate、AppointmentUpdate。
+"""
 from __future__ import annotations
 
 import re
@@ -13,6 +17,7 @@ from app.api.schemas.common import _clock_values  # noqa: F401
 
 
 class AppointmentCreate(BaseModel):
+    """预约创建数据模型：预约创建。"""
     title: str = Field(min_length=1, max_length=100)
     provider: Optional[str] = Field(default=None, max_length=100)
     location: Optional[str] = Field(default=None, max_length=200)
@@ -23,6 +28,19 @@ class AppointmentCreate(BaseModel):
     @field_validator("title")
     @classmethod
     def strip_title(cls, value):
+        """去除标题。
+
+        功能说明：去除标题。
+
+        参数：
+            value：数值。
+
+        返回：
+            返回处理结果。
+
+        异常：
+            ValueError：参数取值不合法时抛出。
+        """
         value = value.strip()
         if not value:
             raise ValueError("复诊标题不能为空")
@@ -31,6 +49,16 @@ class AppointmentCreate(BaseModel):
     @field_validator("provider", "location", "notes")
     @classmethod
     def strip_appointment_text(cls, value):
+        """去除预约文本。
+
+        功能说明：去除预约文本。
+
+        参数：
+            value：数值。
+
+        返回：
+            返回处理结果。
+        """
         if value is None:
             return None
         value = value.strip()
@@ -39,6 +67,19 @@ class AppointmentCreate(BaseModel):
     @field_validator("appointment_at")
     @classmethod
     def validate_appointment_time(cls, value):
+        """校验预约时间。
+
+        功能说明：校验预约时间。
+
+        参数：
+            value：数值。
+
+        返回：
+            返回处理结果。
+
+        异常：
+            ValueError：参数取值不合法时抛出。
+        """
         if value.tzinfo:
             value = value.astimezone().replace(tzinfo=None)
         if value <= datetime.now():
@@ -49,6 +90,7 @@ class AppointmentCreate(BaseModel):
 
 
 class AppointmentUpdate(BaseModel):
+    """预约更新数据模型：预约更新。"""
     title: Optional[str] = Field(default=None, min_length=1, max_length=100)
     provider: Optional[str] = Field(default=None, max_length=100)
     location: Optional[str] = Field(default=None, max_length=200)
@@ -60,6 +102,19 @@ class AppointmentUpdate(BaseModel):
     @field_validator("title")
     @classmethod
     def strip_optional_title(cls, value):
+        """去除可选标题。
+
+        功能说明：去除可选标题。
+
+        参数：
+            value：数值。
+
+        返回：
+            返回处理结果。
+
+        异常：
+            ValueError：参数取值不合法时抛出。
+        """
         if value is None:
             return None
         value = value.strip()
@@ -70,6 +125,16 @@ class AppointmentUpdate(BaseModel):
     @field_validator("provider", "location", "notes")
     @classmethod
     def strip_optional_appointment_text(cls, value):
+        """去除可选预约文本。
+
+        功能说明：去除可选预约文本。
+
+        参数：
+            value：数值。
+
+        返回：
+            返回处理结果。
+        """
         if value is None:
             return None
         value = value.strip()
@@ -78,6 +143,19 @@ class AppointmentUpdate(BaseModel):
     @field_validator("appointment_at")
     @classmethod
     def validate_optional_appointment_time(cls, value):
+        """校验可选预约时间。
+
+        功能说明：校验可选预约时间。
+
+        参数：
+            value：数值。
+
+        返回：
+            返回处理结果。
+
+        异常：
+            ValueError：参数取值不合法时抛出。
+        """
         if value is None:
             return None
         if value.tzinfo:
@@ -90,6 +168,16 @@ class AppointmentUpdate(BaseModel):
 
     @model_validator(mode="after")
     def reject_null_required_updates(self):
+        """拒绝空值必填updates。
+
+        功能说明：拒绝空值必填updates。
+
+        返回：
+            返回处理结果。
+
+        异常：
+            ValueError：参数取值不合法时抛出。
+        """
         if "title" in self.model_fields_set and self.title is None:
             raise ValueError("复诊标题不能为空")
         if "appointment_at" in self.model_fields_set and self.appointment_at is None:

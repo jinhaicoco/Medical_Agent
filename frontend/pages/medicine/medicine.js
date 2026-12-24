@@ -51,6 +51,11 @@ Page({
     medLogs: [],
   },
 
+  /**
+   * 页面生命周期：加载页面时触发，读取并初始化页面参数
+   *
+   * @returns {void} 无返回值
+   */
   onLoad: function () {
     this.setData({
       currentDate: this.getFormattedToday(),
@@ -59,6 +64,11 @@ Page({
     this.loadMedicines();
   },
 
+  /**
+   * 页面生命周期：页面每次显示时触发，用于刷新数据
+   *
+   * @returns {void} 无返回值
+   */
   onShow: function () {
     this.setData({ elderMode: app.globalData.elderMode });
     this.loadMedicines();
@@ -569,10 +579,20 @@ Page({
     }
   },
 
+  /**
+   * 关闭药品日志
+   *
+   * @returns {Object} 封装后的结果对象
+   */
   closeMedLogs: function () {
     this.setData({ showLogs: false, medLogs: [] });
   },
 
+  /**
+   * 页面生命周期：用户点击分享时触发，返回分享内容
+   *
+   * @returns {void} 无返回值
+   */
   onShareAppMessage: function () {
     return {
       title: '糖康智护 - 用药管理',

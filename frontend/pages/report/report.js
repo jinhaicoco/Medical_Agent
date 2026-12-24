@@ -32,10 +32,20 @@ Page({
     cloudLoading: false,
   },
 
+  /**
+   * 页面生命周期：加载页面时触发，读取并初始化页面参数
+   *
+   * @returns {void} 无返回值
+   */
   onLoad: function () {
     this.setData({ elderMode: app.globalData.elderMode });
   },
 
+  /**
+   * 页面生命周期：页面每次显示时触发，用于刷新数据
+   *
+   * @returns {void} 无返回值
+   */
   onShow: function () {
     this.setData({ elderMode: app.globalData.elderMode });
     // 每次进入页面按当前类型重新汇总（登录态变化后也能切换数据源）
@@ -304,6 +314,12 @@ Page({
     }
   },
 
+  /**
+   * 汇总血液
+   *
+   * @param {Array} records 记录列表
+   * @returns {Promise<*>} 异步处理结果
+   */
   summarizeBlood: function (records) {
     const values = records.map((item) => Number(item.value)).filter((v) => !isNaN(v));
     const avg = values.length
@@ -363,6 +379,12 @@ Page({
     }
   },
 
+  /**
+   * 汇总运动
+   *
+   * @param {Array} records 记录列表
+   * @returns {Promise<*>} 异步处理结果
+   */
   summarizeExercise: function (records) {
     return {
       count: records.length,
@@ -445,11 +467,21 @@ Page({
     };
   },
 
+  /**
+   * 分享报告
+   *
+   * @returns {Object} 封装后的结果对象
+   */
   shareReport: function () {
     wx.showShareMenu({ withShareTicket: true });
     wx.showToast({ title: '请点击右上角“…”分享', icon: 'none' });
   },
 
+  /**
+   * 保存图片
+   *
+   * @returns {Object} 封装后的结果对象
+   */
   saveAsImage: function () {
     wx.showLoading({ title: '正在生成图片...' });
     setTimeout(() => {
@@ -464,6 +496,11 @@ Page({
     }, 800);
   },
 
+  /**
+   * 页面生命周期：用户点击分享时触发，返回分享内容
+   *
+   * @returns {void} 无返回值
+   */
   onShareAppMessage: function () {
     return {
       title: `糖康智护 - ${this.data.periodText}健康报告`,

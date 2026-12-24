@@ -1,3 +1,5 @@
+"""药品数据访问层（Repository）：封装数据库查询与写入操作，供路由层与服务层调用，隔离 SQL / ORM 细节。
+"""
 import asyncio
 from datetime import datetime
 from typing import Optional
@@ -16,6 +18,21 @@ async def add_medicine(
     remark: Optional[str] = None,
     take_time: Optional[datetime] = None,
 ) -> int:
+    """新增药品。
+
+    功能说明：新增药品。
+
+    参数：
+        username（str）：用户名。
+        medicine_name（str）：药品名称。
+        dosage（Optional[str]，str）：入参 dosage。
+        is_taken（bool）：判断是否已服用。
+        remark（Optional[str]，str）：备注。
+        take_time（Optional[datetime]，datetime）：take时间。
+
+    返回：
+        int：函数处理结果。
+    """
     async with AsyncSessionLocal() as session:
         record = MedicineRecord(
             username=username,
@@ -38,6 +55,20 @@ async def query_medicine(
     page: Optional[int] = 1,
     page_size: int = 20,
 ):
+    """查询药品。
+
+    功能说明：查询药品。
+
+    参数：
+        username（str）：用户名。
+        start（Optional[datetime]，datetime）：开始。
+        end（Optional[datetime]，datetime）：结束。
+        page（Optional[int]，int）：页码。
+        page_size（int）：每页数量。
+
+    返回：
+        返回处理结果。
+    """
     async with AsyncSessionLocal() as session:
         return await paginated_records(
             session,
@@ -52,6 +83,17 @@ async def query_medicine(
 
 
 async def delete_medicine(username: str, record_id: int) -> bool:
+    """删除药品。
+
+    功能说明：删除药品。
+
+    参数：
+        username（str）：用户名。
+        record_id（int）：记录 ID。
+
+    返回：
+        bool：函数处理结果。
+    """
     async with AsyncSessionLocal() as session:
         record = await session.scalar(
             select(MedicineRecord).where(
@@ -67,6 +109,18 @@ async def delete_medicine(username: str, record_id: int) -> bool:
 
 
 async def update_medicine_taken(username: str, record_id: int, is_taken: bool) -> bool:
+    """更新药品已服用。
+
+    功能说明：更新药品已服用。
+
+    参数：
+        username（str）：用户名。
+        record_id（int）：记录 ID。
+        is_taken（bool）：判断是否已服用。
+
+    返回：
+        bool：函数处理结果。
+    """
     async with AsyncSessionLocal() as session:
         record = await session.scalar(
             select(MedicineRecord).where(
@@ -91,6 +145,22 @@ async def update_medicine(
     remark: Optional[str] = None,
     take_time: Optional[datetime] = None,
 ) -> bool:
+    """更新药品。
+
+    功能说明：更新药品。
+
+    参数：
+        username（str）：用户名。
+        record_id（int）：记录 ID。
+        medicine_name（Optional[str]，str）：药品名称。
+        dosage（Optional[str]，str）：入参 dosage。
+        is_taken（Optional[bool]，bool）：判断是否已服用。
+        remark（Optional[str]，str）：备注。
+        take_time（Optional[datetime]，datetime）：take时间。
+
+    返回：
+        bool：函数处理结果。
+    """
     async with AsyncSessionLocal() as session:
         record = await session.scalar(
             select(MedicineRecord).where(

@@ -247,6 +247,12 @@ Page({
     }
 
     const values = records.map((r) => r.value);
+    /**
+     * 平均值
+     *
+     * @param {*} values.reduce((a, b) 数值reduceb
+     * @returns {Object} 封装后的结果对象
+     */
     const avg = (values.reduce((a, b) => a + b, 0) / values.length).toFixed(1);
     const maxValue = Math.max(...values);
     const minValue = Math.min(...values);
@@ -379,6 +385,12 @@ Page({
 
     const total = records.length;
     const base = total || 1;
+    /**
+     * 百分比
+     *
+     * @param {*} count 数量
+     * @returns {Object} 封装后的结果对象
+     */
     const percent = (count) => Math.round((count / base) * 100);
 
     return {
@@ -804,6 +816,12 @@ Page({
       if (recordsByDate[day.dateStr]) {
         const dayRecords = recordsByDate[day.dateStr];
         const values = dayRecords.map((r) => r.value);
+        /**
+         * 平均值
+         *
+         * @param {*} values.reduce((a, b) 数值reduceb
+         * @returns {Object} 封装后的结果对象
+         */
         const avgVal = (values.reduce((a, b) => a + b, 0) / values.length).toFixed(1);
         return {
           ...day,

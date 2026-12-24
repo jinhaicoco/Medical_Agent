@@ -65,10 +65,24 @@ CHECKIN_GROWTH = 5
 
 
 def _now_text() -> str:
+    """当前时间文本。
+
+    功能说明：当前时间文本。
+
+    返回：
+        str：函数处理结果。
+    """
     return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
 
 def _load_store() -> dict:
+    """加载存储。
+
+    功能说明：加载存储。
+
+    返回：
+        dict：函数处理结果。
+    """
     try:
         data = json.loads(_MEMBER_FILE.read_text(encoding="utf-8"))
         return data if isinstance(data, dict) else {"users": {}}
@@ -77,6 +91,16 @@ def _load_store() -> dict:
 
 
 def _save_store(store: dict) -> None:
+    """保存存储。
+
+    功能说明：保存存储。
+
+    参数：
+        store（dict）：存储。
+
+    返回：
+        无返回值（None）。
+    """
     _MEMBER_FILE.parent.mkdir(parents=True, exist_ok=True)
     tmp = _MEMBER_FILE.with_name(_MEMBER_FILE.name + ".tmp")
     tmp.write_text(json.dumps(store, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -84,6 +108,16 @@ def _save_store(store: dict) -> None:
 
 
 def _level_info(growth: int) -> dict:
+    """级别信息。
+
+    功能说明：级别信息。
+
+    参数：
+        growth（int）：入参 growth。
+
+    返回：
+        dict：函数处理结果。
+    """
     current = LEVELS[0]
     for tier in LEVELS:
         if growth >= tier["threshold"]:
@@ -92,6 +126,16 @@ def _level_info(growth: int) -> dict:
 
 
 def _next_level(growth: int) -> Optional[dict]:
+    """下一个级别。
+
+    功能说明：下一个级别。
+
+    参数：
+        growth（int）：入参 growth。
+
+    返回：
+        Optional[dict]（dict）：函数处理结果。
+    """
     for tier in LEVELS:
         if growth < tier["threshold"]:
             return tier
@@ -99,6 +143,18 @@ def _next_level(growth: int) -> Optional[dict]:
 
 
 def _new_coupon(account: dict, template: dict, source: str) -> dict:
+    """新的优惠券。
+
+    功能说明：新的优惠券。
+
+    参数：
+        account（dict）：账户。
+        template（dict）：模板。
+        source（str）：来源。
+
+    返回：
+        dict：函数处理结果。
+    """
     account["coupon_seq"] = int(account.get("coupon_seq", 0)) + 1
     coupon = {
         "id": account["coupon_seq"],
@@ -116,6 +172,13 @@ def _new_coupon(account: dict, template: dict, source: str) -> dict:
 
 
 def _new_account() -> dict:
+    """新的账户。
+
+    功能说明：新的账户。
+
+    返回：
+        dict：函数处理结果。
+    """
     account = {
         "points": WELCOME_POINTS,
         "growth": WELCOME_POINTS,
@@ -136,6 +199,17 @@ def _new_account() -> dict:
 
 
 def _account(store: dict, user_id: int) -> dict:
+    """账户。
+
+    功能说明：账户。
+
+    参数：
+        store（dict）：存储。
+        user_id（int）：用户 ID。
+
+    返回：
+        dict：函数处理结果。
+    """
     users = store.setdefault("users", {})
     key = str(user_id)
     if key not in users:
@@ -144,6 +218,16 @@ def _account(store: dict, user_id: int) -> dict:
 
 
 def _coupon_status(coupon: dict) -> str:
+    """优惠券状态。
+
+    功能说明：优惠券状态。
+
+    参数：
+        coupon（dict）：优惠券。
+
+    返回：
+        str：函数处理结果。
+    """
     if coupon.get("status") != "unused":
         return coupon.get("status", "used")
     expire = coupon.get("expire_at")
@@ -153,6 +237,16 @@ def _coupon_status(coupon: dict) -> str:
 
 
 def _coupon_public(coupon: dict) -> dict:
+    """优惠券公开。
+
+    功能说明：优惠券公开。
+
+    参数：
+        coupon（dict）：优惠券。
+
+    返回：
+        dict：函数处理结果。
+    """
     return {
         "id": int(coupon["id"]),
         "title": coupon["title"],
@@ -166,6 +260,16 @@ def _coupon_public(coupon: dict) -> dict:
 
 
 def _overview(account: dict) -> dict:
+    """概览。
+
+    功能说明：概览。
+
+    参数：
+        account（dict）：账户。
+
+    返回：
+        dict：函数处理结果。
+    """
     level = _level_info(int(account.get("growth", 0)))
     next_level = _next_level(int(account.get("growth", 0)))
     if next_level:
@@ -204,6 +308,16 @@ def _overview(account: dict) -> dict:
 
 @router.get("/member/overview")
 async def member_overview(current_user: TkUserContext = Depends(get_tangkang_current_user)):
+    """成员概览（接口 GET /member/overview）。
+
+    功能说明：后端接口 GET /member/overview 的处理函数，成员概览并返回结果。
+
+    参数：
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        返回处理结果。
+    """
     with _lock:
         store = _load_store()
         account = _account(store, current_user.id)
@@ -214,6 +328,19 @@ async def member_overview(current_user: TkUserContext = Depends(get_tangkang_cur
 
 @router.post("/member/checkin")
 async def member_checkin(current_user: TkUserContext = Depends(get_tangkang_current_user)):
+    """成员签到（接口 POST /member/checkin）。
+
+    功能说明：后端接口 POST /member/checkin 的处理函数，成员签到并返回结果。
+
+    参数：
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        dict：包含 msg、awarded、overview 字段的响应字典。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     today = date.today().isoformat()
     with _lock:
         store = _load_store()
@@ -234,6 +361,16 @@ async def member_checkin(current_user: TkUserContext = Depends(get_tangkang_curr
 
 @router.get("/member/points")
 async def member_points(current_user: TkUserContext = Depends(get_tangkang_current_user)):
+    """成员积分（接口 GET /member/points）。
+
+    功能说明：后端接口 GET /member/points 的处理函数，成员积分并返回结果。
+
+    参数：
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        返回处理结果。
+    """
     with _lock:
         store = _load_store()
         account = _account(store, current_user.id)
@@ -249,6 +386,16 @@ async def member_points(current_user: TkUserContext = Depends(get_tangkang_curre
 
 @router.get("/member/wallet")
 async def member_wallet(current_user: TkUserContext = Depends(get_tangkang_current_user)):
+    """成员钱包（接口 GET /member/wallet）。
+
+    功能说明：后端接口 GET /member/wallet 的处理函数，成员钱包并返回结果。
+
+    参数：
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        返回处理结果。
+    """
     with _lock:
         store = _load_store()
         account = _account(store, current_user.id)
@@ -266,6 +413,20 @@ async def member_wallet_recharge(
     payload: dict = Body(...),
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """成员钱包充值（接口 POST /member/wallet/recharge）。
+
+    功能说明：后端接口 POST /member/wallet/recharge 的处理函数，成员钱包充值并返回结果。
+
+    参数：
+        payload（dict）：请求/令牌载荷字典。
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        返回处理结果。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     try:
         amount = round(float(payload.get("amount", 0)), 2)
     except (TypeError, ValueError):
@@ -291,6 +452,16 @@ async def member_wallet_recharge(
 
 @router.get("/member/coupons")
 async def member_coupons(current_user: TkUserContext = Depends(get_tangkang_current_user)):
+    """成员优惠券（接口 GET /member/coupons）。
+
+    功能说明：后端接口 GET /member/coupons 的处理函数，成员优惠券并返回结果。
+
+    参数：
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        返回处理结果。
+    """
     with _lock:
         store = _load_store()
         account = _account(store, current_user.id)
@@ -312,6 +483,20 @@ async def member_exchange_coupon(
     payload: dict = Body(...),
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """成员兑换优惠券（接口 POST /member/coupons/exchange）。
+
+    功能说明：后端接口 POST /member/coupons/exchange 的处理函数，成员兑换优惠券并返回结果。
+
+    参数：
+        payload（dict）：请求/令牌载荷字典。
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        返回处理结果。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     key = str(payload.get("key") or "")
     template = next((t for t in COUPON_TEMPLATES if t["key"] == key), None)
     if template is None:
@@ -338,6 +523,16 @@ async def member_exchange_coupon(
 
 @router.get("/member/products")
 async def member_products(current_user: TkUserContext = Depends(get_tangkang_current_user)):
+    """成员商品（接口 GET /member/products）。
+
+    功能说明：后端接口 GET /member/products 的处理函数，成员商品并返回结果。
+
+    参数：
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        dict：包含 items、level_name、discount_text 字段的响应字典。
+    """
     with _lock:
         store = _load_store()
         account = _account(store, current_user.id)
@@ -352,6 +547,16 @@ async def member_products(current_user: TkUserContext = Depends(get_tangkang_cur
 
 @router.get("/member/orders")
 async def member_orders(current_user: TkUserContext = Depends(get_tangkang_current_user)):
+    """成员订单（接口 GET /member/orders）。
+
+    功能说明：后端接口 GET /member/orders 的处理函数，成员订单并返回结果。
+
+    参数：
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        dict：包含 items 字段的响应字典。
+    """
     with _lock:
         store = _load_store()
         account = _account(store, current_user.id)
@@ -365,6 +570,20 @@ async def member_create_order(
     payload: dict = Body(...),
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """成员创建订单（接口 POST /member/orders）。
+
+    功能说明：后端接口 POST /member/orders 的处理函数，成员创建订单并返回结果。
+
+    参数：
+        payload（dict）：请求/令牌载荷字典。
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        dict：包含 msg、order、balance、points 字段的响应字典。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     product_id = str(payload.get("product_id") or "")
     product = next((p for p in PRODUCTS if p["id"] == product_id), None)
     if product is None:
@@ -457,6 +676,20 @@ async def member_cancel_order(
     order_id: int,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """成员取消订单（接口 POST /member/orders/{order_id}/cancel）。
+
+    功能说明：后端接口 POST /member/orders/{order_id}/cancel 的处理函数，成员取消订单并返回结果。
+
+    参数：
+        order_id（int）：记录 ID。
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        dict：包含 msg、order、balance 字段的响应字典。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     with _lock:
         store = _load_store()
         account = _account(store, current_user.id)

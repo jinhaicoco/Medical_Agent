@@ -19,6 +19,13 @@ _token_lock: Optional[asyncio.Lock] = None
 
 
 def _lock() -> asyncio.Lock:
+    """加锁。
+
+    功能说明：加锁。
+
+    返回：
+        asyncio.Lock（asyncioLock）：函数处理结果。
+    """
     global _token_lock
     if _token_lock is None:
         _token_lock = asyncio.Lock()
@@ -26,6 +33,19 @@ def _lock() -> asyncio.Lock:
 
 
 async def get_wechat_access_token(force_refresh: bool = False) -> str:
+    """获取微信访问令牌。
+
+    功能说明：获取微信访问令牌。
+
+    参数：
+        force_refresh（bool）：force刷新。
+
+    返回：
+        str：函数处理结果。
+
+    异常：
+        RuntimeError：运行环境或状态异常时抛出。
+    """
     global _access_token, _access_token_expires_at
     async with _lock():
         if (

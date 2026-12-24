@@ -23,6 +23,13 @@ const TAB_IMAGES = {
   生活: '/images/index/science-banner-5.jpg',
 };
 
+/**
+ * 解析图片
+ *
+ * @param {string} coverUrl cover地址
+ * @param {*} tab 传入的 tab
+ * @returns {string} 处理后的字符串
+ */
 const resolveImage = (coverUrl, tab) => {
   if (coverUrl) {
     if (/^https?:\/\//.test(coverUrl)) return coverUrl;
@@ -32,6 +39,13 @@ const resolveImage = (coverUrl, tab) => {
   return TAB_IMAGES[tab] || TAB_IMAGES['生活'];
 };
 
+/**
+ * 拆分段落
+ *
+ * @param {string} content 内容
+ * @param {*} summary 摘要
+ * @returns {Object} 封装后的结果对象
+ */
 const splitParagraphs = (content, summary) => {
   const text = String(content || '').replace(/\r/g, '').trim();
   if (!text) return summary ? [summary] : [];
@@ -57,6 +71,12 @@ const splitParagraphs = (content, summary) => {
   return paragraphs.length ? paragraphs : [text];
 };
 
+/**
+ * 转换后端文章
+ *
+ * @param {Object} item 单条数据对象
+ * @returns {Object} 封装后的结果对象
+ */
 const mapBackendArticle = (item) => {
   if (!item) return null;
   const rawCategory = item.category || '科普';

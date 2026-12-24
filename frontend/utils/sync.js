@@ -11,6 +11,12 @@ const api = require('./api');
 const localDb = require('./local-db');
 const bloodRecords = require('./blood-records');
 
+/**
+ * 构建键
+ *
+ * @param {Object} record 单条记录
+ * @returns {Promise<*>} 异步处理结果
+ */
 const buildKey = (record) =>
   [
     record.date,
@@ -19,6 +25,12 @@ const buildKey = (record) =>
     api.normalizePeriod(record.period),
   ].join('|');
 
+/**
+ * 规范化候选
+ *
+ * @param {Object} record 单条记录
+ * @returns {Promise<*>} 异步处理结果
+ */
 const normalizeCandidate = (record) => {
   if (!record || typeof record !== 'object') return null;
   const value = Number(record.value);
@@ -35,6 +47,12 @@ const normalizeCandidate = (record) => {
   };
 };
 
+/**
+ * 移除已同步
+ *
+ * @param {*} source 来源
+ * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+ */
 const removeSynced = async (source) => {
   if (!source || !source.id) return;
   try {
@@ -59,6 +77,13 @@ const syncLocalBloodRecords = async () => {
   const candidates = [];
   const seen = {};
 
+  /**
+   * 推送
+   *
+   * @param {Object} record 单条记录
+   * @param {*} source 来源
+   * @returns {Promise<*>} 异步处理结果
+   */
   const push = (record, source) => {
     const normalized = normalizeCandidate(record);
     if (!normalized) return;

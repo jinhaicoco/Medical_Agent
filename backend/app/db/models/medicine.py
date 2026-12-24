@@ -1,3 +1,7 @@
+"""SQLAlchemy ORM 数据表模型定义（用药）。
+
+包含模型：MedicineRecord、MedicinePlan、MedicineIntakeLog、ReminderSubscription、ReminderLog、MedicineStockLog。
+"""
 from __future__ import annotations
 
 from datetime import date, datetime
@@ -50,6 +54,7 @@ class MedicineRecord(Base):
 
 
 class MedicinePlan(Base):
+    """药品计划数据表模型：药品计划。"""
     __tablename__ = "medicine_plan"
     __table_args__ = (
         Index("ix_medicine_plan_username_active", "username", "is_active"),
@@ -89,6 +94,7 @@ class MedicinePlan(Base):
 
 
 class MedicineIntakeLog(Base):
+    """药品摄入日志数据表模型：药品摄入记录。"""
     __tablename__ = "medicine_intake_log"
     __table_args__ = (
         UniqueConstraint("plan_id", "scheduled_time", name="uq_intake_plan_time"),
@@ -116,6 +122,7 @@ class MedicineIntakeLog(Base):
 
 
 class ReminderSubscription(Base):
+    """提醒订阅数据表模型：提醒订阅。"""
     __tablename__ = "reminder_subscription"
     __table_args__ = (
         UniqueConstraint("username", "template_id", name="uq_reminder_subscription"),
@@ -135,6 +142,7 @@ class ReminderSubscription(Base):
 
 
 class ReminderLog(Base):
+    """提醒日志数据表模型：提醒记录。"""
     __tablename__ = "reminder_log"
     __table_args__ = (
         UniqueConstraint("idempotency_key", name="uq_reminder_log_key"),
@@ -160,6 +168,7 @@ class ReminderLog(Base):
 
 
 class MedicineStockLog(Base):
+    """药品库存日志数据表模型：药品库存记录。"""
     __tablename__ = "medicine_stock_log"
     __table_args__ = (
         Index("ix_medicine_stock_log_plan_time", "plan_id", "created_at"),

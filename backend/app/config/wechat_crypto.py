@@ -1,3 +1,5 @@
+"""微信数据加解密模块：对微信开放平台推送的数据进行签名校验、解密与加密。
+"""
 import json
 from base64 import b64decode
 from typing import Optional
@@ -11,6 +13,22 @@ def decrypt_wechat_data(
     iv: str,
     expected_appid: Optional[str] = None,
 ) -> dict:
+    """解密微信数据。
+
+    功能说明：解密微信数据。
+
+    参数：
+        session_key（str）：数据库会话对象。
+        encrypted_data（str）：请求数据。
+        iv（str）：入参 iv。
+        expected_appid（Optional[str]，str）：入参 expected_appid。
+
+    返回：
+        dict：函数处理结果。
+
+    异常：
+        ValueError：参数取值不合法时抛出。
+    """
     try:
         key = b64decode(session_key, validate=True)
         encrypted = b64decode(encrypted_data, validate=True)

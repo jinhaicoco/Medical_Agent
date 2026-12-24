@@ -46,11 +46,23 @@ const PERIOD_ALIASES = {
   凌晨: '随机',
 };
 
+/**
+ * 规范化时段
+ *
+ * @param {*} period 时段
+ * @returns {string} 处理后的字符串
+ */
 const normalizePeriod = (period) => {
   if (!period) return '随机';
   return PERIOD_ALIASES[period] || period;
 };
 
+/**
+ * 脱敏手机号
+ *
+ * @param {string} phone 手机号
+ * @returns {string} 处理后的字符串
+ */
 const maskPhone = (phone) => {
   const text = String(phone || '');
   if (text.length !== 11) return text;
@@ -260,10 +272,28 @@ const wechatPhoneLogin = (code, wechatCode) =>
 const wechatLogin = (code) =>
   post('/login/wechat', { code }, { auth: false, silent: true });
 
+/**
+ * 获取个人资料
+ *
+ * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+ */
 const getProfile = () => get('/user/profile');
 
+/**
+ * 更新个人资料
+ *
+ * @param {Object} data 业务数据
+ * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+ */
 const updateProfile = (data) => put('/user/profile', data);
 
+/**
+ * 变更密码
+ *
+ * @param {string} oldPassword 旧的密码
+ * @param {string} newPassword 新的密码
+ * @returns {Promise<*>} 异步处理结果
+ */
 const changePassword = (oldPassword, newPassword) =>
   put('/user/change-password', {
     old_password: oldPassword,
@@ -377,6 +407,13 @@ const fetchGlucoseRecords = async (start, end) => {
   return records;
 };
 
+/**
+ * 更新血糖
+ *
+ * @param {string} recordId 记录ID
+ * @param {Object} record 单条记录
+ * @returns {*} 函数处理结果
+ */
 const updateGlucose = (recordId, record = {}) => {
   const payload = {};
   if (record.value !== undefined) payload.glucose_value = Number(record.value);
@@ -391,8 +428,19 @@ const updateGlucose = (recordId, record = {}) => {
   return put(`/glucose/update/${recordId}`, payload);
 };
 
+/**
+ * 删除血糖
+ *
+ * @param {string} recordId 记录ID
+ * @returns {void} 无返回值
+ */
 const deleteGlucose = (recordId) => del(`/glucose/delete/${recordId}`);
 
+/**
+ * 血糖趋势
+ *
+ * @returns {*} 函数处理结果
+ */
 const glucoseTrend = () => get('/glucose/trend');
 
 /** 血糖统计：{ start?, end?, days? } */
@@ -407,14 +455,44 @@ const addDiet = (payload) => post('/diet/add', payload);
 const recognizeFood = (filePath) =>
   upload('/diet/recognize', filePath, { name: 'file', timeout: 180000 });
 
+/**
+ * 获取饮食列表
+ *
+ * @param {Object} params 参数对象
+ * @returns {void} 无返回值
+ */
 const listDiet = (params = {}) => get('/diet/list', params);
 
+/**
+ * 更新饮食
+ *
+ * @param {string} recordId 记录ID
+ * @param {Object} payload 请求/业务数据
+ * @returns {void} 无返回值
+ */
 const updateDiet = (recordId, payload) => put(`/diet/update/${recordId}`, payload);
 
+/**
+ * 删除饮食
+ *
+ * @param {string} recordId 记录ID
+ * @returns {void} 无返回值
+ */
 const deleteDiet = (recordId) => del(`/diet/delete/${recordId}`);
 
+/**
+ * 搜索食物
+ *
+ * @param {*} search 搜索
+ * @returns {void} 无返回值
+ */
 const searchFoods = (search) => get('/diet/foods', { search });
 
+/**
+ * 饮食摘要
+ *
+ * @returns {*} 函数处理结果
+ */
 const dietSummary = () => get('/diet/summary');
 
 // ============ 运动 ============
@@ -422,17 +500,47 @@ const dietSummary = () => get('/diet/summary');
 /** 新增运动：{ exercise_name, duration_min, intensity: 1-3, start_at?, met?, steps?, remark? } */
 const addSport = (payload) => post('/sport/add', payload);
 
+/**
+ * 获取运动列表
+ *
+ * @param {Object} params 参数对象
+ * @returns {void} 无返回值
+ */
 const listSport = (params = {}) => get('/sport/list', params);
 
+/**
+ * 更新运动
+ *
+ * @param {string} recordId 记录ID
+ * @param {Object} payload 请求/业务数据
+ * @returns {void} 无返回值
+ */
 const updateSport = (recordId, payload) => put(`/sport/update/${recordId}`, payload);
 
+/**
+ * 删除运动
+ *
+ * @param {string} recordId 记录ID
+ * @returns {void} 无返回值
+ */
 const deleteSport = (recordId) => del(`/sport/delete/${recordId}`);
 
+/**
+ * 搜索运动
+ *
+ * @param {*} search 搜索
+ * @returns {void} 无返回值
+ */
 const searchExercises = (search) => get('/sport/exercises', { search });
 
 /** 同步微信运动步数汇总（后端返回 today_steps / week_steps） */
 const syncWeRun = () => post('/sport/werun', {});
 
+/**
+ * 运动摘要
+ *
+ * @returns {*} 函数处理结果
+ */
 const sportSummary = () => get('/sport/summary');
 
 // ============ 用药 ============
@@ -443,24 +551,64 @@ const sportSummary = () => get('/sport/summary');
  */
 const createMedicinePlan = (payload) => post('/medicine/plan', payload);
 
+/**
+ * 获取药品计划列表
+ *
+ * @param {Object} params 参数对象
+ * @returns {void} 无返回值
+ */
 const listMedicinePlans = (params = {}) => get('/medicine/plan', params);
 
+/**
+ * 更新药品计划
+ *
+ * @param {string} medicationId 用药ID
+ * @param {Object} payload 请求/业务数据
+ * @returns {*} 函数处理结果
+ */
 const updateMedicinePlan = (medicationId, payload) =>
   put(`/medicine/plan/${medicationId}`, payload);
 
+/**
+ * 删除药品计划
+ *
+ * @param {string} medicationId 用药ID
+ * @returns {*} 函数处理结果
+ */
 const deleteMedicinePlan = (medicationId) =>
   del(`/medicine/plan/${medicationId}`);
 
+/**
+ * 获取用药记录列表
+ *
+ * @param {Object} params 参数对象
+ * @returns {void} 无返回值
+ */
 const listMedicationRecords = (params = {}) => get('/medicine/list', params);
 
+/**
+ * 今日药品
+ *
+ * @returns {*} 函数处理结果
+ */
 const todayMedicine = () => get('/medicine/today');
 
+/**
+ * 生成药品日志
+ *
+ * @returns {void} 无返回值
+ */
 const generateMedicineLogs = () => post('/medicine/generate-logs', {});
 
 /** 记录服药：status 为 'taken' 或 'skipped' */
 const recordMedicineIntake = (logId, status, remark) =>
   post(`/medicine/intake/${logId}`, { status, remark });
 
+/**
+ * 药品依从性
+ *
+ * @returns {*} 函数处理结果
+ */
 const medicineAdherence = () => get('/medicine/adherence');
 
 /** 某个用药方案最近 N 天的服药记录 */
@@ -469,58 +617,178 @@ const getMedicinePlanLogs = (medicationId, days = 30) =>
 
 // ============ 首页概览 / 报告 / 通知 ============
 
+/**
+ * 首页概览
+ *
+ * @returns {*} 函数处理结果
+ */
 const homeOverview = () => get('/home/overview');
 
 /** 生成健康报告：{ report_type: 1(周报) | 2(月报), start_date, end_date } */
 const generateReport = (payload) => post('/report/generate', payload);
 
+/**
+ * 最新报告
+ *
+ * @returns {*} 函数处理结果
+ */
 const latestReport = () => get('/report/latest');
 
+/**
+ * 获取报告
+ *
+ * @param {string} reportId 报告ID
+ * @returns {void} 无返回值
+ */
 const getReport = (reportId) => get(`/report/${reportId}`);
 
+/**
+ * 获取通知列表
+ *
+ * @param {Object} params 参数对象
+ * @returns {void} 无返回值
+ */
 const listNotifications = (params = {}) => get('/notifications', params);
 
+/**
+ * 未读通知统计
+ *
+ * @returns {*} 函数处理结果
+ */
 const unreadNotificationCount = () => get('/notifications/unread-count');
 
+/**
+ * 标记通知读取
+ *
+ * @param {string} notificationId 通知ID
+ * @returns {*} 函数处理结果
+ */
 const markNotificationRead = (notificationId) =>
   post(`/notifications/${notificationId}/read`, {});
 
+/**
+ * 标记全部通知读取
+ *
+ * @returns {void} 无返回值
+ */
 const markAllNotificationsRead = () => post('/notifications/read-all', {});
 
 // ============ 设备 ============
 
+/**
+ * 获取设备列表
+ *
+ * @param {Object} params 参数对象
+ * @returns {void} 无返回值
+ */
 const listDevices = (params = {}) => get('/devices', params);
 
+/**
+ * 新增设备
+ *
+ * @param {Object} payload 请求/业务数据
+ * @returns {*} 函数处理结果
+ */
 const addDevice = (payload) => post('/devices', payload);
 
+/**
+ * 更新设备
+ *
+ * @param {string} deviceId 设备ID
+ * @param {Object} payload 请求/业务数据
+ * @returns {void} 无返回值
+ */
 const updateDevice = (deviceId, payload) => put(`/devices/${deviceId}`, payload);
 
+/**
+ * 删除设备
+ *
+ * @param {string} deviceId 设备ID
+ * @returns {void} 无返回值
+ */
 const deleteDevice = (deviceId) => del(`/devices/${deviceId}`);
 
 // ============ 内容中心 / 反馈 ============
 
+/**
+ * 获取文章列表
+ *
+ * @param {Object} params 参数对象
+ * @returns {void} 无返回值
+ */
 const listArticles = (params = {}) => get('/articles', params);
 
+/**
+ * 获取收藏文章列表
+ *
+ * @param {Object} params 参数对象
+ * @returns {void} 无返回值
+ */
 const listFavoriteArticles = (params = {}) => get('/articles/favorites', params);
 
+/**
+ * 文章详情
+ *
+ * @param {string} articleId 文章ID
+ * @returns {void} 无返回值
+ */
 const articleDetail = (articleId) => get(`/articles/${articleId}`);
 
+/**
+ * 收藏文章
+ *
+ * @param {string} articleId 文章ID
+ * @returns {void} 无返回值
+ */
 const favoriteArticle = (articleId) => post(`/articles/${articleId}/favorite`, {});
 
+/**
+ * 取消收藏文章
+ *
+ * @param {string} articleId 文章ID
+ * @returns {*} 函数处理结果
+ */
 const unfavoriteArticle = (articleId) =>
   del(`/articles/${articleId}/favorite`);
 
+/**
+ * 今日小贴士
+ *
+ * @returns {*} 函数处理结果
+ */
 const todayTips = () => get('/tips/today');
 
+/**
+ * 获取横幅列表
+ *
+ * @returns {*} 函数处理结果
+ */
 const listBanners = () => get('/banners');
 
+/**
+ * AI常见问题
+ *
+ * @returns {*} 函数处理结果
+ */
 const aiFaq = () => get('/ai/faq');
 
 /** 系统字典（如 measure_type / meal_type / diabetes_type 等） */
 const getDictionary = (dictType) => get(`/dictionary/${encodeURIComponent(dictType)}`);
 
+/**
+ * 提交反馈
+ *
+ * @param {Object} payload 请求/业务数据
+ * @returns {*} 函数处理结果
+ */
 const submitFeedback = (payload) => post('/feedback', payload);
 
+/**
+ * 获取反馈列表
+ *
+ * @param {Object} params 参数对象
+ * @returns {void} 无返回值
+ */
 const listFeedback = (params = {}) => get('/feedback', params);
 
 // ============ AI 对话 ============
@@ -528,37 +796,118 @@ const listFeedback = (params = {}) => get('/feedback', params);
 /** AI 问答（RAG + 工具调用较慢，后端超时 120 秒，前端放宽到 150 秒以便拿到后端错误信息） */
 const chat = (payload) => post('/chat', payload, { timeout: 150000, silent: true });
 
+/**
+ * 聊天历史
+ *
+ * @param {Object} params 参数对象
+ * @returns {void} 无返回值
+ */
 const chatHistory = (params = {}) => get('/chat/history', params);
 
+/**
+ * 删除聊天历史
+ *
+ * @param {*} sessionRef 会话引用
+ * @returns {*} 函数处理结果
+ */
 const deleteChatHistory = (sessionRef) =>
   del(`/chat/history/${encodeURIComponent(sessionRef)}`);
 
+/**
+ * 重命名聊天历史
+ *
+ * @param {*} sessionRef 会话引用
+ * @param {string} title 标题
+ * @returns {*} 函数处理结果
+ */
 const renameChatHistory = (sessionRef, title) =>
   put(`/chat/history/${encodeURIComponent(sessionRef)}`, { title });
 
+/**
+ * 清空聊天历史
+ *
+ * @returns {*} 函数处理结果
+ */
 const clearChatHistory = () => del('/chat/history');
 
+/**
+ * 聊天反馈
+ *
+ * @param {string} messageId 消息ID
+ * @param {*} feedback 反馈
+ * @returns {*} 函数处理结果
+ */
 const chatFeedback = (messageId, feedback) =>
   post(`/chat/messages/${messageId}/feedback`, { feedback }, { silent: true });
 
 // ============ 个人中心 / 会员 / 亲友 ============
 
+/**
+ * 获取设置
+ *
+ * @returns {*} 函数处理结果
+ */
 const getSettings = () => get('/user/settings');
 
+/**
+ * 更新设置
+ *
+ * @param {Object} payload 请求/业务数据
+ * @returns {*} 函数处理结果
+ */
 const updateSettings = (payload) => put('/user/settings', payload);
 
+/**
+ * 获取健康目标列表
+ *
+ * @returns {*} 函数处理结果
+ */
 const listHealthGoals = () => get('/health/goals');
 
+/**
+ * 创建健康目标
+ *
+ * @param {Object} payload 请求/业务数据
+ * @returns {*} 函数处理结果
+ */
 const createHealthGoal = (payload) => post('/health/goals', payload);
 
+/**
+ * 更新健康目标
+ *
+ * @param {string} goalId 目标ID
+ * @param {Object} payload 请求/业务数据
+ * @returns {void} 无返回值
+ */
 const updateHealthGoal = (goalId, payload) => put(`/health/goals/${goalId}`, payload);
 
+/**
+ * 删除健康目标
+ *
+ * @param {string} goalId 目标ID
+ * @returns {void} 无返回值
+ */
 const deleteHealthGoal = (goalId) => del(`/health/goals/${goalId}`);
 
+/**
+ * 成员概览
+ *
+ * @returns {*} 函数处理结果
+ */
 const memberOverview = () => get('/member/overview');
 
+/**
+ * 成员签到
+ *
+ * @returns {void} 无返回值
+ */
 const memberCheckin = () => post('/member/checkin', {});
 
+/**
+ * 成员积分
+ *
+ * @returns {*} 函数处理结果
+ */
 const memberPoints = () => get('/member/points');
 
 /** 会员钱包：余额、充值选项与流水 */
@@ -594,8 +943,19 @@ const pointsCheckin = () => post('/points/checkin', {});
 /** 数据库版券包：我的优惠券（/coupons）与领券中心（/coupons/templates） */
 const couponCenter = (params = {}) => get('/coupons', params);
 
+/**
+ * 优惠券模板
+ *
+ * @returns {*} 函数处理结果
+ */
 const couponTemplates = () => get('/coupons/templates');
 
+/**
+ * 接收优惠券
+ *
+ * @param {string} templateId 模板ID
+ * @returns {void} 无返回值
+ */
 const receiveCoupon = (templateId) => post(`/coupons/receive/${templateId}`, {});
 
 /** 数据库版钱包与流水（/wallet） */
@@ -604,51 +964,141 @@ const cloudWallet = (params = {}) => get('/wallet', params);
 /** 数据库版订单只读列表与详情（/orders、/orders/{id}） */
 const cloudOrders = (params = {}) => get('/orders', params);
 
+/**
+ * 云端订单详情
+ *
+ * @param {string} orderId 订单ID
+ * @returns {void} 无返回值
+ */
 const cloudOrderDetail = (orderId) => get(`/orders/${orderId}`);
 
 /** 登录设备（refresh 会话）列表与下线 */
 const listAuthSessions = () => get('/auth/sessions');
 
+/**
+ * 撤销认证会话
+ *
+ * @param {string} sessionId 会话ID
+ * @returns {void} 无返回值
+ */
 const revokeAuthSession = (sessionId) => del(`/auth/sessions/${sessionId}`);
 
 /** 亲友绑定（新）：生成/接受邀请码、绑定列表、权限、解除、共享摘要 */
 const createFamilyInvite = () => post('/family/bind/create', {});
 
+/**
+ * 接受家庭邀请
+ *
+ * @param {*} inviteCode 邀请编码
+ * @returns {*} 函数处理结果
+ */
 const acceptFamilyInvite = (inviteCode) =>
   post('/family/bind/accept', { invite_code: inviteCode });
 
+/**
+ * 接受家庭绑定
+ *
+ * @param {string} relationId 关系ID
+ * @returns {*} 函数处理结果
+ */
 const acceptFamilyBinding = (relationId) =>
   put(`/family/bind/${relationId}/accept`, {});
 
+/**
+ * 更新家庭权限
+ *
+ * @param {string} relationId 关系ID
+ * @param {*} permission 权限
+ * @returns {*} 函数处理结果
+ */
 const updateFamilyPermission = (relationId, permission) =>
   put(`/family/bind/${relationId}/permission`, { permission });
 
+/**
+ * 删除家庭绑定
+ *
+ * @param {string} relationId 关系ID
+ * @returns {*} 函数处理结果
+ */
 const deleteFamilyBinding = (relationId) =>
   del(`/family/bind/${relationId}`);
 
+/**
+ * 家庭共享摘要
+ *
+ * @param {string} ownerId 所有者ID
+ * @param {number} days 天数
+ * @returns {*} 函数处理结果
+ */
 const familySharedSummary = (ownerId, days = 7) =>
   get(`/family/shared/${ownerId}/summary`, { days });
 
+/**
+ * 获取家庭绑定列表
+ *
+ * @returns {*} 函数处理结果
+ */
 const listFamilyBindings = () => get('/family/bindings');
 
 /** 旧版亲友绑定：按手机号直接绑定（POST /family/bind）、列表与解除 */
 const bindFamilyByPhone = (relativePhone, relation) =>
   post('/family/bind', { relative_phone: relativePhone, relation });
 
+/**
+ * 获取旧版家庭绑定列表
+ *
+ * @returns {*} 函数处理结果
+ */
 const listLegacyFamilyBindings = () => get('/family/bind/list');
 
+/**
+ * 删除旧版家庭绑定
+ *
+ * @param {string} relationId 关系ID
+ * @returns {*} 函数处理结果
+ */
 const deleteLegacyFamilyBinding = (relationId) =>
   del(`/family/bind/delete/${relationId}`);
 
+/**
+ * 创建家庭绑定
+ *
+ * @param {Object} payload 请求/业务数据
+ * @returns {*} 函数处理结果
+ */
 const createFamilyBind = (payload) => post('/family/bind/create', payload);
 
+/**
+ * 获取家庭联系人列表
+ *
+ * @returns {*} 函数处理结果
+ */
 const listFamilyContacts = () => get('/family/contact/list');
 
+/**
+ * 新增家庭联系人
+ *
+ * @param {Object} payload 请求/业务数据
+ * @returns {*} 函数处理结果
+ */
 const addFamilyContact = (payload) => post('/family/contact/add', payload);
 
+/**
+ * 更新家庭联系人
+ *
+ * @param {string} contactId 联系人ID
+ * @param {Object} payload 请求/业务数据
+ * @returns {*} 函数处理结果
+ */
 const updateFamilyContact = (contactId, payload) =>
   put(`/family/contact/update/${contactId}`, payload);
 
+/**
+ * 删除家庭联系人
+ *
+ * @param {string} contactId 联系人ID
+ * @returns {*} 函数处理结果
+ */
 const deleteFamilyContact = (contactId) =>
   del(`/family/contact/delete/${contactId}`);
 

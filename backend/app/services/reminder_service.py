@@ -25,6 +25,16 @@ CLAIM_LEASE = timedelta(minutes=2)
 
 
 async def _claim_reminder(base_log: dict) -> Optional[dict]:
+    """领取提醒。
+
+    功能说明：领取提醒。
+
+    参数：
+        base_log（dict）：基础日志。
+
+    返回：
+        Optional[dict]（dict）：函数处理结果。
+    """
     now = datetime.now()
     claim_id = str(uuid.uuid4())
     async with AsyncSessionLocal() as session:
@@ -67,6 +77,17 @@ async def _claim_reminder(base_log: dict) -> Optional[dict]:
 
 
 async def _reserve_subscription(username: str, template_id: str) -> Optional[dict]:
+    """预占订阅。
+
+    功能说明：预占订阅。
+
+    参数：
+        username（str）：用户名。
+        template_id（str）：记录 ID。
+
+    返回：
+        Optional[dict]（dict）：函数处理结果。
+    """
     for _ in range(3):
         async with AsyncSessionLocal() as session:
             subscription = await session.scalar(
@@ -106,6 +127,17 @@ async def _reserve_subscription(username: str, template_id: str) -> Optional[dic
 
 
 async def _restore_subscription_sql(session, snapshot: dict) -> None:
+    """恢复订阅SQL。
+
+    功能说明：恢复订阅SQL。
+
+    参数：
+        session：数据库会话对象。
+        snapshot（dict）：入参 snapshot。
+
+    返回：
+        无返回值（None）。
+    """
     await session.execute(
         update(ReminderSubscription)
         .where(
@@ -123,6 +155,19 @@ async def _restore_subscription_sql(session, snapshot: dict) -> None:
 
 
 async def _finish_claim(claim: dict, status: str, error: Optional[str], subscription: Optional[dict] = None) -> bool:
+    """完成领取。
+
+    功能说明：完成领取。
+
+    参数：
+        claim（dict）：领取。
+        status（str）：状态值。
+        error（Optional[str]，str）：错误信息。
+        subscription（Optional[dict]，dict）：订阅。
+
+    返回：
+        bool：函数处理结果。
+    """
     async with AsyncSessionLocal() as session:
         result = await session.execute(
             update(ReminderLog)
@@ -143,6 +188,20 @@ async def _finish_claim(claim: dict, status: str, error: Optional[str], subscrip
 
 
 async def _send_one(reminder: dict, access_token: str) -> str:
+    """发送单个。
+
+    功能说明：发送单个。
+
+    参数：
+        reminder（dict）：提醒。
+        access_token（str）：访问令牌。
+
+    返回：
+        str：函数处理结果。
+
+    异常：
+        ValueError：参数取值不合法时抛出。
+    """
     username = reminder["username"]
     if not await can_send_wechat(username):
         return "skipped"
@@ -200,6 +259,16 @@ async def _send_one(reminder: dict, access_token: str) -> str:
 
 
 async def dispatch_due_reminders() -> dict:
+    """派发到期提醒。
+
+    功能说明：派发到期提醒。
+
+    返回：
+        dict：函数处理结果。
+
+    异常：
+        RuntimeError：运行环境或状态异常时抛出。
+    """
     if not settings.WECHAT_REMINDER_ENABLED or not settings.WECHAT_REMINDER_TEMPLATE_ID:
         raise RuntimeError("微信提醒未启用或未配置模板ID")
     reminders = await due_reminders()

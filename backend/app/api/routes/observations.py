@@ -1,3 +1,11 @@
+"""观测记录接口路由模块（FastAPI APIRouter）。
+
+包含以下接口：
+- POST /health/observations：创建观测记录
+- GET /health/observations：列出观测记录
+- GET /health/observations/trend：观测记录趋势
+- DELETE /health/observations/{observation_id}：删除观测记录
+"""
 from datetime import date, datetime, time, timedelta
 from typing import Literal, Optional
 
@@ -15,6 +23,16 @@ router = APIRouter(tags=["健康观察"])
 
 
 def observation_payload(item: HealthObservation) -> dict:
+    """观测记录数据。
+
+    功能说明：观测记录数据。
+
+    参数：
+        item（HealthObservation）：单条数据对象。
+
+    返回：
+        dict：函数处理结果。
+    """
     return {
         "id": item.id,
         "kind": item.kind,
@@ -33,6 +51,17 @@ async def create_observation(
     item: HealthObservationCreate,
     current_user: User = Depends(get_current_user),
 ):
+    """创建观测记录（接口 POST /health/observations）。
+
+    功能说明：后端接口 POST /health/observations 的处理函数，创建观测记录并返回结果。
+
+    参数：
+        item（HealthObservationCreate，HealthObservation创建）：单条数据对象。
+        current_user（User，用户）：当前登录用户。
+
+    返回：
+        返回处理结果（结构见调用处）。
+    """
     async with AsyncSessionLocal() as session:
         record = HealthObservation(username=current_user.username, **item.record_values())
         session.add(record)
@@ -50,6 +79,21 @@ async def list_observations(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
 ):
+    """列出观测记录（接口 GET /health/observations）。
+
+    功能说明：后端接口 GET /health/observations 的处理函数，列出观测记录并返回结果。
+
+    参数：
+        current_user（User，用户）：当前登录用户。
+        kind（Optional[Literal['weight', 'blood_pressure', 'sleep', 'symptom']]，Literalweightbloodpressuresleepsymptom）：入参 kind。
+        start（Optional[date]，date）：开始。
+        end（Optional[date]，date）：结束。
+        page（int）：页码。
+        page_size（int）：每页数量。
+
+    返回：
+        返回处理结果（结构见调用处）。
+    """
     start_dt, end_dt = optional_date_range(start, end, max_days=366)
     conditions = [HealthObservation.username == current_user.username]
     if kind:
@@ -79,6 +123,18 @@ async def observation_trend(
     kind: Literal["weight", "blood_pressure", "sleep"] = Query(...),
     days: int = Query(30, ge=1, le=90),
 ):
+    """观测记录趋势（接口 GET /health/observations/trend）。
+
+    功能说明：后端接口 GET /health/observations/trend 的处理函数，观测记录趋势并返回结果。
+
+    参数：
+        current_user（User，用户）：当前登录用户。
+        kind（Literal['weight', 'blood_pressure', 'sleep']，Literalweightbloodpressuresleep）：入参 kind。
+        days（int）：天数。
+
+    返回：
+        dict：包含 kind、start、end、count、items 等 字段的响应字典。
+    """
     end = date.today() + timedelta(days=1)
     start = end - timedelta(days=days)
     start_dt = datetime.combine(start, time.min)
@@ -112,6 +168,20 @@ async def delete_observation(
     observation_id: int,
     current_user: User = Depends(get_current_user),
 ):
+    """删除观测记录（接口 DELETE /health/observations/{observation_id}）。
+
+    功能说明：后端接口 DELETE /health/observations/{observation_id} 的处理函数，删除观测记录并返回结果。
+
+    参数：
+        observation_id（int）：记录 ID。
+        current_user（User，用户）：当前登录用户。
+
+    返回：
+        dict：包含 msg 字段的响应字典。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     async with AsyncSessionLocal() as session:
         record = await session.scalar(
             select(HealthObservation).where(

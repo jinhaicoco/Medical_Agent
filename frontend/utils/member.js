@@ -15,8 +15,19 @@ const HISTORY_KEY = 'growthHistory';
 const CHECKIN_KEY = 'memberCheckin';
 const ONCE_KEYS_KEY = 'growthOnceKeys';
 
+/**
+ * 获取成长
+ *
+ * @returns {string} 处理后的字符串
+ */
 const getGrowth = () => Number(wx.getStorageSync(GROWTH_KEY)) || 0;
 
+/**
+ * 获取级别信息
+ *
+ * @param {*} growth 成长
+ * @returns {string} 处理后的字符串
+ */
 const getLevelInfo = (growth) => {
   let currentIndex = 0;
   LEVELS.forEach((level, index) => {
@@ -38,26 +49,64 @@ const getLevelInfo = (growth) => {
   };
 };
 
+/**
+ * 读取历史
+ *
+ * @returns {string} 处理后的字符串
+ */
 const readHistory = () => {
   const list = wx.getStorageSync(HISTORY_KEY);
   return Array.isArray(list) ? list : [];
 };
 
+/**
+ * 格式化当前时间
+ *
+ * @returns {string} 处理后的字符串
+ */
 const formatNow = () => {
   const d = new Date();
+  /**
+   * 补零
+   *
+   * @param {*} n 传入的 n
+   * @returns {string} 处理后的字符串
+   */
   const pad = (n) => (n < 10 ? '0' + n : '' + n);
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
 
+/**
+ * 获取今日
+ *
+ * @returns {string} 处理后的字符串
+ */
 const getToday = () => {
   const d = new Date();
+  /**
+   * 补零
+   *
+   * @param {*} n 传入的 n
+   * @returns {string} 处理后的字符串
+   */
   const pad = (n) => (n < 10 ? '0' + n : '' + n);
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 };
 
+/**
+ * 获取昨天
+ *
+ * @returns {string} 处理后的字符串
+ */
 const getYesterday = () => {
   const d = new Date();
   d.setDate(d.getDate() - 1);
+  /**
+   * 补零
+   *
+   * @param {*} n 传入的 n
+   * @returns {string} 处理后的字符串
+   */
   const pad = (n) => (n < 10 ? '0' + n : '' + n);
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 };
@@ -130,6 +179,11 @@ const checkin = () => {
   };
 };
 
+/**
+ * 获取签到信息
+ *
+ * @returns {Object} 封装后的结果对象
+ */
 const getCheckinInfo = () => {
   const today = getToday();
   const record = wx.getStorageSync(CHECKIN_KEY) || { lastDate: '', streak: 0 };
@@ -142,6 +196,11 @@ const getCheckinInfo = () => {
   };
 };
 
+/**
+ * 获取摘要
+ *
+ * @returns {Object} 封装后的结果对象
+ */
 const getSummary = () => {
   const growth = getGrowth();
   const levelInfo = getLevelInfo(growth);

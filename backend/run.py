@@ -20,6 +20,19 @@ _BASE_URL_PATTERN = re.compile(r"(const\s+BASE_URL\s*=\s*)['\"][^'\"]*['\"]")
 
 
 def _parse_bool(value: str) -> bool:
+    """解析布尔值。
+
+    功能说明：解析布尔值。
+
+    参数：
+        value（str）：数值。
+
+    返回：
+        bool：函数处理结果。
+
+    异常：
+        ValueError：参数取值不合法时抛出。
+    """
     normalized = value.strip().lower()
     if normalized in {"1", "true", "yes", "on"}:
         return True
@@ -29,6 +42,19 @@ def _parse_bool(value: str) -> bool:
 
 
 def _parse_port(value: str) -> int:
+    """解析端口。
+
+    功能说明：解析端口。
+
+    参数：
+        value（str）：数值。
+
+    返回：
+        int：函数处理结果。
+
+    异常：
+        ArgumentTypeError：出现该错误时抛出，具体条件见函数内 raise 语句。
+    """
     try:
         port = int(value)
     except ValueError as exc:
@@ -39,6 +65,16 @@ def _parse_port(value: str) -> int:
 
 
 def _resolve_request_file(value: str) -> Path:
+    """解析请求文件。
+
+    功能说明：解析请求文件。
+
+    参数：
+        value（str）：数值。
+
+    返回：
+        Path：函数处理结果。
+    """
     path = Path(value).expanduser()
     if not path.is_absolute():
         path = PROJECT_ROOT / path
@@ -46,6 +82,16 @@ def _resolve_request_file(value: str) -> Path:
 
 
 def _access_host(bind_host: str) -> str:
+    """访问主机。
+
+    功能说明：访问主机。
+
+    参数：
+        bind_host（str）：绑定主机。
+
+    返回：
+        str：函数处理结果。
+    """
     if bind_host in {"0.0.0.0", "::"}:
         # 仅在需要展示或同步访问地址时探测局域网 IP。
         from app.config.network import get_lan_ip
@@ -55,6 +101,16 @@ def _access_host(bind_host: str) -> str:
 
 
 def _url_host(host: str) -> str:
+    """地址主机。
+
+    功能说明：地址主机。
+
+    参数：
+        host（str）：主机。
+
+    返回：
+        str：函数处理结果。
+    """
     if ":" in host and not host.startswith("["):
         return f"[{host}]"
     return host
@@ -95,6 +151,13 @@ async def initialize_database() -> None:
 
 
 def _build_parser() -> argparse.ArgumentParser:
+    """构建解析器。
+
+    功能说明：构建解析器。
+
+    返回：
+        argparse.ArgumentParser（argparseArgumentParser）：函数处理结果。
+    """
     parser = argparse.ArgumentParser(description="初始化数据库并启动医疗 Agent 后端")
     parser.add_argument(
         "--host",
@@ -124,6 +187,13 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def main() -> None:
+    """程序入口。
+
+    功能说明：程序入口。
+
+    返回：
+        无返回值（None）。
+    """
     load_dotenv(BACKEND_DIR / ".env")
     parser = _build_parser()
     args = parser.parse_args()

@@ -165,6 +165,12 @@ Page({
     this.newChat(true);
   },
 
+  /**
+   * 新建会话
+   *
+   * @param {*} showToast 显示提示
+   * @returns {Promise<*>} 异步处理结果
+   */
   newChat: function (showToast) {
     this.setData({
       threadId: '',
@@ -208,17 +214,32 @@ Page({
     }, 350);
   },
 
+  /**
+   * 处理会话关键词确认事件
+   *
+   * @returns {Promise<*>} 异步处理结果
+   */
   onSessionKeywordConfirm: function () {
     if (this._keywordTimer) clearTimeout(this._keywordTimer);
     this.searchSessions();
   },
 
+  /**
+   * 清空会话关键词
+   *
+   * @returns {Promise<*>} 异步处理结果
+   */
   clearSessionKeyword: function () {
     if (this._keywordTimer) clearTimeout(this._keywordTimer);
     this.setData({ keyword: '' });
     this.searchSessions();
   },
 
+  /**
+   * 搜索会话
+   *
+   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   */
   searchSessions: function () {
     this.setData({ historyLoading: true });
     this.loadSessions(1, false)
@@ -297,6 +318,12 @@ Page({
         content: '登录后 AI 会记住您的对话内容，并支持继续之前的对话。',
         confirmText: '去登录',
         cancelText: '暂不',
+        /**
+         * 接口调用成功的回调函数
+         *
+         * @param {Object} res 接口返回结果
+         * @returns {void} 无返回值
+         */
         success: (res) => {
           if (res.confirm) {
             wx.navigateTo({ url: '/pages/login/login' });
@@ -315,10 +342,20 @@ Page({
       });
   },
 
+  /**
+   * 页面生命周期：页面卸载时触发，用于清理定时器等资源
+   *
+   * @returns {void} 无返回值
+   */
   onUnload: function () {
     if (this._keywordTimer) clearTimeout(this._keywordTimer);
   },
 
+  /**
+   * 关闭会话
+   *
+   * @returns {Promise<*>} 异步处理结果
+   */
   closeSessions: function () {
     this.setData({ showSessions: false });
   },
@@ -346,6 +383,12 @@ Page({
       content: '删除后该会话的聊天记录将无法恢复，确认删除吗？',
       confirmText: '删除',
       confirmColor: '#E64340',
+      /**
+       * 接口调用成功的回调函数
+       *
+       * @param {Object} res 接口返回结果
+       * @returns {void} 无返回值
+       */
       success: async (res) => {
         if (!res.confirm) return;
         try {
@@ -380,6 +423,12 @@ Page({
       placeholderText: '请输入新的会话标题',
       content: target.session_title || '',
       confirmText: '保存',
+      /**
+       * 接口调用成功的回调函数
+       *
+       * @param {Object} res 接口返回结果
+       * @returns {void} 无返回值
+       */
       success: async (res) => {
         if (!res.confirm) return;
         const title = String(res.content || '').trim();
@@ -417,6 +466,12 @@ Page({
       content: '将删除您的全部历史对话，删除后无法恢复，确认清空吗？',
       confirmText: '清空',
       confirmColor: '#E64340',
+      /**
+       * 接口调用成功的回调函数
+       *
+       * @param {Object} res 接口返回结果
+       * @returns {void} 无返回值
+       */
       success: async (res) => {
         if (!res.confirm) return;
         wx.showLoading({ title: '清空中...' });
@@ -454,6 +509,11 @@ Page({
     if (!content) return;
     wx.setClipboardData({
       data: String(content),
+      /**
+       * 接口调用成功的回调函数
+       *
+       * @returns {void} 无返回值
+       */
       success: () => {
         wx.showToast({ title: '已复制', icon: 'none' });
       },

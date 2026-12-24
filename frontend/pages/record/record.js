@@ -1,3 +1,7 @@
+/**
+ * 「健康记录」页面逻辑（JS）。
+ */
+
 const api = require('../../utils/api');
 
 const DIABETES_TYPES = ['1 型糖尿病', '2 型糖尿病', '妊娠糖尿病', '其他类型', '暂未确诊'];
@@ -23,6 +27,11 @@ Page({
     savedAt: '',
   },
 
+  /**
+   * 页面生命周期：加载页面时触发，读取并初始化页面参数
+   *
+   * @returns {void} 无返回值
+   */
   onLoad() {
     const saved = wx.getStorageSync('healthProfile');
     if (saved) {
@@ -54,6 +63,11 @@ Page({
     }
   },
 
+  /**
+   * 加载远程个人资料
+   *
+   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   */
   async loadRemoteProfile() {
     if (!api.isLoggedIn()) return;
     try {
@@ -100,6 +114,12 @@ Page({
     }
   },
 
+  /**
+   * 处理字段输入事件
+   *
+   * @param {Object} e 事件对象
+   * @returns {void} 无返回值
+   */
   onFieldInput(e) {
     const field = e.currentTarget.dataset.field;
     this.setData({ [`profile.${field}`]: e.detail.value });
@@ -109,11 +129,22 @@ Page({
     this.calculateCompleteness();
   },
 
+  /**
+   * 处理类型变更事件
+   *
+   * @param {Object} e 事件对象
+   * @returns {void} 无返回值
+   */
   onTypeChange(e) {
     this.setData({ 'profile.typeIndex': Number(e.detail.value) });
     this.calculateCompleteness();
   },
 
+  /**
+   * 计算BMI
+   *
+   * @returns {void} 无返回值
+   */
   calculateBmi() {
     const height = parseFloat(this.data.profile.height);
     const weight = parseFloat(this.data.profile.weight);
@@ -146,6 +177,11 @@ Page({
     this.setData({ bmi, bmiText, bmiLevel });
   },
 
+  /**
+   * 计算完整度
+   *
+   * @returns {Promise<*>} 异步处理结果
+   */
   calculateCompleteness() {
     const p = this.data.profile;
     const fields = [p.height, p.weight, p.diagnosedYear, p.allergies, p.notes];
@@ -154,6 +190,11 @@ Page({
     this.setData({ completeness });
   },
 
+  /**
+   * 保存个人资料
+   *
+   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   */
   async saveProfile() {
     const p = this.data.profile;
     if (!p.height || !p.weight) {
@@ -224,14 +265,29 @@ Page({
     wx.showToast({ title: '健康档案已保存', icon: 'success' });
   },
 
+  /**
+   * 跳转到报告页面
+   *
+   * @returns {Object} 封装后的结果对象
+   */
   goReport() {
     wx.navigateTo({ url: '/pages/report/report' });
   },
 
+  /**
+   * 跳转到计划页面
+   *
+   * @returns {Object} 封装后的结果对象
+   */
   goPlan() {
     wx.navigateTo({ url: '/pages/plan/plan' });
   },
 
+  /**
+   * 页面生命周期：用户点击分享时触发，返回分享内容
+   *
+   * @returns {void} 无返回值
+   */
   onShareAppMessage() {
     return {
       title: '我的糖康智护健康档案',

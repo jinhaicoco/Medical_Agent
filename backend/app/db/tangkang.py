@@ -31,6 +31,13 @@ _pool_lock: Optional[asyncio.Lock] = None
 
 
 def _get_pool_lock() -> asyncio.Lock:
+    """获取连接池加锁。
+
+    功能说明：获取连接池加锁。
+
+    返回：
+        asyncio.Lock（asyncioLock）：函数处理结果。
+    """
     global _pool_lock
     if _pool_lock is None:
         _pool_lock = asyncio.Lock()
@@ -38,6 +45,7 @@ def _get_pool_lock() -> asyncio.Lock:
 
 
 class TangKangDatabaseError(RuntimeError):
+    """TangKangDatabaseError 业务异常类：TangKang数据库错误异常类。"""
     pass
 
 
@@ -46,6 +54,16 @@ class TangKangBusinessError(ValueError):
 
 
 def _url():
+    """地址。
+
+    功能说明：地址。
+
+    返回：
+        返回处理结果。
+
+    异常：
+        RuntimeError：运行环境或状态异常时抛出。
+    """
     url = make_url(settings.DATABASE_URL)
     if url.get_backend_name() != "mysql" or url.database != "tangkang":
         raise RuntimeError("TangKang 模式要求连接 MySQL 数据库 tangkang")
@@ -55,6 +73,16 @@ def _url():
 
 
 async def open_pool() -> None:
+    """打开连接池。
+
+    功能说明：打开连接池。
+
+    返回：
+        无返回值（None）。
+
+    异常：
+        TangKangDatabaseError：出现该错误时抛出，具体条件见函数内 raise 语句。
+    """
     global _pool
     if _pool is not None:
         return
@@ -83,6 +111,13 @@ async def open_pool() -> None:
 
 
 async def close_pool() -> None:
+    """关闭连接池。
+
+    功能说明：关闭连接池。
+
+    返回：
+        无返回值（None）。
+    """
     global _pool
     if _pool is None:
         return
@@ -93,6 +128,16 @@ async def close_pool() -> None:
 
 @asynccontextmanager
 async def connection():
+    """连接。
+
+    功能说明：连接。
+
+    返回：
+        无返回值（None）。
+
+    异常：
+        RuntimeError：运行环境或状态异常时抛出。
+    """
     if _pool is None:
         raise RuntimeError("TangKang 连接池尚未初始化")
     async with _pool.acquire() as conn:
@@ -100,6 +145,17 @@ async def connection():
 
 
 async def fetch_all(sql: str, params: tuple = ()) -> list[dict]:
+    """获取全部。
+
+    功能说明：获取全部。
+
+    参数：
+        sql（str）：入参 sql。
+        params（tuple）：参数。
+
+    返回：
+        list[dict]（列表）：函数处理结果。
+    """
     async with connection() as conn:
         async with conn.cursor(aiomysql.DictCursor) as cursor:
             await cursor.execute(sql, params)
@@ -107,6 +163,17 @@ async def fetch_all(sql: str, params: tuple = ()) -> list[dict]:
 
 
 async def fetch_one(sql: str, params: tuple = ()) -> Optional[dict]:
+    """获取单个。
+
+    功能说明：获取单个。
+
+    参数：
+        sql（str）：入参 sql。
+        params（tuple）：参数。
+
+    返回：
+        Optional[dict]（dict）：函数处理结果。
+    """
     async with connection() as conn:
         async with conn.cursor(aiomysql.DictCursor) as cursor:
             await cursor.execute(sql, params)
@@ -152,6 +219,16 @@ LEFT JOIN tk_user_profile p ON p.user_id = u.id
 
 
 async def get_user_by_login(identifier: str) -> Optional[dict]:
+    """获取用户按登录。
+
+    功能说明：获取用户按登录。
+
+    参数：
+        identifier（str）：入参 identifier。
+
+    返回：
+        Optional[dict]（dict）：函数处理结果。
+    """
     return await fetch_one(
         _USER_SELECT + " WHERE (u.username=%s OR u.phone=%s) LIMIT 1",
         (identifier, identifier),
@@ -159,6 +236,16 @@ async def get_user_by_login(identifier: str) -> Optional[dict]:
 
 
 async def get_user_by_username(username: str) -> Optional[dict]:
+    """获取用户按用户名。
+
+    功能说明：获取用户按用户名。
+
+    参数：
+        username（str）：用户名。
+
+    返回：
+        Optional[dict]（dict）：函数处理结果。
+    """
     return await fetch_one(
         _USER_SELECT + " WHERE u.username=%s LIMIT 1",
         (username,),
@@ -166,6 +253,16 @@ async def get_user_by_username(username: str) -> Optional[dict]:
 
 
 async def get_user_by_openid(openid: str) -> Optional[dict]:
+    """获取用户按OpenID。
+
+    功能说明：获取用户按OpenID。
+
+    参数：
+        openid（str）：入参 openid。
+
+    返回：
+        Optional[dict]（dict）：函数处理结果。
+    """
     return await fetch_one(
         _USER_SELECT
         + " WHERE u.id = (SELECT user_id FROM tk_user_wechat WHERE openid=%s) LIMIT 1",
@@ -214,6 +311,22 @@ async def insert_user(
     birthday,
     register_source: int = 1,
 ) -> int:
+    """插入用户。
+
+    功能说明：插入用户。
+
+    参数：
+        username（str）：用户名。
+        phone（str）：手机号。
+        password_hash（str）：明文密码。
+        nickname（str）：昵称。
+        gender（int）：性别。
+        birthday：生日。
+        register_source（int）：注册来源。
+
+    返回：
+        int：函数处理结果。
+    """
     async with connection() as conn:
         async with conn.cursor() as cursor:
             await cursor.execute(
@@ -243,6 +356,21 @@ async def create_auth_session(
     ip_address: Optional[str],
     expires_at,
 ) -> int:
+    """创建认证会话。
+
+    功能说明：创建认证会话。
+
+    参数：
+        user_id（int）：用户 ID。
+        refresh_jti（str）：刷新jti。
+        refresh_hash（str）：刷新哈希。
+        user_agent（Optional[str]，str）：当前用户对象。
+        ip_address（Optional[str]，str）：IP地址。
+        expires_at：过期时间at。
+
+    返回：
+        int：函数处理结果。
+    """
     async with connection() as conn:
         async with conn.cursor() as cursor:
             await cursor.execute(
@@ -264,6 +392,16 @@ async def create_auth_session(
 
 
 async def get_auth_session(refresh_jti: str) -> Optional[dict]:
+    """获取认证会话。
+
+    功能说明：获取认证会话。
+
+    参数：
+        refresh_jti（str）：刷新jti。
+
+    返回：
+        Optional[dict]（dict）：函数处理结果。
+    """
     return await fetch_one(
         "SELECT * FROM tk_auth_session WHERE refresh_jti=%s",
         (refresh_jti,),
@@ -271,6 +409,16 @@ async def get_auth_session(refresh_jti: str) -> Optional[dict]:
 
 
 async def revoke_auth_session(session_id: int) -> bool:
+    """撤销认证会话。
+
+    功能说明：撤销认证会话。
+
+    参数：
+        session_id（int）：数据库会话对象。
+
+    返回：
+        bool：函数处理结果。
+    """
     async with connection() as conn:
         async with conn.cursor() as cursor:
             await cursor.execute(
@@ -296,6 +444,16 @@ async def rotate_auth_session(session_id: int, expected_hash: str) -> bool:
 
 
 async def revoke_all_auth_sessions(user_id: int) -> int:
+    """撤销全部认证会话。
+
+    功能说明：撤销全部认证会话。
+
+    参数：
+        user_id（int）：用户 ID。
+
+    返回：
+        int：函数处理结果。
+    """
     async with connection() as conn:
         async with conn.cursor() as cursor:
             await cursor.execute(
@@ -307,6 +465,16 @@ async def revoke_all_auth_sessions(user_id: int) -> int:
 
 
 async def list_auth_sessions(user_id: int) -> list[dict]:
+    """列出认证会话。
+
+    功能说明：列出认证会话。
+
+    参数：
+        user_id（int）：用户 ID。
+
+    返回：
+        list[dict]（列表）：函数处理结果。
+    """
     return await fetch_all(
         """
         SELECT id, user_agent, ip, expires_at, revoked_at, created_at
@@ -320,6 +488,17 @@ async def list_auth_sessions(user_id: int) -> list[dict]:
 
 
 async def revoke_owned_auth_session(user_id: int, session_id: int) -> bool:
+    """撤销已拥有认证会话。
+
+    功能说明：撤销已拥有认证会话。
+
+    参数：
+        user_id（int）：用户 ID。
+        session_id（int）：数据库会话对象。
+
+    返回：
+        bool：函数处理结果。
+    """
     async with connection() as conn:
         async with conn.cursor() as cursor:
             await cursor.execute(
@@ -450,6 +629,13 @@ async def call_procedure(
 
 
 async def object_counts() -> dict[str, int]:
+    """对象计数。
+
+    功能说明：对象计数。
+
+    返回：
+        dict[str, int]（dictstrint）：函数处理结果。
+    """
     row = await fetch_one(
         """
         SELECT
@@ -473,6 +659,16 @@ async def object_counts() -> dict[str, int]:
 
 
 async def verify_schema() -> dict[str, int]:
+    """验证数据模型。
+
+    功能说明：验证数据模型。
+
+    返回：
+        dict[str, int]（dictstrint）：函数处理结果。
+
+    异常：
+        TangKangDatabaseError：出现该错误时抛出，具体条件见函数内 raise 语句。
+    """
     counts = await object_counts()
     if counts != EXPECTED_OBJECT_COUNTS:
         raise TangKangDatabaseError(

@@ -36,6 +36,11 @@ Page({
     elderMode: false,
   },
 
+  /**
+   * 页面生命周期：加载页面时触发，读取并初始化页面参数
+   *
+   * @returns {void} 无返回值
+   */
   onLoad: function () {
     this.setData({
       currentDate: this.getFormattedDate(),
@@ -48,6 +53,11 @@ Page({
     this.loadExerciseSummary();
   },
 
+  /**
+   * 页面生命周期：页面每次显示时触发，用于刷新数据
+   *
+   * @returns {void} 无返回值
+   */
   onShow: function () {
     this.setData({ elderMode: app.globalData.elderMode });
     this.getWeRunData();
@@ -122,6 +132,12 @@ Page({
   checkWeRunAuth: function () {
     const that = this;
     wx.getSetting({
+      /**
+       * 接口调用成功的回调函数
+       *
+       * @param {Object} res 接口返回结果
+       * @returns {void} 无返回值
+       */
       success: (res) => {
         if (res.authSetting['scope.werun']) {
           that.setData({ werunAuthorized: true });
@@ -138,17 +154,33 @@ Page({
     const that = this;
     wx.authorize({
       scope: 'scope.werun',
+      /**
+       * 接口调用成功的回调函数
+       *
+       * @returns {void} 无返回值
+       */
       success: () => {
         that.setData({ werunAuthorized: true });
         that.getWeRunData();
         util.showToast('授权成功', 'success');
       },
+      /**
+       * 接口调用失败的回调函数
+       *
+       * @returns {void} 无返回值
+       */
       fail: () => {
         // 引导用户去设置页开启
         wx.showModal({
           title: '需要微信运动权限',
           content: '请在设置中开启微信运动权限，以便我们获取您的步数数据',
           confirmText: '去设置',
+          /**
+           * 接口调用成功的回调函数
+           *
+           * @param {Object} res 接口返回结果
+           * @returns {void} 无返回值
+           */
           success: (res) => {
             if (res.confirm) {
               wx.openSetting();
@@ -183,6 +215,12 @@ Page({
     }
 
     wx.getWeRunData({
+      /**
+       * 接口调用成功的回调函数
+       *
+       * @param {Object} res 接口返回结果
+       * @returns {void} 无返回值
+       */
       success: (res) => {
         // 微信运动数据是加密的，需要在云函数中解密
         // 此处使用模拟数据演示流程
@@ -198,6 +236,12 @@ Page({
         // 生成近7天模拟步数
         that.generateWeekSteps();
       },
+      /**
+       * 接口调用失败的回调函数
+       *
+       * @param {*} err 传入的 err
+       * @returns {void} 无返回值
+       */
       fail: (err) => {
         console.error('获取微信运动数据失败:', err);
         // 使用本地缓存的步数
@@ -452,6 +496,12 @@ Page({
       placeholderText: '请输入 1-1440 的整数',
       confirmText: '保存',
       confirmColor: '#3A7BFF',
+      /**
+       * 接口调用成功的回调函数
+       *
+       * @param {Object} res 接口返回结果
+       * @returns {void} 无返回值
+       */
       success: async (res) => {
         if (!res.confirm) return;
         const duration = Number(String(res.content || '').trim());
@@ -495,6 +545,12 @@ Page({
       content: `确定删除这条「${record.type || '运动'}」记录吗？`,
       confirmText: '删除',
       confirmColor: '#E5484D',
+      /**
+       * 接口调用成功的回调函数
+       *
+       * @param {Object} res 接口返回结果
+       * @returns {void} 无返回值
+       */
       success: async (res) => {
         if (!res.confirm) return;
         try {
@@ -561,6 +617,11 @@ Page({
     }
   },
 
+  /**
+   * 页面生命周期：用户点击分享时触发，返回分享内容
+   *
+   * @returns {void} 无返回值
+   */
   onShareAppMessage: function () {
     return {
       title: '糖康智护 - 运动健康管理',

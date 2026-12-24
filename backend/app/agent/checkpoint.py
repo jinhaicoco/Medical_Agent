@@ -52,7 +52,15 @@ async def setup_checkpointer(saver: AsyncSqliteSaver) -> None:
 
 
 class PersistentAgentManager:
+    """Persistent智能体Manager类：Persistent智能体Manager。"""
     def __init__(self):
+        """初始化实例属性。
+
+        功能说明：初始化实例属性。
+
+        返回：
+            无返回值（None）。
+        """
         self._graph = None
         self._saver: Optional[AsyncSqliteSaver] = None
         self._context = None
@@ -63,11 +71,28 @@ class PersistentAgentManager:
 
     @property
     def init_lock(self) -> asyncio.Lock:
+        """初始化加锁。
+
+        功能说明：初始化加锁。
+
+        返回：
+            asyncio.Lock（asyncioLock）：函数处理结果。
+        """
         if self._init_lock is None:
             self._init_lock = asyncio.Lock()
         return self._init_lock
 
     async def _open_saver(self):
+        """打开保存器。
+
+        功能说明：打开保存器。
+
+        返回：
+            返回处理结果。
+
+        异常：
+            RuntimeError：运行环境或状态异常时抛出。
+        """
         if self._saver is not None:
             return self._saver
         url = make_url(settings.CHECKPOINT_DATABASE_URL)
@@ -83,6 +108,13 @@ class PersistentAgentManager:
         return self._saver
 
     async def check_ready(self) -> None:
+        """校验就绪。
+
+        功能说明：校验就绪。
+
+        返回：
+            无返回值（None）。
+        """
         async with self.init_lock:
             saver = await self._open_saver()
         async with saver.lock:
@@ -90,6 +122,13 @@ class PersistentAgentManager:
                 await cursor.fetchone()
 
     async def get_graph(self):
+        """获取图。
+
+        功能说明：获取图。
+
+        返回：
+            返回处理结果。
+        """
         if self._graph is not None:
             return self._graph
         async with self.init_lock:
@@ -103,6 +142,16 @@ class PersistentAgentManager:
 
     @asynccontextmanager
     async def thread_lock(self, thread_id: str):
+        """线程加锁。
+
+        功能说明：线程加锁。
+
+        参数：
+            thread_id（str）：记录 ID。
+
+        返回：
+            无返回值（None）。
+        """
         lock = self._thread_locks.setdefault(thread_id, asyncio.Lock())
         self._lock_users[thread_id] = self._lock_users.get(thread_id, 0) + 1
         try:
@@ -129,6 +178,17 @@ class PersistentAgentManager:
         return await graph.ainvoke(input_data, config)
 
     async def delete_thread(self, thread_id: str, acquire_lock: bool = True) -> None:
+        """删除线程。
+
+        功能说明：删除线程。
+
+        参数：
+            thread_id（str）：记录 ID。
+            acquire_lock（bool）：获取加锁。
+
+        返回：
+            无返回值（None）。
+        """
         async with self.init_lock:
             saver = await self._open_saver()
         if acquire_lock:
@@ -138,6 +198,13 @@ class PersistentAgentManager:
             await saver.adelete_thread(thread_id)
 
     async def close(self) -> None:
+        """关闭。
+
+        功能说明：关闭。
+
+        返回：
+            无返回值（None）。
+        """
         if self._context is not None:
             await self._context.__aexit__(None, None, None)
         self._context = None

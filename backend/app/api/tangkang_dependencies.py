@@ -1,3 +1,5 @@
+"""糖康模式（tangkang schema）依赖项模块：从请求中解析并校验当前糖康用户上下文。
+"""
 from __future__ import annotations
 
 import hashlib
@@ -17,6 +19,7 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/login", auto_error=False)
 
 @dataclass(frozen=True)
 class TkUserContext:
+    """糖康用户上下文类：糖康用户上下文。"""
     id: int
     username: str
     phone: str
@@ -42,6 +45,16 @@ class TkUserContext:
 
     @classmethod
     def from_row(cls, row: dict) -> "TkUserContext":
+        """从……转换行。
+
+        功能说明：从……转换行。
+
+        参数：
+            row（dict）：行。
+
+        返回：
+            'TkUserContext'（糖康用户上下文）：函数处理结果。
+        """
         return cls(
             id=int(row["id"]),
             username=row["username"],
@@ -69,12 +82,32 @@ class TkUserContext:
 
     @property
     def password_fingerprint(self) -> str:
+        """密码指纹。
+
+        功能说明：密码指纹。
+
+        返回：
+            str：函数处理结果。
+        """
         return hashlib.sha256(self.password_hash.encode("utf-8")).hexdigest()[:20]
 
 
 async def get_tangkang_current_user(
     token: Optional[str] = Depends(oauth2_scheme),
 ) -> TkUserContext:
+    """获取糖康模式下的当前登录用户。
+
+    功能说明：获取糖康模式下的当前登录用户。
+
+    参数：
+        token（Optional[str]，str）：令牌字符串。
+
+    返回：
+        TkUserContext（糖康用户上下文）：函数处理结果。
+
+    异常：
+        exception：出现该错误时抛出，具体条件见函数内 raise 语句。
+    """
     exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="未登录或登录已过期",

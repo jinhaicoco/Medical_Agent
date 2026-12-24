@@ -47,6 +47,16 @@ MAX_DETAIL_ROWS = 100
 
 
 def _safe(value) -> str:
+    """safe。
+
+    功能说明：safe。
+
+    参数：
+        value：数值。
+
+    返回：
+        str：函数处理结果。
+    """
     if value is None or value == "":
         return "—"
     if isinstance(value, datetime):
@@ -55,10 +65,33 @@ def _safe(value) -> str:
 
 
 def _paragraph(value, style):
+    """段落。
+
+    功能说明：段落。
+
+    参数：
+        value：数值。
+        style：入参 style。
+
+    返回：
+        返回处理结果（结构见调用处）。
+    """
     return Paragraph(_safe(value), style)
 
 
 def _table(rows, widths, font_size=8):
+    """数据表。
+
+    功能说明：数据表。
+
+    参数：
+        rows：行。
+        widths：入参 widths。
+        font_size：入参 font_size。
+
+    返回：
+        返回处理结果。
+    """
     table = LongTable(rows, colWidths=widths, repeatRows=1, hAlign="LEFT")
     table.setStyle(
         TableStyle(
@@ -80,6 +113,18 @@ def _table(rows, widths, font_size=8):
 
 
 async def collect_visit_report_data(username: str, start: datetime, end: datetime) -> dict:
+    """收集就诊报告数据。
+
+    功能说明：收集就诊报告数据。
+
+    参数：
+        username（str）：用户名。
+        start（datetime）：开始。
+        end（datetime）：结束。
+
+    返回：
+        dict：函数处理结果。
+    """
     async with AsyncSessionLocal() as session:
         user = await session.scalar(select(User).where(User.username == username))
         diet_result = await session.execute(
@@ -231,6 +276,16 @@ async def collect_visit_report_data(username: str, start: datetime, end: datetim
 
 
 def render_visit_report(data: dict) -> bytes:
+    """渲染就诊报告。
+
+    功能说明：渲染就诊报告。
+
+    参数：
+        data（dict）：请求数据。
+
+    返回：
+        bytes：函数处理结果。
+    """
     styles = getSampleStyleSheet()
     title_style = ParagraphStyle(
         "ReportTitle",
@@ -368,6 +423,20 @@ def render_visit_report(data: dict) -> bytes:
     story.append(summary)
 
     def add_section(title: str, headers: list[str], rows: list[list], widths: list[int], truncated=False):
+        """新增章节。
+
+        功能说明：新增章节。
+
+        参数：
+            title（str）：标题。
+            headers（list[str]，列表）：请求头。
+            rows（list[list]，列表）：行。
+            widths（list[int]，列表）：入参 widths。
+            truncated：入参 truncated。
+
+        返回：
+            无返回值（None）。
+        """
         story.append(Paragraph(title, heading_style))
         if not rows:
             story.append(Paragraph("此期间暂无记录。", body_style))
@@ -549,6 +618,17 @@ def render_visit_report(data: dict) -> bytes:
     )
 
     def footer(canvas, _doc):
+        """页脚。
+
+        功能说明：页脚。
+
+        参数：
+            canvas：入参 canvas。
+            _doc：入参 _doc。
+
+        返回：
+            无返回值（None）。
+        """
         canvas.saveState()
         canvas.setFont(FONT_NAME, 7)
         canvas.setFillColor(colors.HexColor("#667788"))

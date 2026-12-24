@@ -31,6 +31,12 @@ let refreshPromise = null;
 // 防止重复触发「登录已过期」跳转
 let lastAuthRedirectAt = 0;
 
+/**
+ * 读取本地缓存
+ *
+ * @param {string} key 键名
+ * @returns {string} 处理后的字符串
+ */
 const getStorage = (key) => {
   try {
     return wx.getStorageSync(key);
@@ -39,6 +45,13 @@ const getStorage = (key) => {
   }
 };
 
+/**
+ * 写入本地缓存
+ *
+ * @param {string} key 键名
+ * @param {*} value 数值或取值
+ * @returns {*} 函数处理结果
+ */
 const setStorage = (key, value) => {
   try {
     wx.setStorageSync(key, value);
@@ -47,6 +60,12 @@ const setStorage = (key, value) => {
   }
 };
 
+/**
+ * 移除本地缓存
+ *
+ * @param {string} key 键名
+ * @returns {*} 函数处理结果
+ */
 const removeStorage = (key) => {
   try {
     wx.removeStorageSync(key);
@@ -55,8 +74,23 @@ const removeStorage = (key) => {
   }
 };
 
+/**
+ * 获取令牌
+ *
+ * @returns {*} 函数处理结果
+ */
 const getToken = () => getStorage(TOKEN_KEY) || '';
+/**
+ * 获取刷新令牌
+ *
+ * @returns {*} 函数处理结果
+ */
 const getRefreshToken = () => getStorage(REFRESH_TOKEN_KEY) || '';
+/**
+ * 判断是否已登录
+ *
+ * @returns {boolean} 判断结果（true / false）
+ */
 const isLoggedIn = () => !!getToken();
 
 /**
@@ -150,6 +184,12 @@ const clearAuth = () => {
   }
 };
 
+/**
+ * 构建地址
+ *
+ * @param {string} url 地址
+ * @returns {string} 处理后的字符串
+ */
 const buildUrl = (url) => {
   if (!url) return BASE_URL;
   if (/^https?:\/\//i.test(url)) return url;
@@ -181,6 +221,12 @@ const extractErrorMessage = (data, statusCode) => {
   return `请求失败（${statusCode}）`;
 };
 
+/**
+ * 显示提示Safe
+ *
+ * @param {string} title 标题
+ * @returns {Promise<*>} 异步处理结果
+ */
 const showToastSafe = (title) => {
   if (!title) return;
   try {
@@ -190,12 +236,24 @@ const showToastSafe = (title) => {
   }
 };
 
+/**
+ * 创建错误
+ *
+ * @param {string} message 消息内容
+ * @param {Object} extra 配置或数据对象
+ * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+ */
 const createError = (message, extra = {}) => {
   const error = new Error(message);
   Object.assign(error, extra);
   return error;
 };
 
+/**
+ * 跳转到登录页面
+ *
+ * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+ */
 const redirectToLogin = () => {
   const now = Date.now();
   if (now - lastAuthRedirectAt < 2000) return;
@@ -216,6 +274,11 @@ const redirectToLogin = () => {
   setTimeout(() => {
     wx.navigateTo({
       url: '/pages/login/login',
+      /**
+       * 接口调用失败的回调函数
+       *
+       * @returns {void} 无返回值
+       */
       fail: () => {
         wx.switchTab({ url: '/pages/index/index' });
       },
@@ -398,15 +461,47 @@ const request = async (options = {}) => {
   throw createError(message, { statusCode, data: res.data });
 };
 
+/**
+ * 获取
+ *
+ * @param {string} url 地址
+ * @param {Object} data 业务数据
+ * @param {Object} options 配置选项或页面参数
+ * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+ */
 const get = (url, data, options = {}) =>
   request({ ...options, url, method: 'GET', data });
 
+/**
+ * 帖子
+ *
+ * @param {string} url 地址
+ * @param {Object} data 业务数据
+ * @param {Object} options 配置选项或页面参数
+ * @returns {Promise<*>} 异步处理结果
+ */
 const post = (url, data, options = {}) =>
   request({ ...options, url, method: 'POST', data });
 
+/**
+ * put
+ *
+ * @param {string} url 地址
+ * @param {Object} data 业务数据
+ * @param {Object} options 配置选项或页面参数
+ * @returns {Promise<*>} 异步处理结果
+ */
 const put = (url, data, options = {}) =>
   request({ ...options, url, method: 'PUT', data });
 
+/**
+ * 删除
+ *
+ * @param {string} url 地址
+ * @param {Object} data 业务数据
+ * @param {Object} options 配置选项或页面参数
+ * @returns {Promise<*>} 异步处理结果
+ */
 const del = (url, data, options = {}) =>
   request({ ...options, url, method: 'DELETE', data });
 
@@ -452,6 +547,11 @@ const upload = async (url, filePath, options = {}) => {
     }
   }
 
+  /**
+   * 发送上传
+   *
+   * @returns {Promise<*>} 异步请求结果（成功时 resolve 返回数据，失败时 reject 错误）
+   */
   const sendUpload = () => {
     return new Promise((resolve, reject) => {
       const header = {};
@@ -466,6 +566,12 @@ const upload = async (url, filePath, options = {}) => {
         formData,
         header,
         timeout,
+        /**
+         * 接口调用成功的回调函数
+         *
+         * @param {Object} res 接口返回结果
+         * @returns {void} 无返回值
+         */
         success(res) {
           let body = res.data;
           try {
@@ -475,6 +581,12 @@ const upload = async (url, filePath, options = {}) => {
           }
           resolve({ statusCode: res.statusCode, body });
         },
+        /**
+         * 接口调用失败的回调函数
+         *
+         * @param {*} err 传入的 err
+         * @returns {void} 无返回值
+         */
         fail(err) {
           const errMsg = (err && err.errMsg) || '';
           const isTimeout = /timeout|超时/i.test(errMsg);
@@ -485,6 +597,12 @@ const upload = async (url, filePath, options = {}) => {
     });
   };
 
+  /**
+   * 执行
+   *
+   * @param {boolean} retried 布尔标志
+   * @returns {Promise<*>} 异步处理结果
+   */
   const run = async (retried = false) => {
     const res = await sendUpload();
     if (res.statusCode >= 200 && res.statusCode < 300) return res.body;

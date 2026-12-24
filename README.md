@@ -531,6 +531,28 @@ docs/                             # 项目文档（专利交底书等）
 
 旧路径 `test_api_smoke.py`、`test_chat.py`、`test_http.py` 已归档为 `backend/tests/manual/legacy_*.py`；这些手工脚本可能写入 `backend/.env` 配置的数据库，不应当作自动化单元测试执行。
 
+## 团队协作与分支约定
+
+仓库按团队职责拆分长期分支。各团队在自己的分支上开发，完成后通过 Pull Request 合入 `main`；`main` 始终保留可运行、可部署的稳定版本。
+
+| 分支 | 主要负责团队 | 主要目录 / 内容 |
+| --- | --- | --- |
+| `main` | 项目负责人（集成） | 稳定主分支，只接受经过验证的合并，不直接在上面做日常开发 |
+| `backend` | 后端团队 | `backend/app/api/`、`backend/app/services/`、`backend/app/config/`、`backend/run.py` 等接口与业务逻辑 |
+| `frontend` | 前端 / 小程序团队 | `frontend/` 下页面、组件、样式、`utils/`、`cloudfunctions/` 及小程序配置 |
+| `database` | 数据库团队 | `backend/database/`（建表、存储过程、视图、种子数据）、`backend/scripts/sql/`、`backend/app/db/` 中与库表结构 / 迁移相关的改动 |
+| `knowledge-base` | 知识库 / 智能体团队 | `backend/app/agent/`（`rag/`、`workflow.py`、`knowledge_base/`、`embedding_models/` 等）、知识文档与检索配置 |
+
+协作流程建议：
+
+1. 首次拉取后切到本团队分支：`git checkout backend`（或 `frontend` / `database` / `knowledge-base`）。
+2. 开发前先同步主干，减少后期冲突：`git pull origin main`，再合并进自己的分支并推送。
+3. 每次提交只包含本团队职责范围内的改动；跨目录改动提前在群里说明，由相关负责人一起评审。
+4. 功能完成后在 GitHub 上向 `main` 发起 Pull Request，描述改动内容与验证方式，至少 1 人评审后再合并。
+5. 合并后其他团队及时执行 `git pull origin main` 并合并到自己的分支，保持各分支与主干同步。
+
+数据库结构、接口字段等跨团队约定发生变更时，请先在 `main` 上更新文档或接口说明，再同步到各团队分支。
+
 ## 许可证
 
 [MIT License](LICENSE)

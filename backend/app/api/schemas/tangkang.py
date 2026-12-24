@@ -1,3 +1,7 @@
+"""糖康模式相关的 Pydantic 数据模型定义：用于请求参数校验与响应数据序列化。
+
+包含模型：TkGlucoseAdd、TkGlucoseUpdate、TkMedicationCreate、TkMedicationUpdate、TkMedicationIntake、TkDietItem、TkDietRecordCreate、TkDietRecordUpdate、TkExerciseCreate、TkExerciseUpdate、TkFamilyBindCreate、TkFamilyPermissionUpdate、TkReportGenerate、TkFeedbackCreate、TkDeviceCreate、TkDeviceUpdate、TkUserSettingUpdate、TkHealthGoalCreate、TkHealthGoalUpdate。
+"""
 from __future__ import annotations
 
 import re
@@ -13,6 +17,7 @@ from app.api.schemas.common import _clock_values  # noqa: F401
 
 
 class TkGlucoseAdd(BaseModel):
+    """糖康血糖新增数据模型：糖康血糖新增。"""
     glucose_value: float = Field(ge=0.5, le=40, allow_inf_nan=False)
     measure_period: Optional[str] = Field(default=None, max_length=20)
     measure_type: Optional[int] = Field(default=None, ge=1, le=6)
@@ -26,11 +31,31 @@ class TkGlucoseAdd(BaseModel):
     @field_validator("glucose_value")
     @classmethod
     def round_to_database_precision(cls, value):
+        """轮次为数据库精度。
+
+        功能说明：轮次为数据库精度。
+
+        参数：
+            value：数值。
+
+        返回：
+            返回处理结果（结构见调用处）。
+        """
         return round(value, 1)
 
     @field_validator("measure_period")
     @classmethod
     def normalize_period(cls, value):
+        """规范化时段。
+
+        功能说明：规范化时段。
+
+        参数：
+            value：数值。
+
+        返回：
+            返回处理结果（结构见调用处）。
+        """
         if value is None:
             return None
         aliases = {
@@ -42,6 +67,16 @@ class TkGlucoseAdd(BaseModel):
 
     @model_validator(mode="after")
     def validate_measurement_type(self):
+        """校验测量类型。
+
+        功能说明：校验测量类型。
+
+        返回：
+            返回处理结果。
+
+        异常：
+            ValueError：参数取值不合法时抛出。
+        """
         if self.measure_type is None and self.measure_period is None:
             raise ValueError("measure_type 或 measure_period 至少提供一个")
         if self.measure_type is not None and self.measure_period is not None:
@@ -53,6 +88,13 @@ class TkGlucoseAdd(BaseModel):
         return self
 
     def tk_measure_type(self) -> int:
+        """糖康测量类型。
+
+        功能说明：糖康测量类型。
+
+        返回：
+            int：函数处理结果。
+        """
         if self.measure_type is not None:
             return self.measure_type
         return {
@@ -66,6 +108,7 @@ class TkGlucoseAdd(BaseModel):
 
 
 class TkGlucoseUpdate(BaseModel):
+    """糖康血糖更新数据模型：糖康血糖更新。"""
     glucose_value: Optional[float] = Field(default=None, ge=0.5, le=40, allow_inf_nan=False)
     measure_period: Optional[str] = Field(default=None, max_length=20)
     measure_type: Optional[int] = Field(default=None, ge=1, le=6)
@@ -78,11 +121,31 @@ class TkGlucoseUpdate(BaseModel):
     @field_validator("glucose_value")
     @classmethod
     def round_to_database_precision(cls, value):
+        """轮次为数据库精度。
+
+        功能说明：轮次为数据库精度。
+
+        参数：
+            value：数值。
+
+        返回：
+            返回处理结果。
+        """
         return round(value, 1) if value is not None else None
 
     @field_validator("measure_period")
     @classmethod
     def normalize_period(cls, value):
+        """规范化时段。
+
+        功能说明：规范化时段。
+
+        参数：
+            value：数值。
+
+        返回：
+            返回处理结果（结构见调用处）。
+        """
         if value is None:
             return None
         aliases = {
@@ -94,6 +157,16 @@ class TkGlucoseUpdate(BaseModel):
 
     @model_validator(mode="after")
     def validate_measurement_type(self):
+        """校验测量类型。
+
+        功能说明：校验测量类型。
+
+        返回：
+            返回处理结果。
+
+        异常：
+            ValueError：参数取值不合法时抛出。
+        """
         if self.measure_type is not None and self.measure_period is not None:
             raise ValueError("measure_type 与 measure_period 不能同时提供")
         if self.measure_period is not None and self.measure_period not in {
@@ -103,6 +176,13 @@ class TkGlucoseUpdate(BaseModel):
         return self
 
     def tk_measure_type(self) -> Optional[int]:
+        """糖康测量类型。
+
+        功能说明：糖康测量类型。
+
+        返回：
+            Optional[int]（int）：函数处理结果。
+        """
         if self.measure_type is not None:
             return self.measure_type
         if self.measure_period is None:
@@ -118,6 +198,7 @@ class TkGlucoseUpdate(BaseModel):
 
 
 class TkMedicationCreate(BaseModel):
+    """糖康用药创建数据模型：糖康用药创建。"""
     drug_name: str = Field(min_length=1, max_length=100)
     specification: Optional[str] = Field(default=None, max_length=50)
     dosage: float = Field(gt=0, le=999999, allow_inf_nan=False)
@@ -134,11 +215,34 @@ class TkMedicationCreate(BaseModel):
     @field_validator("times")
     @classmethod
     def validate_times(cls, values):
+        """校验时间。
+
+        功能说明：校验时间。
+
+        参数：
+            values：数值。
+
+        返回：
+            返回处理结果（结构见调用处）。
+        """
         return _clock_values(values)
 
     @field_validator("repeat_days")
     @classmethod
     def validate_repeat_days(cls, values):
+        """校验重复天数。
+
+        功能说明：校验重复天数。
+
+        参数：
+            values：数值。
+
+        返回：
+            返回处理结果（结构见调用处）。
+
+        异常：
+            ValueError：参数取值不合法时抛出。
+        """
         if any(value < 1 or value > 7 for value in values):
             raise ValueError("repeat_days 仅支持1-7")
         return sorted(set(values))
@@ -146,10 +250,30 @@ class TkMedicationCreate(BaseModel):
     @field_validator("remark")
     @classmethod
     def strip_remark(cls, value):
+        """去除备注。
+
+        功能说明：去除备注。
+
+        参数：
+            value：数值。
+
+        返回：
+            返回处理结果。
+        """
         return value.strip() or None if value is not None else None
 
     @model_validator(mode="after")
     def validate_plan(self):
+        """校验计划。
+
+        功能说明：校验计划。
+
+        返回：
+            返回处理结果。
+
+        异常：
+            ValueError：参数取值不合法时抛出。
+        """
         if not self.repeat_days:
             raise ValueError("至少选择一个重复星期")
         if self.end_date and self.end_date < self.start_date:
@@ -158,6 +282,7 @@ class TkMedicationCreate(BaseModel):
 
 
 class TkMedicationUpdate(BaseModel):
+    """糖康用药更新数据模型：糖康用药更新。"""
     drug_name: Optional[str] = Field(default=None, min_length=1, max_length=100)
     specification: Optional[str] = Field(default=None, max_length=50)
     dosage: Optional[float] = Field(default=None, gt=0, le=999999, allow_inf_nan=False)
@@ -174,16 +299,49 @@ class TkMedicationUpdate(BaseModel):
     @field_validator("remark")
     @classmethod
     def strip_remark(cls, value):
+        """去除备注。
+
+        功能说明：去除备注。
+
+        参数：
+            value：数值。
+
+        返回：
+            返回处理结果。
+        """
         return value.strip() or None if value is not None else None
 
     @field_validator("times")
     @classmethod
     def validate_times(cls, values):
+        """校验时间。
+
+        功能说明：校验时间。
+
+        参数：
+            values：数值。
+
+        返回：
+            返回处理结果。
+        """
         return None if values is None else _clock_values(values)
 
     @field_validator("repeat_days")
     @classmethod
     def validate_repeat_days(cls, values):
+        """校验重复天数。
+
+        功能说明：校验重复天数。
+
+        参数：
+            values：数值。
+
+        返回：
+            返回处理结果（结构见调用处）。
+
+        异常：
+            ValueError：参数取值不合法时抛出。
+        """
         if values is None:
             return None
         if any(value < 1 or value > 7 for value in values):
@@ -192,6 +350,7 @@ class TkMedicationUpdate(BaseModel):
 
 
 class TkMedicationIntake(BaseModel):
+    """糖康用药摄入数据模型：糖康用药摄入。"""
     status: Literal["taken", "skipped"]
     taken_at: Optional[datetime] = None
     remark: Optional[str] = Field(default=None, max_length=255)
@@ -201,15 +360,27 @@ class TkMedicationIntake(BaseModel):
     @field_validator("remark")
     @classmethod
     def strip_remark(cls, value):
+        """去除备注。
+
+        功能说明：去除备注。
+
+        参数：
+            value：数值。
+
+        返回：
+            返回处理结果。
+        """
         return value.strip() or None if value is not None else None
 
 
 class TkDietItem(BaseModel):
+    """糖康饮食项数据模型：糖康饮食数据项。"""
     food_id: int = Field(gt=0)
     weight_g: float = Field(gt=0, le=5000, allow_inf_nan=False)
 
 
 class TkDietRecordCreate(BaseModel):
+    """糖康饮食记录创建数据模型：糖康饮食记录创建。"""
     meal_type: int = Field(ge=1, le=4)
     eat_at: Optional[datetime] = None
     remark: Optional[str] = Field(default=None, max_length=255)
@@ -241,10 +412,30 @@ class TkDietRecordCreate(BaseModel):
     @field_validator("remark")
     @classmethod
     def strip_remark(cls, value):
+        """去除备注。
+
+        功能说明：去除备注。
+
+        参数：
+            value：数值。
+
+        返回：
+            返回处理结果。
+        """
         return value.strip() or None if value is not None else None
 
     @model_validator(mode="after")
     def require_items_or_food(self):
+        """要求数据项食物。
+
+        功能说明：要求数据项食物。
+
+        返回：
+            返回处理结果。
+
+        异常：
+            ValueError：参数取值不合法时抛出。
+        """
         has_items = bool(self.items)
         has_legacy = bool(self.food_content and self.food_content.strip())
         if not has_items and not has_legacy:
@@ -253,6 +444,7 @@ class TkDietRecordCreate(BaseModel):
 
 
 class TkDietRecordUpdate(BaseModel):
+    """糖康饮食记录更新数据模型：糖康饮食记录更新。"""
     meal_type: Optional[int] = None
     eat_at: Optional[datetime] = None
     remark: Optional[str] = Field(default=None, max_length=255)
@@ -267,6 +459,16 @@ class TkDietRecordUpdate(BaseModel):
     @model_validator(mode="before")
     @classmethod
     def normalize_legacy_diet_update(cls, data):
+        """规范化旧版饮食更新。
+
+        功能说明：规范化旧版饮食更新。
+
+        参数：
+            data：请求数据。
+
+        返回：
+            返回处理结果。
+        """
         if not isinstance(data, dict):
             return data
         normalized = dict(data)
@@ -282,12 +484,26 @@ class TkDietRecordUpdate(BaseModel):
     @field_validator("meal_type")
     @classmethod
     def validate_meal_type(cls, value):
+        """校验餐次类型。
+
+        功能说明：校验餐次类型。
+
+        参数：
+            value：数值。
+
+        返回：
+            返回处理结果。
+
+        异常：
+            ValueError：参数取值不合法时抛出。
+        """
         if value is not None and not 1 <= value <= 4:
             raise ValueError("餐别无效")
         return value
 
 
 class TkExerciseCreate(BaseModel):
+    """糖康运动创建数据模型：糖康运动创建。"""
     exercise_id: Optional[int] = Field(default=None, gt=0)
     exercise_name: Optional[str] = Field(default=None, min_length=1, max_length=50)
     start_at: Optional[datetime] = None
@@ -303,6 +519,16 @@ class TkExerciseCreate(BaseModel):
     @field_validator("remark")
     @classmethod
     def strip_remark(cls, value):
+        """去除备注。
+
+        功能说明：去除备注。
+
+        参数：
+            value：数值。
+
+        返回：
+            返回处理结果。
+        """
         return value.strip() or None if value is not None else None
 
     @model_validator(mode="before")
@@ -344,12 +570,23 @@ class TkExerciseCreate(BaseModel):
 
     @model_validator(mode="after")
     def validate_source(self):
+        """校验来源。
+
+        功能说明：校验来源。
+
+        返回：
+            返回处理结果。
+
+        异常：
+            ValueError：参数取值不合法时抛出。
+        """
         if self.exercise_id is None and (self.exercise_name is None or self.met is None):
             raise ValueError("未选择运动项目时，必须提供 exercise_name 和 met")
         return self
 
 
 class TkExerciseUpdate(BaseModel):
+    """糖康运动更新数据模型：糖康运动更新。"""
     exercise_name: Optional[str] = Field(default=None, min_length=1, max_length=50)
     start_at: Optional[datetime] = None
     duration_min: Optional[int] = Field(default=None, ge=1, le=1440)
@@ -384,6 +621,7 @@ class TkExerciseUpdate(BaseModel):
 
 
 class TkFamilyBindCreate(BaseModel):
+    """糖康家庭Bind创建数据模型：糖康家庭绑定创建。"""
     relative_phone: str = Field(min_length=11, max_length=20)
     relation: str = Field(min_length=1, max_length=20)
 
@@ -391,16 +629,28 @@ class TkFamilyBindCreate(BaseModel):
 
 
 class TkFamilyPermissionUpdate(BaseModel):
+    """糖康家庭权限更新数据模型：糖康家庭权限更新。"""
     permission: int = Field(ge=0, le=7)
 
 
 class TkReportGenerate(BaseModel):
+    """糖康报告Generate数据模型：糖康报告生成。"""
     report_type: Literal[1, 2]
     start_date: date
     end_date: date
 
     @model_validator(mode="after")
     def validate_period(self):
+        """校验时段。
+
+        功能说明：校验时段。
+
+        返回：
+            返回处理结果。
+
+        异常：
+            ValueError：参数取值不合法时抛出。
+        """
         if self.end_date < self.start_date:
             raise ValueError("结束日期不能早于开始日期")
         if (self.end_date - self.start_date).days > 366:
@@ -409,6 +659,7 @@ class TkReportGenerate(BaseModel):
 
 
 class TkFeedbackCreate(BaseModel):
+    """糖康反馈创建数据模型：糖康反馈创建。"""
     feedback_type: int = Field(default=1, ge=1, le=3)
     content: str = Field(min_length=1, max_length=1000)
     contact: Optional[str] = Field(default=None, max_length=50)
@@ -417,6 +668,19 @@ class TkFeedbackCreate(BaseModel):
     @field_validator("content")
     @classmethod
     def strip_content(cls, value):
+        """去除内容。
+
+        功能说明：去除内容。
+
+        参数：
+            value：数值。
+
+        返回：
+            返回处理结果。
+
+        异常：
+            ValueError：参数取值不合法时抛出。
+        """
         value = value.strip()
         if not value:
             raise ValueError("反馈内容不能为空")
@@ -425,11 +689,34 @@ class TkFeedbackCreate(BaseModel):
     @field_validator("contact")
     @classmethod
     def strip_contact(cls, value):
+        """去除联系人。
+
+        功能说明：去除联系人。
+
+        参数：
+            value：数值。
+
+        返回：
+            返回处理结果。
+        """
         return value.strip() or None if value is not None else None
 
     @field_validator("images")
     @classmethod
     def validate_images(cls, values):
+        """校验图片。
+
+        功能说明：校验图片。
+
+        参数：
+            values：数值。
+
+        返回：
+            返回处理结果。
+
+        异常：
+            ValueError：参数取值不合法时抛出。
+        """
         for value in values:
             if len(value) > 255 or not value.startswith(("https://", "http://", "/uploads/")):
                 raise ValueError("图片地址必须是 HTTP(S) 或 /uploads/ 路径，且不超过255字符")
@@ -437,6 +724,7 @@ class TkFeedbackCreate(BaseModel):
 
 
 class TkDeviceCreate(BaseModel):
+    """糖康设备创建数据模型：糖康设备创建。"""
     device_sn: str = Field(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9._:-]+$")
     device_name: str = Field(min_length=1, max_length=50)
     device_type: int = Field(default=1, ge=1, le=5)
@@ -446,6 +734,16 @@ class TkDeviceCreate(BaseModel):
     @field_validator("device_name", "brand", "model")
     @classmethod
     def strip_device_text(cls, value):
+        """去除设备文本。
+
+        功能说明：去除设备文本。
+
+        参数：
+            value：数值。
+
+        返回：
+            返回处理结果。
+        """
         if value is None:
             return None
         value = value.strip()
@@ -453,6 +751,7 @@ class TkDeviceCreate(BaseModel):
 
 
 class TkDeviceUpdate(BaseModel):
+    """糖康设备更新数据模型：糖康设备更新。"""
     device_name: Optional[str] = Field(default=None, min_length=1, max_length=50)
     brand: Optional[str] = Field(default=None, max_length=50)
     model: Optional[str] = Field(default=None, max_length=50)
@@ -460,6 +759,16 @@ class TkDeviceUpdate(BaseModel):
     @field_validator("device_name", "brand", "model")
     @classmethod
     def strip_optional_device_text(cls, value):
+        """去除可选设备文本。
+
+        功能说明：去除可选设备文本。
+
+        参数：
+            value：数值。
+
+        返回：
+            返回处理结果。
+        """
         if value is None:
             return None
         value = value.strip()
@@ -467,6 +776,7 @@ class TkDeviceUpdate(BaseModel):
 
 
 class TkUserSettingUpdate(BaseModel):
+    """糖康用户设置更新数据模型：糖康用户设置更新。"""
     big_font_mode: Optional[bool] = None
     simple_mode: Optional[bool] = None
     voice_broadcast: Optional[bool] = None
@@ -480,6 +790,19 @@ class TkUserSettingUpdate(BaseModel):
     @field_validator("theme_color")
     @classmethod
     def validate_theme_color(cls, value):
+        """校验themecolor。
+
+        功能说明：校验themecolor。
+
+        参数：
+            value：数值。
+
+        返回：
+            返回处理结果（结构见调用处）。
+
+        异常：
+            ValueError：参数取值不合法时抛出。
+        """
         if value is None:
             return None
         if not re.fullmatch(r"#[0-9A-Fa-f]{6}", value):
@@ -488,6 +811,7 @@ class TkUserSettingUpdate(BaseModel):
 
 
 class TkHealthGoalCreate(BaseModel):
+    """糖康健康目标创建数据模型：糖康健康检查目标创建。"""
     goal_type: int = Field(ge=1, le=5)
     target_value: float = Field(gt=0, le=1000000, allow_inf_nan=False)
     unit: str = Field(default="", max_length=20)
@@ -498,16 +822,37 @@ class TkHealthGoalCreate(BaseModel):
     @field_validator("remark")
     @classmethod
     def strip_goal_remark(cls, value):
+        """去除目标备注。
+
+        功能说明：去除目标备注。
+
+        参数：
+            value：数值。
+
+        返回：
+            返回处理结果。
+        """
         return value.strip() or None if value is not None else None
 
     @model_validator(mode="after")
     def validate_goal_dates(self):
+        """校验目标日期。
+
+        功能说明：校验目标日期。
+
+        返回：
+            返回处理结果。
+
+        异常：
+            ValueError：参数取值不合法时抛出。
+        """
         if self.end_date and self.end_date < self.start_date:
             raise ValueError("结束日期不能早于开始日期")
         return self
 
 
 class TkHealthGoalUpdate(BaseModel):
+    """糖康健康目标更新数据模型：糖康健康检查目标更新。"""
     target_value: Optional[float] = Field(default=None, gt=0, le=1000000, allow_inf_nan=False)
     unit: Optional[str] = Field(default=None, max_length=20)
     start_date: Optional[date] = None
@@ -518,6 +863,16 @@ class TkHealthGoalUpdate(BaseModel):
     @field_validator("remark")
     @classmethod
     def strip_optional_goal_remark(cls, value):
+        """去除可选目标备注。
+
+        功能说明：去除可选目标备注。
+
+        参数：
+            value：数值。
+
+        返回：
+            返回处理结果。
+        """
         return value.strip() or None if value is not None else None
 
 __all__ = ['TkGlucoseAdd', 'TkGlucoseUpdate', 'TkMedicationCreate', 'TkMedicationUpdate', 'TkMedicationIntake', 'TkDietItem', 'TkDietRecordCreate', 'TkDietRecordUpdate', 'TkExerciseCreate', 'TkExerciseUpdate', 'TkFamilyBindCreate', 'TkFamilyPermissionUpdate', 'TkReportGenerate', 'TkFeedbackCreate', 'TkDeviceCreate', 'TkDeviceUpdate', 'TkUserSettingUpdate', 'TkHealthGoalCreate', 'TkHealthGoalUpdate']

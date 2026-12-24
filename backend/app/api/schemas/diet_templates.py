@@ -1,3 +1,7 @@
+"""饮食模板相关的 Pydantic 数据模型定义：用于请求参数校验与响应数据序列化。
+
+包含模型：DietTemplateCreate、DietTemplateUpdate、DietTemplateFromRecord、DietTemplateUse。
+"""
 from __future__ import annotations
 
 import re
@@ -13,6 +17,7 @@ from app.api.schemas.common import _clock_values  # noqa: F401
 
 
 class DietTemplateCreate(BaseModel):
+    """饮食模板创建数据模型：饮食模板创建。"""
     name: str = Field(min_length=1, max_length=50)
     meal_type: MealType
     food_content: str = Field(min_length=1, max_length=1000)
@@ -27,6 +32,19 @@ class DietTemplateCreate(BaseModel):
     @field_validator("name", "food_content")
     @classmethod
     def strip_required_text(cls, value):
+        """去除必填文本。
+
+        功能说明：去除必填文本。
+
+        参数：
+            value：数值。
+
+        返回：
+            返回处理结果。
+
+        异常：
+            ValueError：参数取值不合法时抛出。
+        """
         value = value.strip()
         if not value:
             raise ValueError("内容不能为空")
@@ -35,10 +53,21 @@ class DietTemplateCreate(BaseModel):
     @field_validator("remark")
     @classmethod
     def strip_remark(cls, value):
+        """去除备注。
+
+        功能说明：去除备注。
+
+        参数：
+            value：数值。
+
+        返回：
+            返回处理结果。
+        """
         return value.strip() or None if value is not None else None
 
 
 class DietTemplateUpdate(BaseModel):
+    """饮食模板更新数据模型：饮食模板更新。"""
     name: Optional[str] = Field(default=None, min_length=1, max_length=50)
     meal_type: Optional[MealType] = None
     food_content: Optional[str] = Field(default=None, min_length=1, max_length=1000)
@@ -53,6 +82,19 @@ class DietTemplateUpdate(BaseModel):
     @field_validator("name", "food_content")
     @classmethod
     def strip_optional_text(cls, value):
+        """去除可选文本。
+
+        功能说明：去除可选文本。
+
+        参数：
+            value：数值。
+
+        返回：
+            返回处理结果。
+
+        异常：
+            ValueError：参数取值不合法时抛出。
+        """
         if value is None:
             return None
         value = value.strip()
@@ -63,19 +105,41 @@ class DietTemplateUpdate(BaseModel):
     @field_validator("remark")
     @classmethod
     def strip_optional_remark(cls, value):
+        """去除可选备注。
+
+        功能说明：去除可选备注。
+
+        参数：
+            value：数值。
+
+        返回：
+            返回处理结果。
+        """
         return value.strip() or None if value is not None else None
 
 
 class DietTemplateFromRecord(BaseModel):
+    """饮食模板从记录数据模型：饮食模板从记录。"""
     name: Optional[str] = Field(default=None, min_length=1, max_length=50)
 
     @field_validator("name")
     @classmethod
     def strip_name(cls, value):
+        """去除名称。
+
+        功能说明：去除名称。
+
+        参数：
+            value：数值。
+
+        返回：
+            返回处理结果。
+        """
         return value.strip() or None if value is not None else None
 
 
 class DietTemplateUse(BaseModel):
+    """饮食模板Use数据模型：饮食模板使用。"""
     meal_type: Optional[MealType] = None
     meal_time: Optional[datetime] = None
     remark: Optional[str] = Field(default=None, max_length=500)
@@ -85,6 +149,16 @@ class DietTemplateUse(BaseModel):
     @field_validator("remark")
     @classmethod
     def strip_remark(cls, value):
+        """去除备注。
+
+        功能说明：去除备注。
+
+        参数：
+            value：数值。
+
+        返回：
+            返回处理结果。
+        """
         return value.strip() or None if value is not None else None
 
 __all__ = ['DietTemplateCreate', 'DietTemplateUpdate', 'DietTemplateFromRecord', 'DietTemplateUse']

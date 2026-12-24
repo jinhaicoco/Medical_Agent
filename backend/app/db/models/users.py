@@ -1,3 +1,7 @@
+"""SQLAlchemy ORM 数据表模型定义（用户与认证）。
+
+包含模型：User、UserChat、AuthSession、TokenBlacklist。
+"""
 from __future__ import annotations
 
 from datetime import date, datetime
@@ -30,6 +34,7 @@ from app.config.jwt_auth import pwd_context
 
 
 class User(Base):
+    """用户数据表模型：用户。"""
     __tablename__ = "user"
     __table_args__ = (
         CheckConstraint("age >= 0 AND age <= 120", name="ck_user_age"),
@@ -67,14 +72,35 @@ class User(Base):
     )
 
     def verify_password(self, plain_password: str) -> bool:
+        """校验明文密码与哈希是否匹配。
+
+        功能说明：校验明文密码与哈希是否匹配。
+
+        参数：
+            plain_password（str）：明文密码。
+
+        返回：
+            bool：函数处理结果。
+        """
         return pwd_context.verify(plain_password, self.hashed_password)
 
     @staticmethod
     def get_pwd_hash(plain_password: str) -> str:
+        """获取密码哈希。
+
+        功能说明：获取密码哈希。
+
+        参数：
+            plain_password（str）：明文密码。
+
+        返回：
+            str：函数处理结果。
+        """
         return pwd_context.hash(plain_password)
 
 
 class UserChat(Base):
+    """用户聊天数据表模型：用户聊天。"""
     __tablename__ = "user_chat"
     __table_args__ = (
         Index("ix_user_chat_username_time", "username", "chat_time"),
@@ -92,6 +118,7 @@ class UserChat(Base):
 
 
 class AuthSession(Base):
+    """认证会话数据表模型：认证会话。"""
     __tablename__ = "auth_session"
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -108,6 +135,7 @@ class AuthSession(Base):
 
 
 class TokenBlacklist(Base):
+    """令牌黑名单数据表模型：令牌黑名单。"""
     __tablename__ = "token_blacklist"
 
     jti_hash: Mapped[str] = mapped_column(String(64), primary_key=True)

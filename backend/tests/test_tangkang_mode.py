@@ -1,3 +1,5 @@
+"""糖康模式测试套件：验证糖康 schema 下核心接口与业务规则是否正常。
+"""
 import os
 import sys
 import unittest
@@ -18,7 +20,15 @@ from app.db import tangkang
 
 
 class TangKangModeTests(unittest.TestCase):
+    """TangKang模式Tests类：TangKang模式测试。"""
     def test_runtime_validation_rejects_unsafe_tangkang_configuration(self):
+        """测试：运行时校验拒绝不安全糖康配置。
+
+        功能说明：测试：运行时校验拒绝不安全糖康配置。
+
+        返回：
+            无返回值（None）。
+        """
         safe = Settings(
             _env_file=None,
             DATABASE_SCHEMA_MODE="tangkang",
@@ -44,6 +54,13 @@ class TangKangModeTests(unittest.TestCase):
             validate_runtime_settings(invalid_mode)
 
     def test_tangkang_pool_url_guard(self):
+        """测试：糖康连接池地址守卫。
+
+        功能说明：测试：糖康连接池地址守卫。
+
+        返回：
+            无返回值（None）。
+        """
         with patch.object(
             settings,
             "DATABASE_URL",
@@ -67,11 +84,25 @@ class TangKangModeTests(unittest.TestCase):
                 tangkang._url()
 
     def test_legacy_mode_refuses_to_run_against_tangkang_database(self):
+        """测试：旧版模式拒绝为执行针对糖康数据库。
+
+        功能说明：测试：旧版模式拒绝为执行针对糖康数据库。
+
+        返回：
+            无返回值（None）。
+        """
         import asyncio
 
         from app.db.migrations import initialize_database
 
         async def scenario():
+            """场景。
+
+            功能说明：场景。
+
+            返回：
+                无返回值（None）。
+            """
             with patch.object(settings, "DATABASE_SCHEMA_MODE", "legacy"), patch.object(
                 settings,
                 "DATABASE_URL",
@@ -83,7 +114,21 @@ class TangKangModeTests(unittest.TestCase):
         asyncio.run(scenario())
 
     def test_stored_procedure_identifiers_are_static(self):
+        """测试：已存储存储过程identifiersstatic。
+
+        功能说明：测试：已存储存储过程identifiersstatic。
+
+        返回：
+            无返回值（None）。
+        """
         async def scenario():
+            """场景。
+
+            功能说明：场景。
+
+            返回：
+                无返回值（None）。
+            """
             with self.assertRaises(ValueError):
                 await tangkang.call_procedure("sp_record_glucose; DROP TABLE tk_user")
             with self.assertRaises(ValueError):
@@ -96,6 +141,13 @@ class TangKangModeTests(unittest.TestCase):
         asyncio.run(scenario())
 
     def test_tangkang_app_uses_only_tangkang_routes(self):
+        """测试：糖康应用使用仅路由。
+
+        功能说明：测试：糖康应用使用仅路由。
+
+        返回：
+            无返回值（None）。
+        """
         from app.api.app import create_app
 
         with patch.object(settings, "DATABASE_SCHEMA_MODE", "tangkang"):

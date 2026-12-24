@@ -1,3 +1,5 @@
+"""公共响应相关的 Pydantic 数据模型定义：用于请求参数校验与响应数据序列化。
+"""
 from __future__ import annotations
 
 import re
@@ -27,6 +29,19 @@ WearableRecordType = Literal[
 
 
 def validate_password(value: str) -> str:
+    """校验密码。
+
+    功能说明：校验密码。
+
+    参数：
+        value（str）：数值。
+
+    返回：
+        str：函数处理结果。
+
+    异常：
+        ValueError：参数取值不合法时抛出。
+    """
     if len(value) < 6 or len(value.encode("utf-8")) > 72:
         raise ValueError("密码长度需为6-72字节")
     if not value.strip() or any(character.isspace() for character in value):
@@ -35,6 +50,19 @@ def validate_password(value: str) -> str:
 
 
 def validate_phone(value: Optional[str]) -> Optional[str]:
+    """校验手机号。
+
+    功能说明：校验手机号。
+
+    参数：
+        value（Optional[str]，str）：数值。
+
+    返回：
+        Optional[str]（str）：函数处理结果。
+
+    异常：
+        ValueError：参数取值不合法时抛出。
+    """
     if value is None or value == "":
         return None
     value = value.strip()
@@ -44,6 +72,19 @@ def validate_phone(value: Optional[str]) -> Optional[str]:
 
 
 def validate_past_datetime(value: Optional[datetime]) -> Optional[datetime]:
+    """校验past日期时间。
+
+    功能说明：校验past日期时间。
+
+    参数：
+        value（Optional[datetime]，datetime）：数值。
+
+    返回：
+        Optional[datetime]（datetime）：函数处理结果。
+
+    异常：
+        ValueError：参数取值不合法时抛出。
+    """
     if value is None:
         return None
     if value.tzinfo is not None:
@@ -54,6 +95,19 @@ def validate_past_datetime(value: Optional[datetime]) -> Optional[datetime]:
 
 
 def _clock_values(values: list[str]) -> list[str]:
+    """时钟数值。
+
+    功能说明：时钟数值。
+
+    参数：
+        values（list[str]，列表）：数值。
+
+    返回：
+        list[str]（列表）：函数处理结果。
+
+    异常：
+        ValueError：参数取值不合法时抛出。
+    """
     normalized = []
     for value in values:
         try:

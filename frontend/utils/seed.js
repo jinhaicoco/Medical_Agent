@@ -8,6 +8,11 @@ const util = require('./util');
 
 const SEED_FLAG = 'tk_demo_seeded_v1';
 
+/**
+ * 种子数据演示数据
+ *
+ * @returns {void} 无返回值
+ */
 const seedDemoData = () => {
   try {
     if (wx.getStorageSync(SEED_FLAG)) return;

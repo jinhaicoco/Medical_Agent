@@ -1,3 +1,15 @@
+"""糖康模式（tangkang schema）血糖管理接口路由模块（FastAPI APIRouter）。
+
+包含以下接口：
+- POST /glucose/add：新增糖康血糖
+- GET /glucose/list：列出糖康血糖
+- GET /glucose/trend：糖康血糖趋势
+- GET /glucose/stats：糖康血糖统计
+- PUT /glucose/update/{record_id}：更新糖康血糖
+- DELETE /glucose/delete/{record_id}：删除糖康血糖
+
+说明：数据读写通过 app.db.tangkang 调用 MySQL 存储过程完成。
+"""
 from datetime import date, datetime, timedelta
 from typing import Optional
 
@@ -33,6 +45,20 @@ async def add_tangkang_glucose(
     item: TkGlucoseAdd,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """新增糖康血糖（接口 POST /glucose/add）。
+
+    功能说明：后端接口 POST /glucose/add 的处理函数，新增糖康血糖并返回结果。
+
+    参数：
+        item（TkGlucoseAdd，糖康血糖新增）：单条数据对象。
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        dict：包含 msg、id、status、status_name 字段的响应字典。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     try:
         record_id, status_value = await tangkang.call_procedure(
             "sp_record_glucose",
@@ -65,6 +91,23 @@ async def list_tangkang_glucose(
     page: int = Query(1, ge=1, le=10000),
     page_size: int = Query(20, ge=1, le=100),
 ):
+    """列出糖康血糖（接口 GET /glucose/list）。
+
+    功能说明：后端接口 GET /glucose/list 的处理函数，列出糖康血糖并返回结果。
+
+    参数：
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        start（Optional[date]，date）：开始。
+        end（Optional[date]，date）：结束。
+        page（int）：页码。
+        page_size（int）：每页数量。
+
+    返回：
+        dict：包含 items、data、total、page、page_size 字段的响应字典。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     if start and end and start > end:
         raise HTTPException(status_code=422, detail="start 不能晚于 end")
     conditions = ["user_id=%s", "is_deleted=0"]
@@ -122,6 +165,16 @@ async def list_tangkang_glucose(
 async def tangkang_glucose_trend(
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """糖康血糖趋势（接口 GET /glucose/trend）。
+
+    功能说明：后端接口 GET /glucose/trend 的处理函数，糖康血糖趋势并返回结果。
+
+    参数：
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        dict：包含 items 字段的响应字典。
+    """
     rows = await tangkang.fetch_all(
         """
         SELECT user_id, stat_date, measure_time_label, measure_value,
@@ -143,6 +196,22 @@ async def tangkang_glucose_stats(
     end: Optional[date] = Query(None),
     days: int = Query(7, ge=1, le=90),
 ):
+    """糖康血糖统计（接口 GET /glucose/stats）。
+
+    功能说明：后端接口 GET /glucose/stats 的处理函数，糖康血糖统计并返回结果。
+
+    参数：
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+        start（Optional[date]，date）：开始。
+        end（Optional[date]，date）：结束。
+        days（int）：天数。
+
+    返回：
+        dict：包含 source、items 字段的响应字典。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     if start and end and start > end:
         raise HTTPException(status_code=422, detail="start 不能晚于 end")
     if start is None and end is None and days <= 7:
@@ -183,6 +252,21 @@ async def update_tangkang_glucose(
     item: TkGlucoseUpdate,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """更新糖康血糖（接口 PUT /glucose/update/{record_id}）。
+
+    功能说明：后端接口 PUT /glucose/update/{record_id} 的处理函数，更新糖康血糖并返回结果。
+
+    参数：
+        record_id（int）：记录 ID。
+        item（TkGlucoseUpdate，糖康血糖更新）：单条数据对象。
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        dict：包含 msg 字段的响应字典。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     values = item.model_dump(exclude_unset=True)
     assignments = []
     params = []
@@ -227,6 +311,20 @@ async def delete_tangkang_glucose(
     record_id: int,
     current_user: TkUserContext = Depends(get_tangkang_current_user),
 ):
+    """删除糖康血糖（接口 DELETE /glucose/delete/{record_id}）。
+
+    功能说明：后端接口 DELETE /glucose/delete/{record_id} 的处理函数，删除糖康血糖并返回结果。
+
+    参数：
+        record_id（int）：记录 ID。
+        current_user（TkUserContext，糖康用户上下文）：当前登录用户。
+
+    返回：
+        dict：包含 msg 字段的响应字典。
+
+    异常：
+        HTTPException：业务校验不通过、参数非法或资源不存在时抛出，携带对应的 HTTP 状态码与错误说明。
+    """
     affected = await tangkang.execute(
         "UPDATE tk_glucose_record SET is_deleted=1 WHERE id=%s AND user_id=%s AND is_deleted=0",
         (record_id, current_user.id),
